@@ -35,6 +35,7 @@ vi.mock("next-intl", () => ({
                 "dashboard.sidebar.publish": "Publish",
                 "dashboard.sidebar.insights": "Insights",
                 "dashboard.sidebar.settings": "Settings",
+                "dashboard.sidebar.privacy": "My Data",
                 "dashboard.sidebar.logout": "Logout",
                 "dashboard.sidebar.connectChannels": "Connect Channels",
             }
@@ -103,6 +104,28 @@ describe("Sidebar", () => {
         )
         const orgTexts = screen.getAllByText("Test Org")
         expect(orgTexts.length).toBeGreaterThan(0)
+    })
+
+    it("renders privacy navigation item and calls onTabChange", () => {
+        const onTabChange = vi.fn()
+        render(<Sidebar activeTab="publish" onTabChange={onTabChange} />)
+        const privacyButtons = screen.getAllByRole("button", {
+            name: /my data/i,
+        })
+        expect(privacyButtons.length).toBeGreaterThan(0)
+        fireEvent.click(privacyButtons[0])
+        expect(onTabChange).toHaveBeenCalledWith("privacy")
+    })
+
+    it("highlights privacy tab when active", () => {
+        render(<Sidebar activeTab="privacy" onTabChange={vi.fn()} />)
+        const privacyButtons = screen.getAllByRole("button", {
+            name: /my data/i,
+        })
+        const activeButton = privacyButtons.find(btn =>
+            btn.hasAttribute("aria-current")
+        )
+        expect(activeButton).toHaveAttribute("aria-current", "page")
     })
 
     it("renders logout button", () => {

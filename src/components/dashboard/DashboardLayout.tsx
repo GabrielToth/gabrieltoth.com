@@ -4,7 +4,7 @@ import { logger } from "@/lib/logger"
 import { useLocale, useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
 
-type DashboardTab =
+export type DashboardTab =
     | "publish"
     | "insights"
     | "channels"
@@ -13,6 +13,7 @@ type DashboardTab =
     | "chat-commands"
     | "discover"
     | "repost"
+    | "privacy"
 import React, { useState } from "react"
 import { Sidebar } from "./Sidebar"
 import { CreditBadge } from "@/components/credits/CreditBadge"

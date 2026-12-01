@@ -9,27 +9,20 @@ import { useTranslations } from "next-intl"
 import React, { useEffect, useState } from "react"
 import { NotificationBell } from "./NotificationBell"
 
+export type DashboardTab =
+    | "publish"
+    | "insights"
+    | "channels"
+    | "settings"
+    | "live"
+    | "chat-commands"
+    | "discover"
+    | "repost"
+    | "privacy"
+
 export interface SidebarProps {
-    activeTab:
-        | "publish"
-        | "insights"
-        | "channels"
-        | "settings"
-        | "live"
-        | "chat-commands"
-        | "discover"
-        | "repost"
-    onTabChange: (
-        tab:
-            | "publish"
-            | "insights"
-            | "channels"
-            | "settings"
-            | "live"
-            | "chat-commands"
-            | "discover"
-            | "repost"
-    ) => void
+    activeTab: DashboardTab
+    onTabChange: (tab: DashboardTab) => void
     isOpen?: boolean
     onClose?: () => void
     organization?: {
@@ -161,6 +154,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: "repost", label: t("repost"), icon: "🔄" },
         { id: "channels", label: t("channels"), icon: "🔗" },
         { id: "settings", label: t("settings"), icon: "⚙️" },
+        { id: "privacy", label: t("privacy"), icon: "🔒" },
     ] as const
 
     const channels = [
