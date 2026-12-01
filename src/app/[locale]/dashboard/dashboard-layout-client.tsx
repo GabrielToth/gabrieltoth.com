@@ -17,6 +17,7 @@ type DashboardTab =
     | "chat-commands"
     | "discover"
     | "repost"
+    | "privacy"
 
 export default function DashboardClientLayout({
     children,
@@ -53,6 +54,8 @@ export default function DashboardClientLayout({
             setActiveTab("channels")
         } else if (pathname.includes("/dashboard/settings")) {
             setActiveTab("settings")
+        } else if (pathname.includes("/dashboard/privacy")) {
+            setActiveTab("privacy")
         } else {
             setActiveTab("publish")
         }
