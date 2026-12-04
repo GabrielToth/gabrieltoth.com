@@ -14,7 +14,6 @@ const meta: Meta<typeof Dialog> = {
     title: "UI/Dialog",
     component: Dialog,
     tags: ["autodocs"],
-    // cspell:disable-next-line
     subcomponents: {
         DialogTrigger,
         DialogContent,

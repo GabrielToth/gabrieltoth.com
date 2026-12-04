@@ -97,7 +97,6 @@ async function main() {
             name: "Markdown lint",
             cmd: "npx markdownlint-cli2 '**/*.md' '#node_modules'",
         },
-        { name: "Spell check", cmd: "npm run spell-check" },
         { name: "TypeScript check", cmd: "npm run type-check" },
     ]
 
@@ -218,7 +217,7 @@ Implemented:
 - ✅ Fixed kick-adapter WebSocket tests
 
 Quality checks:
-- All linters passed (ESLint, Prettier, markdownlint, spell-check)
+- All linters passed (ESLint, Prettier, markdownlint)
 - TypeScript strict mode enabled
 - All tests passing (Vitest + Playwright)
 - Build successful

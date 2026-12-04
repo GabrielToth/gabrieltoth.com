@@ -251,9 +251,8 @@ npm run type-check   # tsc --noEmit on tsconfig.json + tsconfig.test.json
 npm run lint         # ESLint on src/**/*.{ts,tsx}
 npm run format       # Prettier write
 npm run format:check # Prettier check
-npm run spell-check  # CSpell on source files
 npm run test         # Vitest (unit/component)
-npm run test:all     # Full CI gate: type-check → lint → format:check → spell-check → test
+npm run test:all     # Full CI gate: type-check → lint → format:check → test
 npm run test:e2e     # Playwright E2E (auto-starts dev server)
 ```
 

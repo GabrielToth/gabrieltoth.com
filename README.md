@@ -104,7 +104,6 @@ npm run lint:fix         # Auto-fix linting issues
 npm run format           # Format code with Prettier
 npm run format:check     # Check if code is formatted
 npm run type-check       # Check TypeScript types
-npm run spell-check      # Check spelling (EN + PT-BR)
 ```
 
 ### Testing

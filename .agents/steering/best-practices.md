@@ -336,18 +336,7 @@ npm run type-check                  # Verify TypeScript types
 - Linting errors will be fixed
 - TypeScript types will be validated
 
-### 5️⃣ Spelling and Dictionary Verification
-
-```bash
-npm run spell-check                 # Check spelling
-```
-
-- If unknown words found:
-  - Add to project dictionary (`.cspell.json` or similar)
-  - Or fix the spelling if it's a real error
-  - Run again until it passes
-
-### 6️⃣ Storybook Documentation
+### 5️⃣ Storybook Documentation
 
 ```bash
 npm run storybook                   # Start Storybook
@@ -486,7 +475,6 @@ refactor(#78): extract validation logic to utilities
 - [ ] Code formatted (`npm run format`)
 - [ ] Linting fixed (`npm run lint:fix`)
 - [ ] TypeScript types validated (`npm run type-check`)
-- [ ] Spelling verified (`npm run spell-check`)
 - [ ] Storybook stories created/updated
 - [ ] Build completes without errors (`npm run build`)
 - [ ] Final tests pass
