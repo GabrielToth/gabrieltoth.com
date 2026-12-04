@@ -15,6 +15,9 @@ export default defineConfig({
         // file exhausts the Windows desktop heap (exit 0xC0000142 / 3221225794)
         // while the worker is still starting. Threads stay in-process.
         pool: process.platform === "win32" ? "threads" : "forks",
+        // On Windows, isolate: false reuses workers across files and avoids
+        // heap exhaustion with the rolldown binding (exit 0xC0000142)
+        isolate: process.platform === "win32" ? false : true,
         include: ["src/**/*.{test,spec}.{ts,tsx}", "src/lib/realtime/*.test.ts"],
         globals: true,
         reporters: [["default", { summary: true }]],
