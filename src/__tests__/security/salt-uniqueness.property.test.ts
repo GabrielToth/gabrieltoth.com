@@ -5,7 +5,7 @@ import {
     verifyPasswordArgon2id,
 } from "@/lib/auth/password-security/argon2id-hasher"
 import { ConfigurationManager } from "@/lib/auth/password-security/config"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { beforeEach, describe, expect, it } from "vitest"
 
 describe("Security Test: Salt Uniqueness ", () => {

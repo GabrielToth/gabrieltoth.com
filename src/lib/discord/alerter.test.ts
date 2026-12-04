@@ -1,7 +1,7 @@
 // Discord Alerter Property-Based Tests
 // Feature: distributed-infrastructure-logging
 
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { DiscordAlerterImpl, type Alert, type AlertLevel } from "./alerter"
 import { InMemoryRateLimiter } from "./rate-limiter"

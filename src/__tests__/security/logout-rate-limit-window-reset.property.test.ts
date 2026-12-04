@@ -6,7 +6,7 @@
  * **Validates: Requirements 1.4**
  */
 
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { NextRequest } from "next/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 

@@ -5,7 +5,7 @@
  */
 
 import { act, renderHook } from "@testing-library/react"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { useRegistration } from "./useRegistration"
 

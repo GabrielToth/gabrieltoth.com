@@ -1,7 +1,7 @@
 // Tests for Startup Handler
 // Feature: distributed-infrastructure-logging
 
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { DiscordAlerter } from "../discord/alerter"
 import { StartupHandlerImpl } from "./index"

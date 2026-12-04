@@ -8,7 +8,7 @@
 
 import { removeSession, validateSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 // Mock the database module
@@ -44,7 +44,7 @@ describe("Property 3: Session Deletion on Logout", () => {
                 async (sessionToken, userId) => {
                     // Setup: Mock session exists in database
                     const mockSession = {
-                        id: fc.sample(fc.uuid(), 1)[0],
+                        id: (await fc.sample(fc.uuid(), { numRuns: 1 }))[0],
                         user_id: userId,
                         token_hash: sessionToken,
                         expires_at: new Date(Date.now() + 86400000), // 24 hours from now
@@ -100,7 +100,7 @@ describe("Property 3: Session Deletion on Logout", () => {
                 async (sessionToken, userId) => {
                     // Setup: Mock session exists
                     const mockSession = {
-                        id: fc.sample(fc.uuid(), 1)[0],
+                        id: (await fc.sample(fc.uuid(), { numRuns: 1 }))[0],
                         user_id: userId,
                         token_hash: sessionToken,
                         expires_at: new Date(Date.now() + 86400000),
@@ -152,7 +152,7 @@ describe("Property 3: Session Deletion on Logout", () => {
                     for (const token of uniqueTokens) {
                         // Mock session exists
                         const mockSession = {
-                            id: fc.sample(fc.uuid(), 1)[0],
+                            id: (await fc.sample(fc.uuid(), { numRuns: 1 }))[0],
                             user_id: userId,
                             token_hash: token,
                             expires_at: new Date(Date.now() + 86400000),

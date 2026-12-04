@@ -1,4 +1,4 @@
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { NextRequest } from "next/server"
 import { describe, expect, it } from "vitest"
 import { contextMiddleware, getRequestContext } from "./context"

@@ -4,7 +4,7 @@
  */
 
 import { comparePassword, hashPassword } from "@/lib/auth/password-hashing"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
 
 const validPasswordArb = fc.stringMatching(/^[\x20-\x7E]{8,72}$/)

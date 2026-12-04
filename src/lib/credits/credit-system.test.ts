@@ -2,7 +2,7 @@
 // Feature: distributed-infrastructure-logging
 
 import { isPostgresAvailable } from "@/test-utils/requires-postgres"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { Pool } from "pg"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { CreditSystemImpl } from "./credit-system"

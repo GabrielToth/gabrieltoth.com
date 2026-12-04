@@ -16,7 +16,7 @@ services:
     postgres:
         env_file:
             - ../.env.docker
-        image: postgres:17-alpine
+        image: postgres:19-alpine
         container_name: platform-postgres
         restart: unless-stopped
         deploy:
@@ -48,7 +48,7 @@ services:
     supabase:
         env_file:
             - ../.env.docker
-        image: postgres:17-alpine
+        image: postgres:19-alpine
         container_name: platform-supabase
         restart: unless-stopped
         deploy:
@@ -124,7 +124,7 @@ services:
         profiles: ["dev"]
         env_file:
             - ../.env.docker
-        image: node:22-alpine
+        image: node:27.0.0-alpha.0.2.0-alpine
         container_name: platform-app-dev
         environment:
             - NODE_ENV=development
@@ -182,7 +182,7 @@ services:
 
     prometheus:
         profiles: ["monitoring"]
-        image: prom/prometheus:latest
+        image: prom/prometheus:v3.17.0-rc.0
         container_name: platform-prometheus
         volumes:
             - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro

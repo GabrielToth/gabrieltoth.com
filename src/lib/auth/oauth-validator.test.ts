@@ -6,7 +6,7 @@
  * Validates: Requirements 8.1, 8.2, 8.3, 8.4, 8.5
  */
 
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { OAuthValidationError, validateOAuthToken } from "./oauth-validator"
 
