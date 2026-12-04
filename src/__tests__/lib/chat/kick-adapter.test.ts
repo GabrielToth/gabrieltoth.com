@@ -108,7 +108,7 @@ describe("KickChatAdapter", () => {
             expect(wsInstances.length).toBe(initialCount)
         })
 
-        it("rejects on connection timeout", async () => {
+        it("keeps the room available for REST chat sends after connection timeout", async () => {
             // Create a WebSocket that never opens
             class TimeoutWs {
                 static OPEN = 1
@@ -131,11 +131,32 @@ describe("KickChatAdapter", () => {
                 "timeoutchannel",
                 "test-token"
             )
-            const rejectPromise = expect(connectPromise).rejects.toThrow(
-                "Kick Pusher connection timeout"
-            )
             await vi.advanceTimersByTimeAsync(16000)
-            await rejectPromise
+            await connectPromise
+            expect(wsInstances).toHaveLength(1)
+        })
+    })
+
+    describe("Pusher connection errors", () => {
+        it("reports and closes on an incompatible Pusher app key error", async () => {
+            const errors: Error[] = []
+            adapter.onError(error => errors.push(error))
+            await connectAndWait()
+            const ws = getWs()
+
+            ws.simulateMessage({
+                event: "pusher:error",
+                data: JSON.stringify({
+                    code: 4001,
+                    message: "App key is not in this cluster",
+                }),
+            })
+
+            expect(errors).toHaveLength(1)
+            expect(errors[0].message).toBe(
+                "Kick Pusher error (4001): App key is not in this cluster"
+            )
+            expect(ws.close).toHaveBeenCalled()
         })
     })
 
@@ -193,10 +214,9 @@ describe("KickChatAdapter", () => {
             expect(msgId).toBeTruthy()
         })
 
-        it("throws if not connected", async () => {
-            await expect(
-                adapter.sendMessage("unknown", "test")
-            ).rejects.toThrow("Not connected to Kick room: unknown")
+        it("can send via REST without an active Pusher connection", async () => {
+            const msgId = await adapter.sendMessage("unknown", "test")
+            expect(msgId).toBeTruthy()
         })
     })
 

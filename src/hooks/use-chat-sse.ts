@@ -57,6 +57,7 @@ interface UseChatSSEReturn {
     error: SSEError | null
     broadcastCommand: BroadcastCommandResult | null
     addMessage: (message: SSEChatMessage) => void
+    clearError: () => void
 }
 
 export interface BroadcastCommandResult {
@@ -166,27 +167,42 @@ export function useChatSSE(
             }
         )
 
-        eventSource.addEventListener("error", (event: MessageEvent) => {
-            if (!mountedRef.current) return
-            try {
-                const err: SSEError = JSON.parse(event.data)
-                setError(err)
-            } catch {
-                // The EventSource error event may fire without data
-                // This indicates a connection issue
-                setIsConnected(false)
-                scheduleReconnect()
+        eventSource.addEventListener(
+            "platform_error",
+            (event: MessageEvent) => {
+                if (!mountedRef.current) return
+                try {
+                    const err: SSEError = JSON.parse(event.data)
+                    setError(err)
+                    logger.error("Chat platform error", {
+                        platform: err.platform,
+                        error: err.error,
+                    })
+                } catch {
+                    // The EventSource error event may fire without data
+                    // This indicates a connection issue
+                    setIsConnected(false)
+                    scheduleReconnect()
+                }
             }
-        })
+        )
 
         eventSource.onerror = () => {
-            if (!mountedRef.current) return
+            if (!mountedRef.current || lastEventRef.current !== eventSource) {
+                return
+            }
             setIsConnected(false)
             scheduleReconnect()
         }
 
         function scheduleReconnect(): void {
-            if (!mountedRef.current) return
+            if (
+                !mountedRef.current ||
+                lastEventRef.current !== eventSource ||
+                reconnectTimerRef.current
+            ) {
+                return
+            }
 
             const attempt = reconnectAttemptRef.current
             const delay = Math.min(
@@ -200,6 +216,8 @@ export function useChatSSE(
             })
 
             reconnectTimerRef.current = setTimeout(() => {
+                reconnectTimerRef.current = null
+                if (lastEventRef.current !== eventSource) return
                 reconnectAttemptRef.current++
                 connect()
             }, delay)
@@ -236,6 +254,8 @@ export function useChatSSE(
         })
     }, [])
 
+    const clearError = useCallback(() => setError(null), [])
+
     return {
         messages,
         statuses,
@@ -243,5 +263,6 @@ export function useChatSSE(
         error,
         broadcastCommand,
         addMessage,
+        clearError,
     }
 }

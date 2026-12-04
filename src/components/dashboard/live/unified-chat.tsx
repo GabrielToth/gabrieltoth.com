@@ -287,7 +287,6 @@ export function UnifiedChat({
     const [_historyIndex, setHistoryIndex] = useState(-1)
     const [showCommands, setShowCommands] = useState(false)
     const [selectedCmd, setSelectedCmd] = useState(0)
-    const [sending, setSending] = useState(false)
     const historyRef = useRef<string[]>([])
     const messagesEndRef = useRef<HTMLDivElement>(null)
 
@@ -325,58 +324,99 @@ export function UnifiedChat({
     }, [])
 
     const [sendError, setSendError] = useState<string | null>(null)
+    const [sendingPlatforms, setSendingPlatforms] = useState<Set<string>>(
+        () => new Set()
+    )
+    const sendingPlatformsRef = useRef(new Set<string>())
 
     const handleSend = useCallback(async () => {
         const text = input.trim()
-        if (!text || sending) return
-        setSending(true)
+        if (!text) return
+
+        const targetPlatforms = sendMode === "all" ? platforms : [sendMode]
+        const availablePlatforms = targetPlatforms.filter(
+            platform => !sendingPlatformsRef.current.has(platform)
+        )
+        if (availablePlatforms.length === 0) return
+
+        for (const platform of availablePlatforms) {
+            sendingPlatformsRef.current.add(platform)
+        }
+        setSendingPlatforms(new Set(sendingPlatformsRef.current))
         setSendError(null)
+
+        if (!historyRef.current.includes(text)) {
+            historyRef.current.push(text)
+        }
+        setHistoryIndex(-1)
+
         try {
-            if (!historyRef.current.includes(text)) {
-                historyRef.current.push(text)
-            }
-            setHistoryIndex(-1)
-
-            const targetPlatforms = sendMode === "all" ? platforms : [sendMode]
-
             const results = await Promise.all(
-                targetPlatforms.map(async p => {
-                    const res = await fetch("/api/live/chat/send", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ platform: p, message: text }),
-                    })
-                    const data = await res.json().catch(() => ({}))
-                    return {
-                        platform: p,
-                        ok: res.ok && data.success !== false,
-                        error:
-                            data.message || data.error || `HTTP ${res.status}`,
+                availablePlatforms.map(async platform => {
+                    try {
+                        const res = await fetch("/api/live/chat/send", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                platform,
+                                message: text,
+                            }),
+                            signal: AbortSignal.timeout(25_000),
+                        })
+                        const data = await res.json().catch(() => ({}))
+                        return {
+                            platform,
+                            ok: res.ok && data.success !== false,
+                            error:
+                                data.message ||
+                                data.error ||
+                                `HTTP ${res.status}`,
+                        }
+                    } catch (error) {
+                        return {
+                            platform,
+                            ok: false,
+                            error:
+                                error instanceof Error
+                                    ? error.message
+                                    : String(error),
+                        }
                     }
                 })
             )
 
-            const failures = results.filter(r => !r.ok)
+            const failures = results.filter(result => !result.ok)
             if (failures.length > 0) {
-                const errMsg = failures
-                    .map(f => `${f.platform.toUpperCase()}: ${f.error}`)
-                    .join(" | ")
-                setSendError(errMsg)
+                setSendError(
+                    failures
+                        .map(failure => {
+                            const platform = failure.platform.toUpperCase()
+                            const details = failure.error
+                            const friendlyDetails =
+                                failure.platform === "kick" &&
+                                /4001|pusher|cluster/i.test(details)
+                                    ? "Kick está indisponível para o chat no momento. Tente novamente mais tarde ou escolha outra plataforma."
+                                    : /timed out|timeout|abort/i.test(details)
+                                      ? "A plataforma demorou para responder. Sua mensagem não foi confirmada; tente novamente."
+                                      : details
+                            return `${platform}: ${friendlyDetails}`
+                        })
+                        .join(" | ")
+                )
                 logger.error("Failed to send message to platform(s)", {
                     failures,
                 })
             } else {
-                setInput("")
+                setInput(current => (current === text ? "" : current))
                 setShowCommands(false)
             }
-        } catch (err) {
-            const msg = err instanceof Error ? err.message : String(err)
-            setSendError(msg)
-            logger.error("Failed to send message", { error: err })
         } finally {
-            setSending(false)
+            for (const platform of availablePlatforms) {
+                sendingPlatformsRef.current.delete(platform)
+            }
+            setSendingPlatforms(new Set(sendingPlatformsRef.current))
         }
-    }, [input, sending, sendMode, platforms])
+    }, [input, sendMode, platforms])
 
     const handleModerate = useCallback(
         (action: string, duration?: number) => {
@@ -548,10 +588,7 @@ export function UnifiedChat({
                                         onChange={e =>
                                             updateSettings({
                                                 fontSize: e.target.value as
-                                                    | "xs"
-                                                    | "sm"
-                                                    | "md"
-                                                    | "lg",
+                                                    "xs" | "sm" | "md" | "lg",
                                             })
                                         }
                                         className="rounded border border-neutral-700 bg-neutral-800 px-2 py-1 text-xs text-neutral-200"
@@ -598,11 +635,19 @@ export function UnifiedChat({
             </div>
 
             <div className="relative mt-auto">
-                {sendError && (
+                {(sendError ||
+                    (executionMode === "cloud" ? sse.error : null)) && (
                     <div className="mb-2 flex items-center justify-between rounded-lg border border-red-500/30 bg-red-950/80 px-3 py-1.5 text-xs text-red-200 backdrop-blur-sm">
-                        <span>⚠️ {sendError}</span>
+                        <span>
+                            ⚠️{" "}
+                            {sendError ||
+                                `${(sse.error?.platform || "Chat").toUpperCase()}: ${sse.error?.error || "Connection failed"}`}
+                        </span>
                         <button
-                            onClick={() => setSendError(null)}
+                            onClick={() => {
+                                setSendError(null)
+                                sse.clearError()
+                            }}
                             className="ml-2 font-bold hover:text-white"
                         >
                             ✕
@@ -639,7 +684,10 @@ export function UnifiedChat({
                         value={input}
                         onChange={e => setInput(e.target.value)}
                         onKeyDown={e => {
-                            if (e.key === "Enter") handleSend()
+                            if (e.key === "Enter") {
+                                e.preventDefault()
+                                handleSend()
+                            }
                         }}
                         placeholder={
                             sendMode === "all"
@@ -650,10 +698,22 @@ export function UnifiedChat({
                     />
                     <button
                         onClick={handleSend}
-                        disabled={sending || !input.trim()}
+                        disabled={
+                            !input.trim() ||
+                            (sendMode !== "all" &&
+                                sendingPlatforms.has(sendMode))
+                        }
                         className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
                     >
-                        Send
+                        {sendMode === "all"
+                            ? platforms.some(platform =>
+                                  sendingPlatforms.has(platform)
+                              )
+                                ? "Sending..."
+                                : "Send"
+                            : sendingPlatforms.has(sendMode)
+                              ? "Sending..."
+                              : "Send"}
                     </button>
                 </div>
             </div>

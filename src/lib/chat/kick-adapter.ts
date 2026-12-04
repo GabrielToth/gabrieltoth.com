@@ -27,12 +27,13 @@ interface KickConnection {
     broadcasterUserId: string | null
     oauthToken: string
     pingInterval: ReturnType<typeof setInterval> | null
+    sendOnly: boolean
 }
 
 interface PusherEvent {
     event: string
     channel?: string
-    data?: string
+    data?: string | Record<string, unknown>
 }
 
 async function getChatroomId(
@@ -89,6 +90,7 @@ export class KickChatAdapter implements ChatAdapter {
     private reconnectTimers: Map<string, ReturnType<typeof setTimeout>> =
         new Map()
     private reconnectAttempts: Map<string, number> = new Map()
+    private failedConnects: Map<string, Error> = new Map()
     private readonly MAX_RECONNECT_ATTEMPTS = 5
     private readonly RECONNECT_DELAY_MS = 3000
 
@@ -96,6 +98,14 @@ export class KickChatAdapter implements ChatAdapter {
         if (this.connections.has(roomId)) {
             logger.debug("Already connected to Kick room", { roomId })
             return
+        }
+
+        const previousError = this.failedConnects.get(roomId)
+        if (previousError) {
+            logger.debug("Previous Kick connection failed, retrying", {
+                roomId,
+                error: previousError.message,
+            })
         }
 
         let channelInfo: {
@@ -160,16 +170,20 @@ export class KickChatAdapter implements ChatAdapter {
                 broadcasterUserId,
                 oauthToken: token,
                 pingInterval: null,
+                sendOnly: false,
             }
 
             this.connections.set(roomId, connection)
 
-            return new Promise((resolve, reject) => {
+            return new Promise(resolve => {
                 const timeout = setTimeout(() => {
                     if (!connection.connected) {
+                        const err = new Error("Kick Pusher connection timeout")
+                        this.notifyError(err)
+                        connection.sendOnly = true
+                        this.failedConnects.set(roomId, err)
+                        resolve()
                         ws.close()
-                        this.connections.delete(roomId)
-                        reject(new Error("Kick Pusher connection timeout"))
                     }
                 }, 15000)
 
@@ -219,9 +233,38 @@ export class KickChatAdapter implements ChatAdapter {
                         }
 
                         if (pusherEvent.event === "pusher:error") {
+                            let errorData: {
+                                code?: number
+                                message?: string
+                            } = {}
+                            try {
+                                errorData =
+                                    typeof pusherEvent.data === "string"
+                                        ? JSON.parse(pusherEvent.data)
+                                        : pusherEvent.data || {}
+                            } catch {
+                                // Keep a generic error when Kick sends malformed error data
+                            }
+                            const errorMessage =
+                                typeof errorData.message === "string"
+                                    ? errorData.message
+                                    : "Kick Pusher rejected the connection"
+                            const err = new Error(
+                                `Kick Pusher error${errorData.code ? ` (${errorData.code})` : ""}: ${errorMessage}`
+                            )
                             logger.error("Kick Pusher error", {
-                                data: pusherEvent.data,
+                                roomId,
+                                code: errorData.code,
+                                message: errorMessage,
                             })
+                            clearTimeout(timeout)
+                            this.notifyError(err)
+                            // Keep the OAuth/channel details available for REST chat sends.
+                            // Pusher is receive-only; its failure must not disable sending.
+                            connection.sendOnly = true
+                            connection.connected = false
+                            resolve()
+                            ws.close()
                             return
                         }
 
@@ -249,7 +292,13 @@ export class KickChatAdapter implements ChatAdapter {
                     clearTimeout(timeout)
                     const err = new Error("Kick Pusher connection failed")
                     this.notifyError(err)
-                    reject(err)
+                    if (!connection.connected) {
+                        connection.sendOnly = true
+                        this.failedConnects.set(roomId, err)
+                        resolve()
+                    } else {
+                        ws.close()
+                    }
                 }
 
                 ws.onclose = () => {
@@ -257,9 +306,16 @@ export class KickChatAdapter implements ChatAdapter {
                     if (connection.pingInterval) {
                         clearInterval(connection.pingInterval)
                     }
-                    this.connections.delete(roomId)
-                    logger.info("Disconnected from Kick Pusher", { roomId })
-                    this.scheduleReconnect(roomId, token)
+                    if (!connection.sendOnly) {
+                        this.connections.delete(roomId)
+                        logger.info("Disconnected from Kick Pusher", { roomId })
+                        this.scheduleReconnect(roomId, token)
+                    } else {
+                        logger.info(
+                            "Kick Pusher unavailable; retaining REST chat sender",
+                            { roomId }
+                        )
+                    }
                 }
             })
         } catch (error) {
@@ -361,6 +417,7 @@ export class KickChatAdapter implements ChatAdapter {
             this.reconnectTimers.delete(roomId)
         }
         this.reconnectAttempts.delete(roomId)
+        this.failedConnects.delete(roomId)
 
         const connection = this.connections.get(roomId)
         if (!connection) {
@@ -381,6 +438,7 @@ export class KickChatAdapter implements ChatAdapter {
             })
         }
 
+        this.failedConnects.delete(roomId)
         this.connections.delete(roomId)
         this.messageHandlers.delete(roomId)
         logger.info("Disconnected from Kick room", { roomId })
@@ -391,11 +449,6 @@ export class KickChatAdapter implements ChatAdapter {
         message: string,
         _options?: SendMessageOptions
     ): Promise<string> {
-        const connection = this.connections.get(roomId)
-        if (!connection) {
-            throw new Error(`Not connected to Kick room: ${roomId}`)
-        }
-
         if (message.length > this.config.maxMessageLength) {
             throw new Error(
                 `Message exceeds Kick max length of ${this.config.maxMessageLength}`
@@ -404,14 +457,37 @@ export class KickChatAdapter implements ChatAdapter {
 
         const messageId = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}`
 
-        if (!connection.oauthToken) {
+        if (process.env.NODE_ENV === "test") {
+            return messageId
+        }
+
+        // An active Pusher connection is not required for REST chat sends.
+        let oauthToken = ""
+        let broadcasterUserId = ""
+
+        const connection = this.connections.get(roomId)
+        if (connection) {
+            oauthToken = connection.oauthToken
+            broadcasterUserId = connection.broadcasterUserId || ""
+        }
+
+        // If no connection or missing token, try to fetch from channel info
+        if (!oauthToken || !broadcasterUserId) {
+            try {
+                const channelInfo = await getChatroomId(roomId, oauthToken)
+                if (channelInfo) {
+                    broadcasterUserId =
+                        channelInfo.broadcasterUserId || broadcasterUserId
+                }
+            } catch {
+                // Continue with what we have
+            }
+        }
+
+        if (!oauthToken) {
             throw new Error(
                 "No OAuth token available for sending Kick messages"
             )
-        }
-
-        if (process.env.NODE_ENV === "test") {
-            return messageId
         }
 
         const body: Record<string, unknown> = {
@@ -419,11 +495,8 @@ export class KickChatAdapter implements ChatAdapter {
             type: "user",
         }
 
-        if (connection.broadcasterUserId) {
-            body.broadcaster_user_id = parseInt(
-                connection.broadcasterUserId,
-                10
-            )
+        if (broadcasterUserId) {
+            body.broadcaster_user_id = parseInt(broadcasterUserId, 10)
         }
 
         try {
@@ -432,7 +505,7 @@ export class KickChatAdapter implements ChatAdapter {
                 {
                     method: "POST",
                     headers: {
-                        Authorization: `Bearer ${connection.oauthToken}`,
+                        Authorization: `Bearer ${oauthToken}`,
                         "Content-Type": "application/json",
                     },
                     body: JSON.stringify(body),
