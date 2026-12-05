@@ -154,7 +154,7 @@ export class MessageAggregator {
                     error: errorMsg,
                 })
 
-                sendEvent(this.userId, "error", {
+                sendEvent(this.userId, "platform_error", {
                     platform,
                     error: errorMsg,
                 })
@@ -446,7 +446,7 @@ export class MessageAggregator {
             error: error.message,
         })
 
-        sendEvent(this.userId, "error", {
+        sendEvent(this.userId, "platform_error", {
             platform,
             error: error.message,
         })

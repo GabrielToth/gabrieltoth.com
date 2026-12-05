@@ -493,24 +493,72 @@ async function sendYouTubeMessage(
 async function sendKickMessage(
     userId: string,
     channelName: string,
+    broadcasterUserId: string,
     message: string,
     token: string
 ): Promise<NextResponse> {
     try {
-        const sentViaActive = await MessageAggregator.sendMessage(
-            userId,
-            "kick",
-            channelName,
-            message,
-            token
-        )
-        return NextResponse.json({ success: true, sentViaActive })
+        // Sending chat is an independent REST operation. Do not connect to the
+        // receive-only Pusher socket here: it is currently rejected by Kick
+        // with Pusher error 4001 and would block every send attempt.
+        const response = await fetch("https://api.kick.com/public/v1/chat", {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                content: message,
+                type: "user",
+                ...(broadcasterUserId
+                    ? { broadcaster_user_id: Number(broadcasterUserId) }
+                    : {}),
+            }),
+            signal: AbortSignal.timeout(15_000),
+        })
+
+        if (!response.ok) {
+            const responseBody = await response.text()
+            logger.error("Kick API rejected chat message", {
+                userId,
+                channelName,
+                status: response.status,
+                response: responseBody.slice(0, 1000),
+            })
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: "KICK_SEND_FAILED",
+                    message: `Kick API error (${response.status}): ${responseBody.slice(0, 500)}`,
+                },
+                {
+                    status:
+                        response.status >= 400 && response.status < 500
+                            ? response.status
+                            : 502,
+                }
+            )
+        }
+
+        logger.info("Kick chat message sent", { userId, channelName })
+        return NextResponse.json({ success: true })
     } catch (error) {
         const err = error instanceof Error ? error : new Error(String(error))
-        logger.error("Kick send failed", err)
+        logger.error("Kick send failed", {
+            userId,
+            channelName,
+            error: err.message,
+        })
         return NextResponse.json(
-            { success: false, error: "KICK_SEND_FAILED", message: err.message },
-            { status: 500 }
+            {
+                success: false,
+                error: "KICK_SEND_FAILED",
+                message:
+                    err.name === "TimeoutError"
+                        ? "Kick chat request timed out. Please try again."
+                        : err.message,
+            },
+            { status: 502 }
         )
     }
 }
@@ -604,6 +652,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         return sendKickMessage(
             userId,
             network.platform_username,
+            network.platform_user_id || "",
             message,
             stored.accessToken
         )

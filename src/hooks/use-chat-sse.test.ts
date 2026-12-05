@@ -202,6 +202,26 @@ describe("useChatSSE", () => {
         expect(result.current.messages[1].content).toBe("Second")
     })
 
+    it("handles platform errors without treating them as SSE disconnects", () => {
+        const { result } = renderHook(() => useChatSSE(["twitch", "kick"]))
+
+        act(() => {
+            simulateSSEEvent(
+                "platform_error",
+                JSON.stringify({
+                    platform: "kick",
+                    error: "Kick Pusher error (4001)",
+                })
+            )
+        })
+
+        expect(result.current.error).toEqual({
+            platform: "kick",
+            error: "Kick Pusher error (4001)",
+        })
+        expect(result.current.isConnected).toBe(false)
+    })
+
     it("should update platform status on 'status' event", () => {
         const { result } = renderHook(() => useChatSSE(["twitch", "kick"]))
 
@@ -249,12 +269,12 @@ describe("useChatSSE", () => {
         expect(result.current.statuses[0].connected).toBe(false)
     })
 
-    it("should set error on 'error' event", () => {
+    it("should set error on 'platform_error' event", () => {
         const { result } = renderHook(() => useChatSSE(["twitch"]))
 
         act(() => {
             simulateSSEEvent(
-                "error",
+                "platform_error",
                 JSON.stringify({
                     platform: "twitch",
                     error: "Connection lost",
