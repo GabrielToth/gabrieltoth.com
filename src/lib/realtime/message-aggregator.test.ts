@@ -133,10 +133,14 @@ describe("MessageAggregator", () => {
 
             await aggregator.start()
 
-            expect(mockSendEvent).toHaveBeenCalledWith("user-1", "error", {
-                platform: "twitch",
-                error: "Connection refused",
-            })
+            expect(mockSendEvent).toHaveBeenCalledWith(
+                "user-1",
+                "platform_error",
+                {
+                    platform: "twitch",
+                    error: "Connection refused",
+                }
+            )
         })
 
         it("should not start twice", async () => {
