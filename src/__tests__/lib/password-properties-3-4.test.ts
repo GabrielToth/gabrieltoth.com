@@ -6,7 +6,7 @@
 
 import { calculatePasswordStrength } from "@/lib/auth/password-strength"
 import { validatePassword } from "@/lib/validation"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
 
 describe("Property 3: Password Requirements Validation", () => {

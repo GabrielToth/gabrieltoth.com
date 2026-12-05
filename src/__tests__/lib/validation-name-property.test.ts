@@ -10,7 +10,7 @@
  */
 
 import { validateName } from "@/lib/validation"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
 
 describe("Property 4: Full Name Validation Correctness", () => {

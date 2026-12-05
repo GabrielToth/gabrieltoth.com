@@ -7,7 +7,7 @@
  */
 
 import { validateBirthDateFormat, validateMinimumAge } from "@/lib/validation"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
 
 describe("Property 5: Birth Date Format Validation", () => {
@@ -55,14 +55,14 @@ describe("Property 5: Birth Date Format Validation", () => {
         )
     })
 
-    it("should correctly validate dates with proper day/month combinations", () => {
-        fc.assert(
-            fc.property(
+    it("should correctly validate dates with proper day/month combinations", async () => {
+        await fc.assert(
+            fc.asyncProperty(
                 fc.tuple(
                     fc.integer({ min: 1, max: 12 }), // month
                     fc.integer({ min: 1900, max: 2024 }) // year
                 ),
-                ([month, year]) => {
+                async ([month, year]) => {
                     // Determine valid days for this month
                     const daysInMonth = [
                         31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31,
@@ -76,10 +76,10 @@ describe("Property 5: Birth Date Format Validation", () => {
                     const maxDay = daysInMonth[month - 1]
 
                     // Test with valid day
-                    const validDay = fc.sample(
+                    const [validDay] = await fc.sample(
                         fc.integer({ min: 1, max: maxDay }),
-                        1
-                    )[0]
+                        { numRuns: 1 }
+                    )
                     const validDateStr = `${String(validDay).padStart(2, "0")}/${String(month).padStart(2, "0")}/${year}`
                     const validResult = validateBirthDateFormat(validDateStr)
 

@@ -12,7 +12,7 @@ import {
     getUserByOAuthId,
 } from "@/lib/auth/user"
 import { OAuthUser } from "@/types/auth"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const usersByEmail = new Map<string, OAuthUser>()

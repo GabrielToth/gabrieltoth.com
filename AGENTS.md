@@ -17,11 +17,10 @@
 | `npm run lint` | ESLint on `src/**/*.{ts,tsx}` |
 | `npm run format:check` | Prettier check (CI uses this) |
 | `npm run format` | Prettier write |
-| `npm run spell-check` | CSpell on source files |
 | `npm run test` | Vitest (unit/component tests only — see exclusions below) |
 | `npm run test:watch` | Vitest watch mode |
 | `npm run test:coverage` | Vitest with coverage (v8) |
-| `npm run test:all` | **Full CI quality gate**: type-check → lint → format:check → spell-check → test |
+| `npm run test:all` | **Full CI quality gate**: type-check → lint → format:check → test |
 | `npm run test:e2e` | Playwright E2E tests (`tests/`) |
 | `npm run start:backend` | (removed — no separate backend) |
 

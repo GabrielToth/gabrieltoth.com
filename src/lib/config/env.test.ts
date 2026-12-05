@@ -1,7 +1,7 @@
 // Environment Configuration Tests
 // Feature: distributed-infrastructure-logging
 
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { validateEnv } from "./env"
 

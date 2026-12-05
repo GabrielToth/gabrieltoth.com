@@ -11,7 +11,7 @@ import {
     validatePhoneNumber,
     validateRegistrationForm,
 } from "@/lib/validation"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
 
 describe("Property-Based Tests: Registration Form Validation", () => {

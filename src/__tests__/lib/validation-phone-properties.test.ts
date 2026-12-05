@@ -5,7 +5,7 @@
  */
 
 import { normalizePhoneNumber, validatePhoneNumber } from "@/lib/validation"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
 
 describe("Property 7: Phone Number Format Validation", () => {
@@ -64,7 +64,7 @@ describe("Property 7: Phone Number Format Validation", () => {
                     })
                 }
             ),
-            { numRuns: 5, timeout: 5000 }
+            { numRuns: 5 }
         )
     }, 30000)
 
@@ -92,7 +92,7 @@ describe("Property 7: Phone Number Format Validation", () => {
                     })
                 }
             ),
-            { numRuns: 5, timeout: 5000 }
+            { numRuns: 5 }
         )
     }, 30000)
 
@@ -114,7 +114,7 @@ describe("Property 7: Phone Number Format Validation", () => {
                     expect(result.error).toBeDefined()
                 }
             ),
-            { numRuns: 5, timeout: 5000 }
+            { numRuns: 5 }
         )
     }, 30000)
 
@@ -135,7 +135,7 @@ describe("Property 7: Phone Number Format Validation", () => {
                     expect(result.error).toBeDefined()
                 }
             ),
-            { numRuns: 5, timeout: 5000 }
+            { numRuns: 5 }
         )
     }, 30000)
 
@@ -151,7 +151,7 @@ describe("Property 7: Phone Number Format Validation", () => {
                     expect(result.error).toBeDefined()
                 }
             ),
-            { numRuns: 5, timeout: 5000 }
+            { numRuns: 5 }
         )
     }, 30000)
 
@@ -174,7 +174,7 @@ describe("Property 7: Phone Number Format Validation", () => {
     //                 expect(result.error).toBeDefined()
     //             }
     //         ),
-    //         { numRuns: 5, timeout: 5000 }
+    //         { numRuns: 5 }
     //     )
     // }, 30000)
 
@@ -223,7 +223,7 @@ describe("Property 7: Phone Number Format Validation", () => {
                     })
                 }
             ),
-            { numRuns: 5, timeout: 5000 }
+            { numRuns: 5 }
         )
     }, 30000)
 
@@ -252,7 +252,7 @@ describe("Property 7: Phone Number Format Validation", () => {
                     expect(result.error).toBeDefined()
                 }
             }),
-            { numRuns: 5, timeout: 5000 }
+            { numRuns: 5 }
         )
     }, 30000)
 
@@ -322,7 +322,7 @@ describe("Property 8: Phone Number Normalization Consistency", () => {
                     })
                 }
             ),
-            { numRuns: 5, timeout: 5000 }
+            { numRuns: 5 }
         )
     }, 30000)
 
@@ -356,7 +356,7 @@ describe("Property 8: Phone Number Normalization Consistency", () => {
                     })
                 }
             ),
-            { numRuns: 5, timeout: 5000 }
+            { numRuns: 5 }
         )
     }, 30000)
 
@@ -431,7 +431,7 @@ describe("Property 8: Phone Number Normalization Consistency", () => {
                     })
                 }
             ),
-            { numRuns: 5, timeout: 5000 }
+            { numRuns: 5 }
         )
     }, 30000)
 
@@ -464,7 +464,7 @@ describe("Property 8: Phone Number Normalization Consistency", () => {
                     })
                 }
             ),
-            { numRuns: 5, timeout: 5000 }
+            { numRuns: 5 }
         )
     }, 30000)
 
@@ -486,7 +486,7 @@ describe("Property 8: Phone Number Normalization Consistency", () => {
                     expect(result.error).toBeDefined()
                 }
             ),
-            { numRuns: 5, timeout: 5000 }
+            { numRuns: 5 }
         )
     }, 30000)
 
@@ -507,7 +507,7 @@ describe("Property 8: Phone Number Normalization Consistency", () => {
                     expect(result.error).toBeDefined()
                 }
             ),
-            { numRuns: 5, timeout: 5000 }
+            { numRuns: 5 }
         )
     }, 30000)
 
@@ -565,7 +565,7 @@ describe("Property 8: Phone Number Normalization Consistency", () => {
                     expect(result.normalized).toBeUndefined()
                 }
             }),
-            { numRuns: 5, timeout: 5000 }
+            { numRuns: 5 }
         )
     }, 30000)
 

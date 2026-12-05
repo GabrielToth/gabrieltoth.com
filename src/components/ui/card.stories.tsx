@@ -14,7 +14,7 @@ const meta: Meta<typeof Card> = {
     title: "UI/Card",
     component: Card,
     tags: ["autodocs"],
-    subcomponents: { CardHeader, CardContent, CardFooter }, // cspell:disable-line
+    subcomponents: { CardHeader, CardContent, CardFooter },
     parameters: {
         docs: {
             description: {

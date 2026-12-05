@@ -7,7 +7,7 @@
  * Validates: Requirements 11.1, 11.2
  */
 
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
 import {
     validateAccountCompletionData,

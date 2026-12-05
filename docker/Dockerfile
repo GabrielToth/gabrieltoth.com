@@ -4,7 +4,7 @@
 # ==========================================================================
 # Stage 1: Dependencies
 # ==========================================================================
-FROM node:20-alpine AS deps
+FROM node:27.0.0-alpha.0.2.0-alpine AS deps
 WORKDIR /app
 
 # Install dependencies only when needed
@@ -14,7 +14,7 @@ RUN npm ci --only=production && npm cache clean --force
 # ==========================================================================
 # Stage 2: Build
 # ==========================================================================
-FROM node:20-alpine AS builder
+FROM node:27.0.0-alpha.0.2.0-alpine AS builder
 WORKDIR /app
 
 # Copy deps
@@ -32,7 +32,7 @@ RUN npm run build
 # ==========================================================================
 # Stage 3: Production Runner
 # ==========================================================================
-FROM node:20-alpine AS runner
+FROM node:27.0.0-alpha.0.2.0-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production

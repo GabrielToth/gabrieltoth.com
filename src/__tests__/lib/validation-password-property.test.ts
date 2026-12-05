@@ -4,7 +4,7 @@
  */
 
 import { validatePassword } from "@/lib/validation"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
 
 describe("Property 1: Password Validation Completeness", () => {
