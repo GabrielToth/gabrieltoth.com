@@ -48,6 +48,8 @@ export async function buildTermsOfServiceStructured(locale: Locale): Promise<{
         acceptance: s.acceptance,
         services: s.services,
         responsibilities: s.responsibilities,
+        intellectualProperty: s.intellectualProperty,
+        paymentTerms: s.paymentTerms,
         limitations: s.limitations,
         privacy: s.privacy,
         modifications: s.modifications,

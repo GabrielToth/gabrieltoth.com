@@ -496,7 +496,8 @@
             "variableCount": "{count} variável(is)",
             "remove": "Remover {label}",
             "clearAll": "Limpar todas as chaves locais"
-        }
+        },
+        "setPassword": "Definir uma senha"
     },
     "live": {
         "title": "Título",

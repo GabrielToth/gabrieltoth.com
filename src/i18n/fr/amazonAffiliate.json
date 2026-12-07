@@ -1,10 +1,43 @@
 {
     "hero": {
         "badge": "Soutenez Gabriel Toth",
-        "title": "Générateur de liens d’affiliation Amazon",
-        "subtitle": "Utilisez cette page pour générer des liens d’affiliation qui soutiennent financièrement Gabriel Toth sans aucun coût supplémentaire pour vous. Le prix que vous payez reste exactement le même : Amazon reverse simplement une petite commission à Gabriel lorsque vous achetez via ces liens."
+        "title": "Affiliation",
+        "subtitle": "Utilisez cette page pour générer des liens d'affiliation qui soutiennent financièrement Gabriel Toth sans aucun coût supplémentaire pour vous. Le prix que vous payez reste exactement le même : les plateformes reversent simplement une petite commission à Gabriel lorsque vous achetez via ces liens."
     },
     "openLink": "Ouvrir le lien ↗",
+    "generate": "Générer",
     "missingTagError": "Tag d'affiliation manquant. Définissez NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG",
-    "invalidUrl": "URL invalide"
+    "invalidUrl": "URL invalide",
+    "platforms": {
+        "title": "Plateformes prises en charge",
+        "subtitle": "Nous étendons la prise en charge aux principaux programmes d'affiliation. De nouvelles plateformes arrivent bientôt.",
+        "supported": "Prise en charge",
+        "comingSoon": "Bientôt",
+        "items": {
+            "amazon": {
+                "name": "Amazon Associates",
+                "description": "Générez des liens d'affiliation pour les produits Amazon sur n'importe quel marketplace."
+            },
+            "mercado-livre": {
+                "name": "Mercado Livre",
+                "description": "Programme d'affiliation de la plus grande marketplace d'Amérique latine."
+            },
+            "shopee": {
+                "name": "Shopee",
+                "description": "Liens d'affiliation pour la plateforme e-commerce la plus populaire du Brésil."
+            },
+            "aliexpress": {
+                "name": "AliExpress",
+                "description": "Programme d'affiliation mondial de la plateforme e-commerce chinoise."
+            },
+            "hotmart": {
+                "name": "Hotmart",
+                "description": "Plateforme de produits numériques et de cours en ligne."
+            },
+            "eduzz": {
+                "name": "Eduzz",
+                "description": "Marketplace de produits numériques et d'infoproduits."
+            }
+        }
+    }
 }

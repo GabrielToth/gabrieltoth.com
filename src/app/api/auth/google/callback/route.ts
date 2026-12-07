@@ -48,6 +48,8 @@ const SESSION_COOKIE = {
     sameSite: "lax" as const,
     maxAge: 30 * 24 * 60 * 60, // 30 days
     path: "/",
+    domain:
+        process.env.NODE_ENV === "production" ? ".gabrieltoth.com" : undefined,
 }
 
 const REMEMBER_ME_COOKIE = {
@@ -56,6 +58,8 @@ const REMEMBER_ME_COOKIE = {
     sameSite: "lax" as const,
     maxAge: 30 * 24 * 60 * 60, // 30 days
     path: "/",
+    domain:
+        process.env.NODE_ENV === "production" ? ".gabrieltoth.com" : undefined,
 }
 
 /**

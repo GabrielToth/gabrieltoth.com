@@ -1,10 +1,43 @@
 {
     "hero": {
         "badge": "Support Gabriel Toth",
-        "title": "Amazon Affiliate Link Generator",
-        "subtitle": "Use this page to generate affiliate links that support Gabriel Toth at no extra cost to you. The price you pay stays exactly the same — Amazon simply shares a small commission with Gabriel when you buy through these links."
+        "title": "Affiliates",
+        "subtitle": "Use this page to generate affiliate links that support Gabriel Toth at no extra cost to you. The price you pay stays exactly the same — the platforms simply share a small commission with Gabriel when you buy through these links."
     },
     "openLink": "Open link ↗",
+    "generate": "Generate",
     "missingTagError": "Missing affiliate tag. Set NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG",
-    "invalidUrl": "Invalid URL"
+    "invalidUrl": "Invalid URL",
+    "platforms": {
+        "title": "Supported platforms",
+        "subtitle": "We are expanding support to the major affiliate programs. New platforms are coming soon.",
+        "supported": "Supported",
+        "comingSoon": "Coming soon",
+        "items": {
+            "amazon": {
+                "name": "Amazon Associates",
+                "description": "Generate affiliate links for Amazon products across any marketplace."
+            },
+            "mercado-livre": {
+                "name": "Mercado Livre",
+                "description": "Affiliate program from Latin America's largest marketplace."
+            },
+            "shopee": {
+                "name": "Shopee",
+                "description": "Affiliate links for the most popular e-commerce platform in Brazil."
+            },
+            "aliexpress": {
+                "name": "AliExpress",
+                "description": "Global affiliate program from the Chinese e-commerce platform."
+            },
+            "hotmart": {
+                "name": "Hotmart",
+                "description": "Digital products and online courses platform."
+            },
+            "eduzz": {
+                "name": "Eduzz",
+                "description": "Digital products and infoproducts marketplace."
+            }
+        }
+    }
 }

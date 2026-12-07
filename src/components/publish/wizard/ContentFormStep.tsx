@@ -14,6 +14,11 @@ import {
 } from "@icons-pack/react-simple-icons"
 import { AlertCircle, X, FileImage } from "lucide-react"
 import { useCallback, useRef, useState } from "react"
+import {
+    inferContentType,
+    normalizePlatformKey,
+    validateCrossPlatformPublishing,
+} from "@/lib/posting/platform-capabilities"
 import type {
     PublishWizardState,
     YouTubeMetadata,
@@ -166,6 +171,32 @@ export default function ContentFormStep({
         if (hasFacebook) {
             if (facebookMeta.description.length > 5000) {
                 errs.facebook_description = t("step4.descriptionMax")
+            }
+        }
+
+        const contentType = inferContentType({
+            hasVideo: state.contentType === "video",
+            hasImages: state.content.images.length > 0,
+            durationSeconds: state.content.videoDurationSeconds,
+        })
+        for (const platformId of selectedPlatformIds) {
+            const platform = normalizePlatformKey(platformId)
+            if (!platform) {
+                errs[platformId] = "Plataforma fora da matriz oficial."
+                continue
+            }
+            const validation = validateCrossPlatformPublishing({
+                platforms: [platform],
+                contentType,
+                environment: "cloud",
+                characterCount: state.content.text.length,
+                fileSizeBytes: state.content.videoFile?.size,
+                durationSeconds: state.content.videoDurationSeconds,
+            })
+            if (!validation.allValid) {
+                errs[platformId] =
+                    validation.results[platform]?.reasons.join(" ") ??
+                    "Formato não suportado pela API oficial."
             }
         }
 
@@ -510,6 +541,20 @@ export default function ContentFormStep({
                         {t("step4.noCompatibleFields")}
                     </p>
                 )}
+
+                {selectedPlatformIds
+                    .filter(platformId => errors[platformId])
+                    .map(platformId => (
+                        <div
+                            key={platformId}
+                            className="flex items-start gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/30 dark:text-red-300"
+                        >
+                            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                            <span>
+                                {platformId}: {errors[platformId]}
+                            </span>
+                        </div>
+                    ))}
             </div>
 
             {/* Navigation */}

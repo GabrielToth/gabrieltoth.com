@@ -496,7 +496,8 @@
             "variableCount": "{count} variable(s)",
             "remove": "Supprimer {label}",
             "clearAll": "Effacer toutes les clés locales"
-        }
+        },
+        "setPassword": "Définir un mot de passe"
     },
     "live": {
         "title": "Gestion du direct",

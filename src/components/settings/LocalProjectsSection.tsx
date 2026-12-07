@@ -41,7 +41,6 @@ import {
     CheckCircle2,
     Layers,
     Plus,
-    RefreshCw,
     ShieldCheck,
     Trash2,
     Tv,
@@ -556,6 +555,19 @@ export function LocalProjectsSection() {
                                                         p.id
                                                     )
                                                 }
+                                                onKeyDown={e => {
+                                                    if (
+                                                        e.key === " " ||
+                                                        e.key === "Enter"
+                                                    ) {
+                                                        e.preventDefault()
+                                                        toggleProjectForChannel(
+                                                            p.id
+                                                        )
+                                                    }
+                                                }}
+                                                role="button"
+                                                tabIndex={0}
                                                 className={`flex items-center justify-between p-2 rounded cursor-pointer text-xs transition-colors ${
                                                     isSelected
                                                         ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-medium border border-emerald-500/30"

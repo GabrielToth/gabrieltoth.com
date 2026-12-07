@@ -51,10 +51,20 @@ export async function signInWithEmail(
     rememberMe?: boolean
 ): Promise<UnifiedAuthResult> {
     try {
+        const csrfResponse = await fetch("/api/auth/csrf")
+        const csrfData = csrfResponse.ok ? await csrfResponse.json() : null
+        const csrfToken = csrfData?.data?.csrfToken
+        if (!csrfResponse.ok || typeof csrfToken !== "string") {
+            return {
+                success: false,
+                userExists: false,
+                error: "Authentication failed",
+            }
+        }
         const response = await fetch("/api/auth/login", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, password, rememberMe }),
+            body: JSON.stringify({ email, password, rememberMe, csrfToken }),
         })
 
         const data = await response.json()

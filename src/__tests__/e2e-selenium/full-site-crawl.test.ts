@@ -69,11 +69,11 @@ const ROUTES: LocaleRoute[] = [
     { locale: "de", path: "pc-optimierung" },
     { locale: "fr", path: "optimisation-de-pc" },
     // amazon-affiliate
-    { locale: "en", path: "amazon-affiliate" },
-    { locale: "pt-BR", path: "afiliados-amazon" },
-    { locale: "es", path: "afiliados-amazon" },
-    { locale: "de", path: "amazon-affiliate" },
-    { locale: "fr", path: "affiliation-amazon" },
+    { locale: "en", path: "affiliates" },
+    { locale: "pt-BR", path: "afiliados" },
+    { locale: "es", path: "afiliados" },
+    { locale: "de", path: "partner" },
+    { locale: "fr", path: "affiliation" },
     // privacy-policy
     { locale: "en", path: "privacy-policy" },
     { locale: "pt-BR", path: "politica-de-privacidade" },

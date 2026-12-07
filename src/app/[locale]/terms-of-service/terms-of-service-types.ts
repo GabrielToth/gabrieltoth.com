@@ -7,6 +7,8 @@ export interface TermsSectionsMap {
     acceptance: TermsSection
     services: TermsSection
     responsibilities: TermsSection
+    intellectualProperty: TermsSection
+    paymentTerms: TermsSection
     limitations: TermsSection
     privacy: TermsSection
     modifications: TermsSection
@@ -22,6 +24,8 @@ export interface TermsContent {
     acceptance: TermsSection
     services: TermsSection
     responsibilities: TermsSection
+    intellectualProperty: TermsSection
+    paymentTerms: TermsSection
     limitations: TermsSection
     privacy: TermsSection
     modifications: TermsSection

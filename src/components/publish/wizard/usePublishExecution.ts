@@ -2,6 +2,11 @@
 
 import { useCallback } from "react"
 import {
+    inferContentType,
+    normalizePlatformKey,
+    validateCrossPlatformPublishing,
+} from "@/lib/posting/platform-capabilities"
+import {
     type PublishWizardState,
     type PlatformResult,
     type YouTubeMetadata,
@@ -34,6 +39,30 @@ export default function usePublishExecution({
 
         for (const sel of wizardState.platformSelections) {
             const platformId = sel.platformId
+            const platform = normalizePlatformKey(platformId)
+            const contentType = inferContentType({
+                hasVideo: wizardState.contentType === "video",
+                hasImages: wizardState.content.images.length > 0,
+                durationSeconds: wizardState.content.videoDurationSeconds,
+            })
+            const allowed =
+                platform !== null &&
+                validateCrossPlatformPublishing({
+                    platforms: [platform],
+                    contentType,
+                    environment: "cloud",
+                    characterCount: wizardState.content.text.length,
+                    fileSizeBytes: wizardState.content.videoFile?.size,
+                }).allValid
+
+            if (!allowed) {
+                results.push({
+                    platformId,
+                    success: false,
+                    error: "Formato não suportado pela API oficial desta plataforma.",
+                })
+                continue
+            }
 
             if (
                 platformId === "youtube" &&

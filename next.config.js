@@ -303,16 +303,6 @@ const nextConfig = {
                     },
                 ],
             },
-            // Hashed build assets (_next/static/*): safe for long-lived caching
-            {
-                source: "/_next/static/(.*)",
-                headers: [
-                    {
-                        key: "Cache-Control",
-                        value: "public, max-age=31536000, immutable",
-                    },
-                ],
-            },
         ]
     },
     async rewrites() {

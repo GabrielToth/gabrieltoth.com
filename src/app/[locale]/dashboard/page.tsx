@@ -21,6 +21,14 @@ function DashboardRedirect() {
     } | null>(null)
 
     useEffect(() => {
+        // Redirect to app subdomain for dashboard
+        const host = window.location.hostname
+        const isAppSubdomain = host.startsWith("app.")
+        if (!isAppSubdomain) {
+            window.location.href = `https://app.gabrieltoth.com/${locale}/dashboard`
+            return
+        }
+
         // TikTok OAuth response
         if (tiktokParam) {
             const msg = tiktokReason || "unknown"

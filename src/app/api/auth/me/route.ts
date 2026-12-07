@@ -57,8 +57,9 @@ export async function GET(request: NextRequest) {
             google_email: string
             google_name: string
             google_picture?: string
+            password_hash: string | null
         }>(
-            "SELECT id, email AS google_email, name AS google_name, picture AS google_picture FROM users WHERE id = $1",
+            "SELECT id, email AS google_email, name AS google_name, picture AS google_picture, password_hash FROM users WHERE id = $1",
             [session.user_id]
         )
 
@@ -80,6 +81,7 @@ export async function GET(request: NextRequest) {
             google_email: user.google_email,
             google_name: user.google_name,
             google_picture: user.google_picture,
+            hasPassword: Boolean(user.password_hash),
         })
     } catch (err) {
         return handleUnexpectedError(err, "Auth", "/api/auth/me")

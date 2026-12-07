@@ -18,7 +18,7 @@ import {
     SelectValue,
 } from "@/components/ui/select"
 import { useTranslations } from "next-intl"
-import React, { useState } from "react"
+import { useEffect, useState } from "react"
 import { User } from "./SettingsContainer"
 import {
     changePassword,
@@ -66,7 +66,7 @@ interface FormErrors {
  * - Error handling
  */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export const SecuritySection: React.FC<SecuritySectionProps> = ({ user }) => {
+export const SecuritySection = ({ user }: SecuritySectionProps) => {
     const t = useTranslations("dashboard.settings")
     // 2FA state
     const [twoFactorEnabled, setTwoFactorEnabled] = useState(false)
@@ -104,6 +104,24 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({ user }) => {
     const [passwordErrors, setPasswordErrors] = useState<FormErrors>({})
     const [isChangingPassword, setIsChangingPassword] = useState(false)
     const [passwordSuccess, setPasswordSuccess] = useState("")
+    const [hasPassword, setHasPassword] = useState<boolean | null>(null)
+
+    useEffect(() => {
+        let active = true
+        fetch("/api/auth/me", { cache: "no-store" })
+            .then(async response => {
+                if (!response.ok) return null
+                const result = await response.json()
+                return result?.data?.hasPassword
+            })
+            .then(value => {
+                if (active && typeof value === "boolean") setHasPassword(value)
+            })
+            .catch(() => undefined)
+        return () => {
+            active = false
+        }
+    }, [])
 
     /**
      * Password requirements
@@ -132,9 +150,10 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({ user }) => {
     const validatePasswordForm = (): boolean => {
         const errors: FormErrors = {}
 
-        if (!passwordForm.currentPassword) {
+        if (hasPassword !== false && !passwordForm.currentPassword) {
             errors.currentPassword = t("currentPasswordRequired")
         }
+        if (hasPassword === false) passwordForm.currentPassword = ""
 
         if (!passwordForm.newPassword) {
             errors.newPassword = t("newPasswordRequired")
@@ -193,11 +212,12 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({ user }) => {
             setPasswordSuccess("")
 
             await changePassword(
-                passwordForm.currentPassword,
+                hasPassword === false ? "" : passwordForm.currentPassword,
                 passwordForm.newPassword
             )
 
             setPasswordSuccess(t("passwordChanged"))
+            setHasPassword(true)
             setPasswordForm({
                 currentPassword: "",
                 newPassword: "",
@@ -359,7 +379,9 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({ user }) => {
                             onClick={() => setShowPasswordForm(true)}
                             variant="outline"
                         >
-                            {t("changePassword")}
+                            {hasPassword === false
+                                ? t("setPassword")
+                                : t("changePassword")}
                         </Button>
                     ) : (
                         <form
@@ -367,39 +389,41 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({ user }) => {
                             className="space-y-4"
                         >
                             {/* Current Password */}
-                            <div className="space-y-2">
-                                <label
-                                    htmlFor="currentPassword"
-                                    className="block text-sm font-medium text-foreground dark:text-foreground"
-                                >
-                                    {t("currentPassword")}
-                                </label>
-                                <Input
-                                    id="currentPassword"
-                                    name="currentPassword"
-                                    type="password"
-                                    value={passwordForm.currentPassword}
-                                    onChange={handlePasswordInputChange}
-                                    placeholder={t("enterCurrentPassword")}
-                                    disabled={isChangingPassword}
-                                    aria-invalid={
-                                        !!passwordErrors.currentPassword
-                                    }
-                                    aria-describedby={
-                                        passwordErrors.currentPassword
-                                            ? "currentPassword-error"
-                                            : undefined
-                                    }
-                                />
-                                {passwordErrors.currentPassword && (
-                                    <p
-                                        id="currentPassword-error"
-                                        className="text-sm text-red-600 dark:text-red-400"
+                            {hasPassword !== false && (
+                                <div className="space-y-2">
+                                    <label
+                                        htmlFor="currentPassword"
+                                        className="block text-sm font-medium text-foreground dark:text-foreground"
                                     >
-                                        {passwordErrors.currentPassword}
-                                    </p>
-                                )}
-                            </div>
+                                        {t("currentPassword")}
+                                    </label>
+                                    <Input
+                                        id="currentPassword"
+                                        name="currentPassword"
+                                        type="password"
+                                        value={passwordForm.currentPassword}
+                                        onChange={handlePasswordInputChange}
+                                        placeholder={t("enterCurrentPassword")}
+                                        disabled={isChangingPassword}
+                                        aria-invalid={
+                                            !!passwordErrors.currentPassword
+                                        }
+                                        aria-describedby={
+                                            passwordErrors.currentPassword
+                                                ? "currentPassword-error"
+                                                : undefined
+                                        }
+                                    />
+                                    {passwordErrors.currentPassword && (
+                                        <p
+                                            id="currentPassword-error"
+                                            className="text-sm text-red-600 dark:text-red-400"
+                                        >
+                                            {passwordErrors.currentPassword}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
 
                             {/* New Password */}
                             <div className="space-y-2">

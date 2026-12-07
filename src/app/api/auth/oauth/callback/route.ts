@@ -325,6 +325,10 @@ async function handleOAuthCallback(
                 sameSite: "strict",
                 maxAge: 30 * 24 * 60 * 60, // 30 days in seconds
                 path: "/",
+                domain:
+                    process.env.NODE_ENV === "production"
+                        ? ".gabrieltoth.com"
+                        : undefined,
             })
 
             return response

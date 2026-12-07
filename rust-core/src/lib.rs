@@ -1,6 +1,8 @@
 pub mod capabilities;
+pub mod experimental;
 
 pub use capabilities::*;
+pub use experimental::*;
 
 #[cfg(test)]
 mod tests {

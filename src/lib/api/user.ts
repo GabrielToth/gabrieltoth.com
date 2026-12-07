@@ -304,20 +304,30 @@ export async function disconnectIntegration(
  * Change password
  */
 export async function changePassword(
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     currentPassword: string,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    newPassword: string
+    newPassword: string,
+    csrfToken?: string
 ): Promise<void> {
     try {
-        // In production, replace with actual API call
-        // const response = await fetch('/api/user/change-password', {
-        //   method: 'POST',
-        //   headers: { 'Content-Type': 'application/json' },
-        //   body: JSON.stringify({ currentPassword, newPassword })
-        // })
-
-        // Invalidate cache
+        const csrfResponse = await fetch("/api/auth/csrf")
+        const csrfData = await csrfResponse.json()
+        const token = csrfToken || csrfData.data?.csrfToken
+        if (!csrfResponse.ok || typeof token !== "string")
+            throw new Error("Authentication failed")
+        const response = await fetch("/api/auth/change-password", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRF-Token": token,
+            },
+            body: JSON.stringify({
+                currentPassword: currentPassword || undefined,
+                newPassword,
+            }),
+        })
+        const data = await response.json().catch(() => null)
+        if (!response.ok || !data?.success)
+            throw new Error(data?.error || "Failed to change password")
         cache.delete("user-profile")
     } catch (error) {
         console.error("Failed to change password:", error)

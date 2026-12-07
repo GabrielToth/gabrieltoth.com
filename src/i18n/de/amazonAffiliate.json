@@ -1,10 +1,43 @@
 {
     "hero": {
         "badge": "Unterstütze Gabriel Toth",
-        "title": "Amazon-Partnerlink-Generator",
-        "subtitle": "Nutze diese Seite, um Affiliate-Links zu erzeugen, die Gabriel Toth finanziell unterstützen – ohne zusätzliche Kosten für dich. Der Preis, den du zahlst, bleibt exakt gleich. Amazon teilt lediglich eine kleine Provision mit Gabriel, wenn du über diese Links einkaufst."
+        "title": "Partnerprogramme",
+        "subtitle": "Nutze diese Seite, um Affiliate-Links zu erzeugen, die Gabriel Toth finanziell unterstützen – ohne zusätzliche Kosten für dich. Der Preis, den du zahlst, bleibt exakt gleich. Die Plattformen teilen lediglich eine kleine Provision mit Gabriel, wenn du über diese Links einkaufst."
     },
     "openLink": "Link öffnen ↗",
+    "generate": "Erstellen",
     "missingTagError": "Affiliate-Tag fehlt. Setze NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG",
-    "invalidUrl": "Ungültige URL"
+    "invalidUrl": "Ungültige URL",
+    "platforms": {
+        "title": "Unterstützte Plattformen",
+        "subtitle": "Wir erweitern die Unterstützung auf die wichtigsten Affiliate-Programme. Neue Plattformen folgen in Kürze.",
+        "supported": "Unterstützt",
+        "comingSoon": "Demnächst",
+        "items": {
+            "amazon": {
+                "name": "Amazon Associates",
+                "description": "Erstelle Affiliate-Links für Amazon-Produkte in jedem Marketplace."
+            },
+            "mercado-livre": {
+                "name": "Mercado Livre",
+                "description": "Affiliate-Programm des größten Marktplatzes Lateinamerikas."
+            },
+            "shopee": {
+                "name": "Shopee",
+                "description": "Affiliate-Links für die beliebteste E-Commerce-Plattform Brasiliens."
+            },
+            "aliexpress": {
+                "name": "AliExpress",
+                "description": "Globales Affiliate-Programm der chinesischen E-Commerce-Plattform."
+            },
+            "hotmart": {
+                "name": "Hotmart",
+                "description": "Plattform für digitale Produkte und Online-Kurse."
+            },
+            "eduzz": {
+                "name": "Eduzz",
+                "description": "Marketplace für digitale Produkte und Infoprodukte."
+            }
+        }
+    }
 }

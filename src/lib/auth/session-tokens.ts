@@ -27,6 +27,8 @@ const SESSION_COOKIE_OPTIONS = {
     sameSite: "lax" as const,
     maxAge: 30 * 24 * 60 * 60, // 30 days
     path: "/",
+    domain:
+        process.env.NODE_ENV === "production" ? ".gabrieltoth.com" : undefined,
 }
 
 /**

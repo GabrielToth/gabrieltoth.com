@@ -11,7 +11,7 @@ describe("amazon-affiliate page", () => {
         const mod = await import("@/app/[locale]/amazon-affiliate/page")
         render(React.createElement(mod.default))
         expect(
-            screen.getByText(/Amazon Affiliate Link Generator/i)
+            screen.getByRole("heading", { level: 1, name: /^Affiliates$/ })
         ).toBeInTheDocument()
     })
     it("shows error when missing tag", async () => {

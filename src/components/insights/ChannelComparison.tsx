@@ -235,7 +235,7 @@ export const ChannelComparison: React.FC<ChannelComparisonProps> = ({
                                                                 key={channel.id}
                                                                 className={`px-3 sm:px-4 py-2 text-right ${
                                                                     isHighest
-                                                                        ? "bg-green-50 font-semibold text-green-700"
+                                                                        ? "font-semibold text-green-700"
                                                                         : "text-foreground"
                                                                 }`}
                                                             >

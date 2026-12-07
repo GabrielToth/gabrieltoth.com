@@ -1,4 +1,5 @@
 import Footer from "@/components/layout/footer"
+import LegalContent from "@/components/legal/legal-content"
 import PageHeader from "@/components/layout/page-header"
 import StructuredData from "@/components/seo/structured-data"
 import Breadcrumbs from "@/components/ui/breadcrumbs"
@@ -62,12 +63,7 @@ export default async function PrivacyPolicyPage({
                                         <h2 className="text-xl font-semibold text-foreground dark:text-foreground mb-3">
                                             {section.title}
                                         </h2>
-                                        <p
-                                            className="text-foreground dark:text-foreground leading-relaxed"
-                                            style={{ whiteSpace: "pre-line" }}
-                                        >
-                                            {section.content}
-                                        </p>
+                                        <LegalContent text={section.content} />
                                     </section>
                                 ))}
                             </div>

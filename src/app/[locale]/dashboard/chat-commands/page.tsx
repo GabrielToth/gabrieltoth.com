@@ -55,11 +55,7 @@ export default function ChatCommandsPage() {
     const [editing, setEditing] = useState<ChatCommand | null>(null)
     const [showDialog, setShowDialog] = useState(false)
 
-    useEffect(() => {
-        fetchCommands()
-    }, [])
-
-    async function fetchCommands() {
+    const fetchCommands = React.useCallback(async () => {
         try {
             const res = await fetch("/api/chat-commands")
             if (res.ok) {
@@ -72,7 +68,11 @@ export default function ChatCommandsPage() {
         } finally {
             setIsLoading(false)
         }
-    }
+    }, [t])
+
+    useEffect(() => {
+        fetchCommands()
+    }, [fetchCommands])
 
     async function createOrUpdateCommand(cmd: ChatCommand) {
         try {

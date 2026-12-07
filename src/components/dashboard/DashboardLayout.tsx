@@ -37,7 +37,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 }) => {
     const t = useTranslations("dashboard.layout")
     const locale = useLocale()
-    const router = useRouter()
+    const _router = useRouter()
     const [sidebarOpen, setSidebarOpen] = useState(false)
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const [isLoggingOut, setIsLoggingOut] = useState(false)
@@ -80,7 +80,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                 context: "Dashboard",
             })
 
-            router.push(`/${locale}/login`)
+            // Redirect to main site login
+            window.location.href = `https://www.gabrieltoth.com/${locale}/login`
         } catch (err) {
             const error = err instanceof Error ? err : new Error(String(err))
             logger.error("Logout error", {

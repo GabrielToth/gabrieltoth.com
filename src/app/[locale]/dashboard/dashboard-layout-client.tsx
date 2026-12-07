@@ -64,7 +64,15 @@ export default function DashboardClientLayout({
 
     const handleTabChange = (tab: DashboardTab) => {
         setActiveTab(tab)
-        router.push(`/${locale}/dashboard/${tab}`)
+        // Use app subdomain for dashboard navigation
+        const host = window.location.hostname
+        const isAppSubdomain = host.startsWith("app.")
+        if (isAppSubdomain) {
+            router.push(`/${locale}/dashboard/${tab}`)
+        } else {
+            // Redirect to app subdomain
+            window.location.href = `https://app.gabrieltoth.com/${locale}/dashboard/${tab}`
+        }
     }
 
     if (isLoading) {

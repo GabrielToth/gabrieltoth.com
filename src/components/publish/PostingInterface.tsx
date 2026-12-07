@@ -11,6 +11,7 @@ import {
 import { getLocalChannels } from "@/lib/local-projects/storage"
 import { publishLocally } from "@/lib/local-projects/publish"
 import type { LocalChannelProjectBinding } from "@/lib/local-projects/types"
+import { decideExperimentalPublish } from "@/lib/posting/cloud-experimental-policy"
 import {
     inferContentType,
     normalizePlatformKey,
@@ -326,14 +327,30 @@ export default function PostingInterface({
         })
 
         if (!matrixValidation.allValid) {
+            const experimentalNotes = selectedMatrixPlatforms.flatMap(
+                platform => {
+                    const decision = decideExperimentalPublish({
+                        platform,
+                        contentType,
+                        environment: executionMode,
+                        userConsent: false,
+                    })
+                    if (decision.decision === "use_official") return []
+                    return [
+                        `${decision.displayName}: caminho experimental não executa automaticamente (${decision.code}).`,
+                    ]
+                }
+            )
             setError(
-                Object.values(matrixValidation.results)
-                    .filter(result => !result.isCompatible)
-                    .map(
-                        result =>
-                            `${result.displayName}: ${result.reasons.join(" ")}`
-                    )
-                    .join("\n")
+                [
+                    ...Object.values(matrixValidation.results)
+                        .filter(result => !result.isCompatible)
+                        .map(
+                            result =>
+                                `${result.displayName}: ${result.reasons.join(" ")}`
+                        ),
+                    ...experimentalNotes,
+                ].join("\n")
             )
             return
         }

@@ -23,10 +23,10 @@ export interface DirectApiCallOptions {
     endpoint: string
     method?: "GET" | "POST" | "PUT" | "DELETE"
     headers?: Record<string, string>
-    body?: any
+    body?: unknown
 }
 
-export interface DirectApiResponse<T = any> {
+export interface DirectApiResponse<T = unknown> {
     ok: boolean
     status: number
     data?: T
@@ -38,7 +38,7 @@ export class LocalPlatformApiClient {
     /**
      * Executes a direct client-side fetch to the platform API with automatic project rotation.
      */
-    static async execute<T = any>(
+    static async execute<T = unknown>(
         platform: PlatformType,
         options: DirectApiCallOptions
     ): Promise<DirectApiResponse<T>> {
@@ -162,7 +162,7 @@ export class LocalPlatformApiClient {
                 data,
                 projectIdUsed: project.id,
             }
-        } catch (err: any) {
+        } catch (err: unknown) {
             return {
                 ok: false,
                 status: 0,

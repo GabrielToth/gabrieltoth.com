@@ -162,25 +162,26 @@
                 "githubUrl": "https://github.com/gabrieltoth/softclever"
             },
             {
-                "title": "Projet WaveIGL",
-                "description": "Projet éducatif complet comprenant une chaîne YouTube avec plus de 2 millions de vues mensuelles, un système de paiement intégré pour les investissements et la gestion de chaîne. Inclut la création de contenu sur la technologie, la programmation et le développement de jeux.",
-                "image": "/projects/waveigl.jpg",
-                "tags": [
-                    "YouTube",
-                    "Création de contenu",
-                    "Intégration des paiements",
-                    "Next.js",
-                    "Stripe",
-                    "PIX"
-                ],
-                "slug": "/waveigl-support"
-            },
-            {
                 "title": "Service d'optimisation PC",
                 "description": "Service spécialisé d'optimisation de PC pour le gaming, axé sur la maximisation des performances des jeux et la réduction de la latence. Inclut des configurations système avancées, l'optimisation matérielle et des logiciels personnalisés.",
                 "image": "/projects/pc-optimization.jpg",
                 "tags": ["Windows", "Gaming", "Performance", "Matériel"],
                 "slug": "/pc-optimization"
+            },
+            {
+                "title": "TothBoost",
+                "description": "Application d'optimisation des performances Windows pour le gaming avec deux implémentations : version C#/.NET 10 (WPF) complète et moteur natif Rust ultra-optimisé (~660KB exécutable, ~5MB RAM). Inclut l'optimisation de la RAM, le nettoyage du système, le réglage réseau, les tweaks de registre pour le gaming et les profils de performance.",
+                "image": "/projects/tothboost.jpg",
+                "tags": [
+                    "C#",
+                    ".NET 10",
+                    "Rust",
+                    "Win32",
+                    "Windows",
+                    "Optimisation de Performance",
+                    "Gaming"
+                ],
+                "githubUrl": "https://github.com/GabrielToth/TothBoost"
             }
         ]
     },

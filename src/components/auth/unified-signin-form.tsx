@@ -204,6 +204,11 @@ export default function UnifiedSignInForm({
                             : t("signin.googleSignUpButton")}
                     </button>
 
+                    {mode === "signin" && (
+                        <p className="text-center text-sm text-muted-foreground">
+                            {t("signin.passwordLoginAvailable")}
+                        </p>
+                    )}
                     {/* SSO Button - Coming soon */}
                     <button
                         disabled
@@ -219,11 +224,11 @@ export default function UnifiedSignInForm({
                         </span>
                     </button>
 
-                    {/* Email Button - Coming soon */}
+                    {/* Email sign-in works independently of Google OAuth */}
                     <button
-                        disabled
-                        title={t("signin.comingSoon")}
-                        className="w-full h-12 px-4 border-2 border-border text-muted-foreground rounded-full font-medium opacity-50 cursor-not-allowed flex items-center justify-center gap-2"
+                        onClick={() => setStep("email")}
+                        disabled={isLoading}
+                        className="w-full h-12 px-4 border-2 border-border text-foreground rounded-full font-medium flex items-center justify-center gap-2"
                     >
                         <FaEnvelope size={20} />
                         {mode === "signin"

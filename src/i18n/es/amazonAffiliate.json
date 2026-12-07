@@ -1,10 +1,43 @@
 {
     "hero": {
         "badge": "Apoya a Gabriel Toth",
-        "title": "Generador de Enlaces de Afiliado de Amazon",
-        "subtitle": "Usa esta página para generar enlaces de afiliado que apoyan financieramente a Gabriel Toth sin ningún costo adicional para ti. El precio que pagas sigue siendo exactamente el mismo: Amazon simplemente comparte una pequeña comisión con Gabriel cuando compras a través de estos enlaces."
+        "title": "Afiliados",
+        "subtitle": "Usa esta página para generar enlaces de afiliado que apoyan financieramente a Gabriel Toth sin ningún costo adicional para ti. El precio que pagas sigue siendo exactamente el mismo: las plataformas simplemente comparten una pequeña comisión con Gabriel cuando compras a través de estos enlaces."
     },
     "openLink": "Abrir enlace ↗",
+    "generate": "Generar",
     "missingTagError": "Falta la etiqueta de afiliado. Configura NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG",
-    "invalidUrl": "URL no válida"
+    "invalidUrl": "URL no válida",
+    "platforms": {
+        "title": "Plataformas compatibles",
+        "subtitle": "Estamos expandiendo el soporte a los principales programas de afiliados. Nuevas plataformas llegarán pronto.",
+        "supported": "Compatible",
+        "comingSoon": "Próximamente",
+        "items": {
+            "amazon": {
+                "name": "Amazon Associates",
+                "description": "Genera enlaces de afiliado para productos de Amazon en cualquier marketplace."
+            },
+            "mercado-livre": {
+                "name": "Mercado Livre",
+                "description": "Programa de afiliados del marketplace más grande de América Latina."
+            },
+            "shopee": {
+                "name": "Shopee",
+                "description": "Enlaces de afiliado para la plataforma de e-commerce más popular de Brasil."
+            },
+            "aliexpress": {
+                "name": "AliExpress",
+                "description": "Programa de afiliados global de la plataforma de e-commerce china."
+            },
+            "hotmart": {
+                "name": "Hotmart",
+                "description": "Plataforma de productos digitales y cursos en línea."
+            },
+            "eduzz": {
+                "name": "Eduzz",
+                "description": "Marketplace de productos digitales e infoproductos."
+            }
+        }
+    }
 }

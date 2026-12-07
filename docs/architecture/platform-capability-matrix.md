@@ -65,6 +65,11 @@ Each platform defines:
   lacks CORS support. The UI tells the user to switch to CLOUD.
 - `supported: false` means the format does not exist in the official API and is
   unavailable in both modes.
+- `src/lib/posting/cloud-experimental-policy.ts` and
+  `rust-core/src/experimental.rs` add a separate CLOUD-only decision for those
+  unsupported formats. LOCAL is always rejected. Only a YouTube Community post
+  can become an experimental candidate, and only after explicit consent. The
+  policy does not automate a browser or accept session material.
 - Adding a platform or changing a limit is a one-file change; update the JSON,
   then run both `npx vitest run src/lib/posting src/lib/local-projects` and
   `cargo test` inside `rust-core/`.

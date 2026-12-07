@@ -320,6 +320,7 @@
         "emailRequired": "Email is required",
         "emailValid": "Please enter a valid email address",
         "changePassword": "Change Password",
+        "setPassword": "Set a password",
         "changePasswordDescription": "Change your password to keep your account secure",
         "currentPassword": "Current Password",
         "enterCurrentPassword": "Enter your current password",

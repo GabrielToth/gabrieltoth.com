@@ -71,6 +71,8 @@ export interface PublishWizardState {
         text: string
         images: File[]
         videoFile: File | null
+        /** Duration read from the selected video, used by the official matrix. */
+        videoDurationSeconds?: number
         thumbnailFile: File | null
         /** Auto-filled title extracted from video filename (minus extension). Used to pre-fill YouTube title. */
         autoFillTitle: string

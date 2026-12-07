@@ -621,6 +621,10 @@ export async function POST(request: NextRequest) {
             sameSite: "strict",
             maxAge: 30 * 24 * 60 * 60, // 30 days (matches SESSION_EXPIRATION_DAYS)
             path: "/",
+            domain:
+                process.env.NODE_ENV === "production"
+                    ? ".gabrieltoth.com"
+                    : undefined,
         })
 
         // Set remember me cookie if requested
@@ -633,6 +637,10 @@ export async function POST(request: NextRequest) {
                 sameSite: "strict",
                 maxAge: 30 * 24 * 60 * 60, // 30 days
                 path: "/",
+                domain:
+                    process.env.NODE_ENV === "production"
+                        ? ".gabrieltoth.com"
+                        : undefined,
             })
         }
 

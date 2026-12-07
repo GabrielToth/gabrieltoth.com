@@ -17,10 +17,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 /** Extract videoId from a /live page scrape result */
 export function extractLiveScrape(html: string, finalUrl: string) {
     const videoIdMatch =
-        finalUrl.match(/watch\?v=([a-zA-Z0-9_-]{11})/) ||
+        finalUrl.match(/[?&]v=([a-zA-Z0-9_-]{11})/) ||
         html.match(/"videoId"\s*:\s*"([a-zA-Z0-9_-]{11})"/) ||
         html.match(
-            /<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})">/
+            /<link[^>]+href=["']https:\/\/www\.youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})/
         )
 
     const isEnded =
@@ -31,10 +31,12 @@ export function extractLiveScrape(html: string, finalUrl: string) {
         html.includes('"isLiveBroadcast":true') ||
         html.includes('"status":"LIVE"') ||
         html.includes('"style":"LIVE"') ||
-        html.includes('badge-shape-wiz__text">LIVE') ||
+        /badge-shape[^>]*>[\s\S]{0,100}?LIVE/i.test(html) ||
+        /"label"\s*:\s*"LIVE"/.test(html) ||
         html.includes("liveChatRenderer")
 
-    const isLive = hasLiveMarker && !isEnded
+    const isLive =
+        !isEnded && (hasLiveMarker || /youtube\.com\/watch\?v=/.test(finalUrl))
 
     if (!(isLive && videoIdMatch?.[1])) return null
 
@@ -89,13 +91,22 @@ describe("YouTube Live Status Detection", () => {
             expect(res!.viewerCount).toBe(1)
         })
 
-        it("extracts videoId from final redirect URL (watch?v=...)", () => {
+        it("recognizes an active stream when YouTube redirects /live to a watch URL", () => {
             const res = extractLiveScrape(
-                '"isLive":true "liveChatRenderer"',
-                "https://www.youtube.com/watch?v=5pS7npa6zi4"
+                "<html><title>My stream</title></html>",
+                "https://www.youtube.com/watch?v=5pS7npa6zi4&feature=share"
             )
             expect(res).not.toBeNull()
             expect(res!.videoId).toBe("5pS7npa6zi4")
+        })
+
+        it("recognizes current LIVE label markup", () => {
+            const res = extractLiveScrape(
+                '<span class="badge-shape-wiz__text">LIVE</span>"videoId":"5pS7npa6zi4"',
+                ""
+            )
+            expect(res).not.toBeNull()
+            expect(res!.isLive).toBe(true)
         })
 
         it("extracts videoId from canonical link when no redirect", () => {

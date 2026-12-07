@@ -21,6 +21,7 @@ const TOKEN_LENGTH = 32 // 32 bytes = 256 bits
 
 /**
  * Secure cookie options for Remember Me tokens (30 days expiration)
+ * Domain is set to allow sharing across subdomains (app, admin, www)
  */
 export const REMEMBER_ME_COOKIE_OPTIONS = {
     httpOnly: true,
@@ -28,6 +29,8 @@ export const REMEMBER_ME_COOKIE_OPTIONS = {
     sameSite: "lax" as const,
     maxAge: REMEMBER_ME_TOKEN_EXPIRATION_DAYS * 24 * 60 * 60, // 30 days in seconds
     path: "/",
+    domain:
+        process.env.NODE_ENV === "production" ? ".gabrieltoth.com" : undefined,
 }
 
 /**

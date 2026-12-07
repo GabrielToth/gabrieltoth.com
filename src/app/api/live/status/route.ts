@@ -375,12 +375,9 @@ async function scrapeYouTubeLivePage(channelIdOrUsername: string): Promise<{
     if (!channelIdOrUsername) return { isLive: false }
 
     const handle = channelIdOrUsername.replace(/^@/, "")
-    const targets = [
-        handle.startsWith("UC")
-            ? `https://www.youtube.com/channel/${handle}/live`
-            : `https://www.youtube.com/@${handle}/live`,
-        `https://www.youtube.com/@${handle}/live`,
-    ]
+    const targets = handle.startsWith("UC")
+        ? [`https://www.youtube.com/channel/${handle}/live`]
+        : [`https://www.youtube.com/@${handle}/live`]
 
     for (const targetUrl of targets) {
         try {
@@ -393,15 +390,16 @@ async function scrapeYouTubeLivePage(channelIdOrUsername: string): Promise<{
                 redirect: "follow",
             })
 
+            if (!res.ok) continue
             const html = await res.text()
             const finalUrl = res.url || ""
 
-            // Check if redirected to watch?v=VIDEO_ID or HTML has videoId
+            // The channel /live endpoint may redirect straight to the active video.
             const videoIdMatch =
-                finalUrl.match(/watch\?v=([a-zA-Z0-9_-]{11})/) ||
+                finalUrl.match(/[?&]v=([a-zA-Z0-9_-]{11})/) ||
                 html.match(/"videoId"\s*:\s*"([a-zA-Z0-9_-]{11})"/) ||
                 html.match(
-                    /<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})">/
+                    /<link[^>]+href=["']https:\/\/www\.youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})/
                 )
 
             const isEnded =
@@ -413,10 +411,14 @@ async function scrapeYouTubeLivePage(channelIdOrUsername: string): Promise<{
                 html.includes('"isLiveBroadcast":true') ||
                 html.includes('"status":"LIVE"') ||
                 html.includes('"style":"LIVE"') ||
-                html.includes('badge-shape-wiz__text">LIVE') ||
+                /badge-shape[^>]*>[\s\S]{0,100}?LIVE/i.test(html) ||
+                /"label"\s*:\s*"LIVE"/.test(html) ||
                 html.includes("liveChatRenderer")
 
-            const isLive = hasLiveMarker && !isEnded
+            // A direct redirect to /watch?v=... from the channel's /live URL
+            // is itself strong evidence that YouTube resolved an active stream.
+            const redirectedToVideo = /youtube\.com\/watch\?v=/.test(finalUrl)
+            const isLive = !isEnded && (hasLiveMarker || redirectedToVideo)
 
             if (isLive && videoIdMatch?.[1]) {
                 const videoId = videoIdMatch[1]

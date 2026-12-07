@@ -162,25 +162,26 @@
                 "githubUrl": "https://github.com/gabrieltoth/softclever "
             },
             {
-                "title": "WaveIGL Projekt",
-                "description": "Umfassendes Bildungsprojekt einschließlich YouTube-Kanal mit über 2 Millionen monatlichen Aufrufen, integriertem Zahlungssystem für Investitionen und Kanalverwaltung. Enthält Inhalte über Technologie, Programmierung und Spieleentwicklung.",
-                "image": "/projects/waveigl.jpg ",
-                "tags": [
-                    "YouTube ",
-                    "Content-Erstellung",
-                    "Zahlungsintegration",
-                    "Next.js ",
-                    "Stripe ",
-                    "PIX "
-                ],
-                "slug": "/waveigl-support "
-            },
-            {
                 "title": "PC-Optimierungsservice",
                 "description": "Spezialisierter PC-Optimierungsservice für Gaming, der sich auf maximale Spielleistung und reduzierte Latenz konzentriert. Beinhaltet erweiterte Systemkonfigurationen, Hardware-Optimierung und maßgeschneiderte Software.",
                 "image": "/projects/pc-optimization.jpg ",
                 "tags": ["Windows ", "Gaming ", "Leistung", "Hardware "],
                 "slug": "/pc-optimization "
+            },
+            {
+                "title": "TothBoost",
+                "description": "Windows-Leistungsoptimierungsanwendung für Gaming mit zwei Implementierungen: vollständige C#/.NET 10 (WPF)-Version und ultraoptimierte native Rust-Engine (~660KB ausführbare Datei, ~5MB RAM). Beinhaltet RAM-Optimierung, Systembereinigung, Netzwerk-Tuning, Gaming-Registry-Tweaks und Leistungsprofile.",
+                "image": "/projects/tothboost.jpg ",
+                "tags": [
+                    "C#",
+                    ".NET 10",
+                    "Rust",
+                    "Win32",
+                    "Windows",
+                    "Leistungsoptimierung",
+                    "Gaming"
+                ],
+                "githubUrl": "https://github.com/GabrielToth/TothBoost"
             }
         ]
     },

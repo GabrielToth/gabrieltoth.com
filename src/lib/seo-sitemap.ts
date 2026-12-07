@@ -55,7 +55,7 @@ export function getAllPages(): SitemapPage[] {
         },
         {
             key: "amazon-affiliate",
-            path: "/amazon-affiliate",
+            path: "/affiliates",
             priority: 0.6,
             changefreq: "monthly",
         },

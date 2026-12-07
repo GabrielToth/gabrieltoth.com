@@ -44,7 +44,7 @@ export function MoneroPricingProvider({
 }: {
     children: React.ReactNode
 }) {
-    const [showMoneroPrice, setShowMoneroPrice] = useState(true)
+    const [showMoneroPrice, setShowMoneroPrice] = useState(false)
 
     const toggleMoneroPrice = () => {
         setShowMoneroPrice(!showMoneroPrice)
@@ -73,11 +73,9 @@ export function MoneroPricingProvider({
             displayPrice: showMoneroPrice
                 ? Math.round(convertedMoneroPrice)
                 : Math.round(convertedPixPrice),
-            originalPrice: showMoneroPrice
-                ? Math.round(convertedPixPrice)
-                : null,
+            originalPrice: Math.round(convertedPixPrice),
             currency,
-            discount: showMoneroPrice ? 50 : 0,
+            discount: 50,
             isMonero: showMoneroPrice,
         }
     }
@@ -94,10 +92,10 @@ export function MoneroPricingProvider({
 export function useMoneroPricing() {
     const context = useContext(MoneroPricingContext)
 
-    // If context is not available, provide default values (Monero as default)
+    // If context is not available, provide default values (PIX/Card as default)
     if (context === undefined) {
         return {
-            showMoneroPrice: true,
+            showMoneroPrice: false,
             toggleMoneroPrice: () => {},
             calculatePrice: (
                 baseMoneroPrice: number,
@@ -118,11 +116,11 @@ export function useMoneroPricing() {
                 const convertedPixPrice = (baseMoneroPrice * 2) / conversionRate
 
                 return {
-                    displayPrice: Math.round(convertedMoneroPrice),
+                    displayPrice: Math.round(convertedPixPrice),
                     originalPrice: Math.round(convertedPixPrice),
                     currency,
                     discount: 50,
-                    isMonero: true,
+                    isMonero: false,
                 }
             },
         }

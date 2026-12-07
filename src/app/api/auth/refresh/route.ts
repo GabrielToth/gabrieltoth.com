@@ -90,6 +90,10 @@ export async function POST(request: NextRequest) {
                 sameSite: "strict",
                 maxAge: 0,
                 path: "/",
+                domain:
+                    process.env.NODE_ENV === "production"
+                        ? ".gabrieltoth.com"
+                        : undefined,
             })
 
             response.cookies.set("remember_me_token", "", {
@@ -98,6 +102,10 @@ export async function POST(request: NextRequest) {
                 sameSite: "strict",
                 maxAge: 0,
                 path: "/",
+                domain:
+                    process.env.NODE_ENV === "production"
+                        ? ".gabrieltoth.com"
+                        : undefined,
             })
 
             return response
@@ -132,6 +140,10 @@ export async function POST(request: NextRequest) {
                 sameSite: "strict",
                 maxAge: 0,
                 path: "/",
+                domain:
+                    process.env.NODE_ENV === "production"
+                        ? ".gabrieltoth.com"
+                        : undefined,
             })
 
             response.cookies.set("remember_me_token", "", {
@@ -140,6 +152,10 @@ export async function POST(request: NextRequest) {
                 sameSite: "strict",
                 maxAge: 0,
                 path: "/",
+                domain:
+                    process.env.NODE_ENV === "production"
+                        ? ".gabrieltoth.com"
+                        : undefined,
             })
 
             return response

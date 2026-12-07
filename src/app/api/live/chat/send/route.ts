@@ -28,48 +28,69 @@ async function getCachedLiveChatId(
     if (cached && Date.now() < cached.expiresAt) {
         return cached.liveChatId
     }
+    liveChatIdCache.delete(userId)
 
-    let broadcastResponse = await fetch(
-        "https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&broadcastStatus=active&mine=true",
-        {
-            headers: { Authorization: `Bearer ${token}` },
-        }
-    )
-
-    let broadcastData = broadcastResponse.ok
-        ? await broadcastResponse.json()
-        : null
-    let items = broadcastData?.items || []
-
-    if (items.length === 0) {
-        broadcastResponse = await fetch(
-            "https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&broadcastStatus=all&mine=true",
-            {
-                headers: { Authorization: `Bearer ${token}` },
-            }
+    // Use the same channel association as status/chat polling. `mine=true`
+    // can fail when the stored OAuth token belongs to a different Google
+    // channel than the social_networks row, even though the channel is linked.
+    let channelId: string | null = null
+    try {
+        const supabase = createClient(
+            process.env.NEXT_PUBLIC_SUPABASE_URL || "",
+            process.env.SUPABASE_SERVICE_ROLE_KEY || ""
         )
-        if (broadcastResponse.ok) {
-            broadcastData = await broadcastResponse.json()
-            items = broadcastData?.items || []
-        }
-    }
-
-    const active =
-        items.find(
-            (item: { status?: { lifeCycleStatus?: string } }) =>
-                item.status?.lifeCycleStatus === "live" ||
-                item.status?.lifeCycleStatus === "ready" ||
-                item.status?.lifeCycleStatus === "testing"
-        ) || items[0]
-
-    const liveChatId = active?.snippet?.liveChatId
-    if (liveChatId) {
-        liveChatIdCache.set(userId, {
-            liveChatId,
-            expiresAt: Date.now() + LIVE_CHAT_CACHE_TTL_MS,
+        const { data } = await supabase
+            .from("social_networks")
+            .select("platform_user_id")
+            .eq("user_id", userId)
+            .in("platform", ["youtube", "google"])
+            .neq("status", "disconnected")
+            .limit(1)
+            .maybeSingle()
+        channelId = data?.platform_user_id || null
+    } catch (error) {
+        logger.warn("Could not resolve linked YouTube channel for chat", {
+            userId,
+            error: String(error),
         })
     }
-    return liveChatId || null
+
+    const query = new URLSearchParams({
+        part: "snippet,status",
+        broadcastStatus: "active",
+        ...(channelId ? { channelId } : { mine: "true" }),
+    })
+    const response = await fetch(
+        `https://www.googleapis.com/youtube/v3/liveBroadcasts?${query}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+    )
+    if (!response.ok) {
+        logger.warn("YouTube active broadcasts lookup failed", {
+            userId,
+            status: response.status,
+            body: (await response.text().catch(() => "")).slice(0, 500),
+        })
+        return null
+    }
+
+    const data = await response.json()
+    const active = (data.items || []).find(
+        (item: {
+            status?: { lifeCycleStatus?: string }
+            snippet?: { liveChatId?: string; actualStartTime?: string }
+        }) =>
+            item.status?.lifeCycleStatus === "live" &&
+            !!item.snippet?.actualStartTime &&
+            !!item.snippet?.liveChatId
+    )
+    const liveChatId = active?.snippet?.liveChatId
+    if (!liveChatId) return null
+
+    liveChatIdCache.set(userId, {
+        liveChatId,
+        expiresAt: Date.now() + LIVE_CHAT_CACHE_TTL_MS,
+    })
+    return liveChatId
 }
 
 interface CommandHandler {

@@ -20,8 +20,7 @@ export default function LoginForm({ locale }: LoginFormProps) {
     const [rememberMe, setRememberMe] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [isLoading, setIsLoading] = useState(false)
-    // Email/password login is "coming soon" — kept inert for future enablement
-    const showEmailForm = false
+    const showEmailForm = true
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -29,6 +28,11 @@ export default function LoginForm({ locale }: LoginFormProps) {
         setIsLoading(true)
 
         try {
+            const csrfResponse = await fetch("/api/auth/csrf")
+            const csrfData = csrfResponse.ok ? await csrfResponse.json() : null
+            const csrfToken = csrfData?.data?.csrfToken
+            if (typeof csrfToken !== "string")
+                throw new Error("Unable to start a secure login")
             const response = await fetch("/api/auth/login", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -36,6 +40,7 @@ export default function LoginForm({ locale }: LoginFormProps) {
                     email: formData.email,
                     password: formData.password,
                     rememberMe,
+                    csrfToken,
                 }),
             })
 
@@ -60,13 +65,7 @@ export default function LoginForm({ locale }: LoginFormProps) {
         <>
             <GoogleLoginButton className="w-full mb-3" type="login" />
 
-            <button
-                disabled
-                title={t("login.comingSoon")}
-                className="w-full px-4 py-3 bg-muted text-muted-foreground rounded-full font-medium opacity-50 cursor-not-allowed mb-6"
-            >
-                {t("login.emailButton")} — {t("login.comingSoon")}
-            </button>
+            <div className="mb-6" />
 
             {showEmailForm && (
                 <form onSubmit={handleSubmit} className="space-y-4 mb-6">

@@ -18,6 +18,11 @@ import { useTranslations } from "next-intl"
 import { CheckCircle, AlertCircle, Loader2 } from "lucide-react"
 import type { PlatformInfo, ContentType } from "./types"
 import { CONTENT_TYPE_PLATFORMS } from "./types"
+import {
+    normalizePlatformKey,
+    validateCrossPlatformPublishing,
+    type PostContentType,
+} from "@/lib/posting/platform-capabilities"
 
 interface NetworkSelectStepProps {
     selectedPlatforms: string[]
@@ -173,9 +178,25 @@ export default function NetworkSelectStep({
         channelCount: platformChannelCount[n.id] || 0,
     }))
 
-    // Filter platforms by content type compatibility
-    const compatibleIds = CONTENT_TYPE_PLATFORMS[contentType] || []
-    const filteredNetworks = networks.filter(n => compatibleIds.includes(n.id))
+    // Show every network for the selected content type. The official matrix
+    // decides whether that exact format can be published.
+    const matrixContentType: PostContentType =
+        contentType === "video" ? "long_video" : "text_only"
+    const visibleIds = CONTENT_TYPE_PLATFORMS[contentType] || []
+    const filteredNetworks = networks.filter(n => visibleIds.includes(n.id))
+    const officialBlockReason = (id: string): string | null => {
+        const platform = normalizePlatformKey(id)
+        if (!platform) return "Plataforma fora da matriz oficial."
+        const validation = validateCrossPlatformPublishing({
+            platforms: [platform],
+            contentType: matrixContentType,
+            environment: "cloud",
+        })
+        return validation.allValid
+            ? null
+            : (validation.results[platform]?.reasons[0] ??
+                  "Formato não suportado pela API oficial.")
+    }
 
     const togglePlatform = (platformId: string) => {
         if (selectedPlatforms.includes(platformId)) {
@@ -229,7 +250,9 @@ export default function NetworkSelectStep({
                         const isSelected = selectedPlatforms.includes(
                             network.id
                         )
-                        const available = isAvailable(network.id)
+                        const blockReason = officialBlockReason(network.id)
+                        const available =
+                            isAvailable(network.id) && blockReason === null
 
                         return (
                             <Card
@@ -293,7 +316,7 @@ export default function NetworkSelectStep({
                                             )}
                                         </div>
                                         <p className="mt-1 text-sm text-muted-foreground dark:text-muted-foreground">
-                                            {t(network.descKey)}
+                                            {blockReason ?? t(network.descKey)}
                                         </p>
 
                                         {/* Features / compatibility badges */}

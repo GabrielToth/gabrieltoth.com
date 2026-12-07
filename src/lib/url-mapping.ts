@@ -19,6 +19,7 @@ const urlMapping: Record<Locale, Record<string, string>> = {
         "minecraft-mods": "minecraft/mods",
         "minecraft-plugins": "minecraft/plugins",
         "minecraft-contributions": "minecraft/contributions",
+        "work-with-us": "work-with-us",
     },
     "pt-BR": {
         "about-me": "quem-sou-eu",
@@ -37,6 +38,7 @@ const urlMapping: Record<Locale, Record<string, string>> = {
         "minecraft-mods": "minecraft/mods",
         "minecraft-plugins": "minecraft/plugins",
         "minecraft-contributions": "minecraft/contribuicoes",
+        "work-with-us": "trabalhe-conosco",
     },
     es: {
         "about-me": "acerca-de-mi",
@@ -55,6 +57,7 @@ const urlMapping: Record<Locale, Record<string, string>> = {
         "minecraft-mods": "minecraft/mods",
         "minecraft-plugins": "minecraft/plugins",
         "minecraft-contributions": "minecraft/contribuciones",
+        "work-with-us": "arbeite-mit-uns",
     },
     de: {
         "about-me": "uber-mich",
@@ -73,6 +76,7 @@ const urlMapping: Record<Locale, Record<string, string>> = {
         "minecraft-mods": "minecraft/mods",
         "minecraft-plugins": "minecraft/plugins",
         "minecraft-contributions": "minecraft/beitrage",
+        "work-with-us": "travaillez-avec-nous",
     },
     fr: {
         "about-me": "a-propos-de-moi",
@@ -91,6 +95,7 @@ const urlMapping: Record<Locale, Record<string, string>> = {
         "minecraft-mods": "minecraft/mods",
         "minecraft-plugins": "minecraft/plugins",
         "minecraft-contributions": "minecraft/contributions",
+        "work-with-us": "work-with-us",
     },
 }
 

@@ -23,22 +23,6 @@ function PricingToggleClient({ locale: _locale }: PricingToggleProps) {
                 <button
                     onClick={toggleMoneroPrice}
                     className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
-                        showMoneroPrice
-                            ? "bg-orange-500 text-white shadow-md"
-                            : "text-muted-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
-                    }`}
-                >
-                    <span className="text-orange-400">₽</span>
-                    Monero
-                    {showMoneroPrice && (
-                        <span className="bg-orange-600 text-xs px-2 py-1 rounded-full">
-                            50% OFF
-                        </span>
-                    )}
-                </button>
-                <button
-                    onClick={toggleMoneroPrice}
-                    className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
                         !showMoneroPrice
                             ? "bg-primary text-primary-foreground shadow-md"
                             : "text-muted-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
@@ -46,6 +30,20 @@ function PricingToggleClient({ locale: _locale }: PricingToggleProps) {
                 >
                     <DollarSign className="w-4 h-4" />
                     {t("pricingLabel")}
+                </button>
+                <button
+                    onClick={toggleMoneroPrice}
+                    className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
+                        showMoneroPrice
+                            ? "bg-orange-500 text-white shadow-md"
+                            : "text-muted-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
+                    }`}
+                >
+                    <span className="text-orange-400">₽</span>
+                    Monero
+                    <span className="bg-orange-600 text-white text-xs px-2 py-1 rounded-full">
+                        50% OFF
+                    </span>
                 </button>
             </div>
         </div>
@@ -59,16 +57,16 @@ function PricingToggleFallback({ locale: _locale }: PricingToggleProps) {
     return (
         <div className="flex items-center justify-center mb-12">
             <div className="bg-muted dark:bg-card p-1 rounded-lg flex">
-                <div className="px-4 py-2 rounded-md text-sm font-medium bg-orange-500 text-white shadow-md flex items-center gap-2">
-                    <span className="text-orange-100">₽</span>
-                    Monero
-                    <span className="bg-orange-600 text-xs px-2 py-1 rounded-full">
-                        50% OFF
-                    </span>
-                </div>
-                <div className="px-4 py-2 rounded-md text-sm font-medium text-muted-foreground dark:text-muted-foreground flex items-center gap-2">
+                <div className="px-4 py-2 rounded-md text-sm font-medium bg-primary text-primary-foreground shadow-md flex items-center gap-2">
                     <DollarSign className="w-4 h-4" />
                     {t("pricingLabel")}
+                </div>
+                <div className="px-4 py-2 rounded-md text-sm font-medium text-muted-foreground dark:text-muted-foreground flex items-center gap-2">
+                    <span className="text-orange-400">₽</span>
+                    Monero
+                    <span className="bg-orange-600 text-white text-xs px-2 py-1 rounded-full">
+                        50% OFF
+                    </span>
                 </div>
             </div>
         </div>

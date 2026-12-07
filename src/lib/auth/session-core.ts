@@ -23,6 +23,7 @@ export const TOKEN_LENGTH = 32 // 32 bytes = 256 bits
 
 /**
  * Secure cookie options for session tokens (1 hour expiration)
+ * Domain is set to allow sharing across subdomains (app, admin, www)
  */
 export const SESSION_COOKIE_OPTIONS = {
     httpOnly: true,
@@ -32,6 +33,8 @@ export const SESSION_COOKIE_OPTIONS = {
     // across deployments. Actual session validation happens server-side.
     maxAge: SESSION_EXPIRATION_DAYS * 24 * 60 * 60, // 30 days
     path: "/",
+    domain:
+        process.env.NODE_ENV === "production" ? ".gabrieltoth.com" : undefined,
 }
 
 /**
