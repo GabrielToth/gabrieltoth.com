@@ -22,7 +22,8 @@
         "contact": {
             "title": "Contact ",
             "items": {
-                "workAsEditor": "Travailler comme éditeur"
+                "workAsEditor": "Travailler comme éditeur",
+                "workWithUs": "Travaillez avec nous"
             }
         }
     },
