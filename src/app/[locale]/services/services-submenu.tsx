@@ -28,6 +28,11 @@ export default function ServicesSubmenu({ locale }: ServicesSubmenuProps) {
             label: t("landing.affiliateTitle"),
             description: t("landing.affiliateDescription"),
         },
+        {
+            key: "work-with-us",
+            label: t("landing.workWithUsTitle"),
+            description: t("landing.workWithUsDescription"),
+        },
     ]
 
     return (

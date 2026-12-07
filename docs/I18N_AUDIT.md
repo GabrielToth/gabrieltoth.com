@@ -342,7 +342,7 @@ Wrappers físicos: cada slug localizado existe como pasta em src/app/[locale]/ e
 | services | /en/services | /pt-BR/servicos | /es/servicios | /de/dienstleistungen | /fr/services | src/app/[locale]/services (pasta) | servicos, servicios, dienstleistungen |
 | privacy-policy | /en/privacy-policy | /pt-BR/politica-de-privacidade | /es/politica-de-privacidad | /de/datenschutzrichtlinie | /fr/politique-de-confidentialite | src/app/[locale]/privacy-policy/page.tsx* | wrappers equivalentes |
 | terms-of-service | /en/terms-of-service | /pt-BR/termos-de-servico | /es/terminos-de-servicio | /de/nutzungsbedingungen | /fr/conditions-d-utilisation | src/app/[locale]/terms-of-service/page.tsx* | wrappers equivalentes |
-| amazon-affiliate | /en/amazon-affiliate | /pt-BR/afiliados-amazon | /es/afiliados-amazon | /de/amazon-partner | /fr/affiliation-amazon | src/app/[locale]/amazon-affiliate/page.tsx | afiliados-amazon, affiliation-amazon, amazon-partner |
+| amazon-affiliate | /en/affiliates | /pt-BR/afiliados | /es/afiliados | /de/partner | /fr/affiliation | src/app/[locale]/affiliates/page.tsx | afiliados, affiliation, partner (legado: amazon-affiliate, afiliados-amazon, amazon-partner, affiliation-amazon) |
 | login | /en/login | /pt-BR/entrar | /es/iniciar-sesion | /de/anmelden | /fr/connexion | src/app/[locale]/login/page.tsx | entrar, iniciar-sesion, anmelden, connexion |
 | register | /en/register | /pt-BR/registrar | /es/registrarse | /de/registrieren | /fr/s-inscrire | src/app/[locale]/register/page.tsx | registrar, registrarse, registrieren, s-inscrire |
 | blog | /en/blog | /pt-BR/blog | /es/blog | /de/blog | /fr/blog | src/app/[locale]/blog/page.tsx | — (slug fixo, não localizado) |

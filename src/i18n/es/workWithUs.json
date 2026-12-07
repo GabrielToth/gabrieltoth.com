@@ -1,0 +1,201 @@
+{
+    "seo": {
+        "title": "Trabaja con Nosotros | Carreras y Oportunidades - Gabriel Toth",
+        "description": "Únete al equipo de Gabriel Toth. Oportunidades para editores de video, desarrolladores, diseñadores y colaboradores. Trabajo remoto, horarios flexibles y proyectos emocionantes.",
+        "keywords": "trabaja con nosotros, vacantes, empleo editor de video, empleo desarrollador, trabajo remoto, freelance, gabriel toth"
+    },
+    "breadcrumbs": {
+        "services": "Servicios",
+        "workWithUs": "Trabaja con Nosotros"
+    },
+    "hero": {
+        "badge": "Únete al Equipo",
+        "title": "Trabaja con Nosotros",
+        "subtitle": "Siempre buscamos personas talentosas para ayudar a creadores y empresas a crecer. Explora las vacantes abiertas y postúlate hoy.",
+        "cta": "Ver Vacantes",
+        "stats": [
+            {
+                "number": "100%",
+                "label": "Trabajo remoto"
+            },
+            {
+                "number": "Flexible",
+                "label": "Horarios"
+            },
+            {
+                "number": "Global",
+                "label": "Equipo internacional"
+            }
+        ]
+    },
+    "positions": {
+        "title": "Vacantes Abiertas",
+        "subtitle": "Encuentra el rol que combina con tus habilidades e intereses",
+        "applyButton": "Postularme",
+        "items": [
+            {
+                "id": "video-editor",
+                "title": "Editor de Video",
+                "type": "Freelance / Remoto",
+                "description": "Edita videos de YouTube, shorts y contenido para redes sociales de creadores de todo el mundo.",
+                "requirements": [
+                    "Dominio de Premiere Pro o DaVinci Resolve",
+                    "Portafolio con trabajos anteriores",
+                    "Capacidad para cumplir plazos"
+                ]
+            },
+            {
+                "id": "web-developer",
+                "title": "Desarrollador Web",
+                "type": "Freelance / Remoto",
+                "description": "Construye y mantén aplicaciones web modernas con Next.js, React y TypeScript.",
+                "requirements": [
+                    "Experiencia con React y Next.js",
+                    "Dominio de TypeScript",
+                    "Conocimiento de flujo de trabajo con Git"
+                ]
+            },
+            {
+                "id": "thumbnail-designer",
+                "title": "Diseñador de Miniaturas",
+                "type": "Freelance / Remoto",
+                "description": "Crea miniaturas de alta conversión y recursos visuales para canales de YouTube.",
+                "requirements": [
+                    "Habilidades en Photoshop o Figma",
+                    "Comprensión de optimización de CTR en YouTube",
+                    "Creativo y detallista"
+                ]
+            },
+            {
+                "id": "social-media-manager",
+                "title": "Gestor de Redes Sociales",
+                "type": "Freelance / Remoto",
+                "description": "Planifica, programa y analiza contenido en múltiples plataformas de redes sociales.",
+                "requirements": [
+                    "Experiencia con YouTube, Instagram y TikTok",
+                    "Habilidades de análisis e informes",
+                    "Conocimiento de estrategia de contenido"
+                ]
+            }
+        ]
+    },
+    "howItWorks": {
+        "title": "Cómo Funciona",
+        "subtitle": "Un proceso simple y transparente desde la postulación hasta la colaboración",
+        "steps": [
+            {
+                "title": "Postúlate",
+                "description": "Elige una vacante y envía tu postulación a través del formulario o por WhatsApp."
+            },
+            {
+                "title": "Revisión",
+                "description": "Revisamos tu portafolio y experiencia. Los candidatos seleccionados son invitados a una charla."
+            },
+            {
+                "title": "Proyecto de Prueba",
+                "description": "Realiza un pequeño proyecto de prueba remunerado para demostrar tus habilidades y estilo de trabajo."
+            },
+            {
+                "title": "Incorporación",
+                "description": "Únete al equipo, obtén acceso a proyectos y herramientas y comienza a colaborar."
+            }
+        ]
+    },
+    "benefits": {
+        "title": "¿Por Qué Trabajar con Nosotros?",
+        "subtitle": "Ofrecemos un entorno flexible y gratificante para personas talentosas",
+        "items": [
+            {
+                "title": "Totalmente Remoto",
+                "description": "Trabaja desde cualquier lugar del mundo, sin necesidad de oficina.",
+                "iconName": "Globe"
+            },
+            {
+                "title": "Horarios Flexibles",
+                "description": "Define tu propio horario y trabaja a tu ritmo.",
+                "iconName": "Clock"
+            },
+            {
+                "title": "Compensación Justa",
+                "description": "Pago competitivo por proyecto o participación en ganancias, siempre a tiempo.",
+                "iconName": "CreditCard"
+            },
+            {
+                "title": "Crecimiento Profesional",
+                "description": "Acceso a feedback, mentoría y proyectos diversos.",
+                "iconName": "TrendingUp"
+            },
+            {
+                "title": "Herramientas Modernas",
+                "description": "Trabaja con software y flujos de trabajo estándar de la industria.",
+                "iconName": "Wrench"
+            },
+            {
+                "title": "Equipo Solidario",
+                "description": "Colabora con un equipo amigable e internacional.",
+                "iconName": "Users"
+            }
+        ]
+    },
+    "form": {
+        "title": "Postúlate Ahora",
+        "subtitle": "Completa el formulario y te responderemos pronto",
+        "name": "Nombre completo",
+        "email": "Correo electrónico",
+        "position": "Vacante",
+        "selectPosition": "Selecciona una vacante",
+        "portfolio": "Portafolio / LinkedIn / GitHub",
+        "message": "Cuéntanos sobre ti",
+        "messagePlaceholder": "Tu experiencia, disponibilidad y por qué te gustaría unirte...",
+        "submit": "Enviar Postulación",
+        "submitting": "Enviando...",
+        "successTitle": "¡Postulación Enviada!",
+        "successMessage": "¡Gracias! Revisaremos tu postulación y te responderemos pronto.",
+        "errorMessage": "Algo salió mal. Inténtalo de nuevo o contáctanos por WhatsApp.",
+        "requiredFields": "Por favor, completa todos los campos obligatorios.",
+        "invalidEmail": "Por favor, ingresa un correo electrónico válido."
+    },
+    "whatsapp": {
+        "title": "¿Prefieres chatear?",
+        "description": "Envíanos un mensaje por WhatsApp y te guiaremos en el proceso.",
+        "button": "Chatear en WhatsApp",
+        "template": "¡Hola! Me gustaría postularme a una vacante en tu equipo.\n\n*TRABAJA CON NOSOTROS — POSTULACIÓN*\n\nVacante:\nNombre completo:\nCorreo electrónico:\nPortafolio (enlaces):\nExperiencia:\nDisponibilidad:\n\n¡Espero tu respuesta!"
+    },
+    "structuredData": {
+        "jobPosting": {
+            "@context": "https://schema.org",
+            "@type": "JobPosting",
+            "title": "Colaboradores Freelance (Editores, Desarrolladores, Diseñadores)",
+            "description": "Oportunidades freelance remotas para trabajar con Gabriel Toth en proyectos de contenido, desarrollo y diseño.",
+            "hiringOrganization": {
+                "@type": "Organization",
+                "name": "Gabriel Toth Gonçalves",
+                "sameAs": "https://www.gabrieltoth.com"
+            },
+            "employmentType": "CONTRACTOR",
+            "jobLocationType": "TELECOMMUTE",
+            "applicantLocationRequirements": {
+                "@type": "Country",
+                "name": "Worldwide"
+            }
+        }
+    },
+    "faqs": [
+        {
+            "question": "¿Necesito estar en Brasil para postularme?",
+            "answer": "No. Todas las vacantes son 100% remotas y abiertas a candidatos de todo el mundo."
+        },
+        {
+            "question": "¿Es un puesto de tiempo completo?",
+            "answer": "La mayoría de los roles son freelance/por proyecto, con posibilidad de colaboración continua."
+        },
+        {
+            "question": "¿Cómo funciona el pago?",
+            "answer": "Los términos de pago (por proyecto o participación en ganancias) se acuerdan antes de empezar. Pagos vía PIX, PayPal o transferencia bancaria."
+        },
+        {
+            "question": "¿Necesito un portafolio?",
+            "answer": "Un portafolio o enlaces a trabajos anteriores son muy recomendados para agilizar la revisión."
+        }
+    ]
+}

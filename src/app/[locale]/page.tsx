@@ -40,7 +40,7 @@ export default async function HomePage({ params }: HomePageProps) {
                 <LandingPricingSection locale={locale} />
                 <LandingFaqSection />
                 <LandingCtaSection locale={locale} />
-                <Footer locale={locale} />
+                <Footer locale={locale} showWorkAsEditor={false} />
             </main>
         </>
     )

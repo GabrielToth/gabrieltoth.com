@@ -66,6 +66,11 @@ export default function Header() {
             href: getLocalizedPath("amazon-affiliate", locale),
             label: t("servicesDropdown.affiliate"),
         },
+        {
+            key: "work-with-us",
+            href: getLocalizedPath("work-with-us", locale),
+            label: t("servicesDropdown.workWithUs"),
+        },
     ]
 
     const getMinecraftLinks = () => [

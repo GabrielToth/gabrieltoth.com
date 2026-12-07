@@ -353,17 +353,15 @@ const PricingSection = ({
                                     </div>
                                 )}
 
-                                {/* Monero Discount Badge */}
-                                {pricing.isMonero && (
-                                    <div className="absolute -top-2 -right-2">
-                                        <div className="bg-primary text-primary-foreground px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1">
-                                            <Percent className="w-3 h-3" />
-                                            {t("moneroToggle.enabled")
-                                                .replace(/^[^\(]*\(/, "")
-                                                .replace(/\).*$/, "% OFF")}
-                                        </div>
+                                {/* Monero Discount Badge - always visible to indicate discount availability */}
+                                <div className="absolute -top-2 -right-2">
+                                    <div className="bg-primary text-primary-foreground px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1">
+                                        <Percent className="w-3 h-3" />
+                                        {t("moneroToggle.enabled")
+                                            .replace(/^[^\(]*\(/, "")
+                                            .replace(/\).*$/, "% OFF")}
                                     </div>
-                                )}
+                                </div>
 
                                 <div className="text-center mb-8">
                                     <h3 className="text-xl font-bold text-foreground dark:text-foreground mb-2">

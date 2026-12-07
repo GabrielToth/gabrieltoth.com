@@ -8,7 +8,7 @@ vi.mock("@/hooks/use-locale", () => ({
 
 describe("amazon-affiliate page", () => {
     it("mounts and shows heading", async () => {
-        const mod = await import("@/app/[locale]/amazon-affiliate/page")
+        const mod = await import("@/app/[locale]/affiliates/page")
         render(React.createElement(mod.default))
         expect(
             screen.getByRole("heading", { level: 1, name: /^Affiliates$/ })
@@ -17,7 +17,7 @@ describe("amazon-affiliate page", () => {
     it("shows error when missing tag", async () => {
         const original = process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG
         process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG = ""
-        const mod = await import("@/app/[locale]/amazon-affiliate/page")
+        const mod = await import("@/app/[locale]/affiliates/page")
         render(React.createElement(mod.default))
         // fill a valid URL to avoid 'Invalid URL'
         const input = screen.getByPlaceholderText(/amazon\.com\/dp/i)
@@ -35,7 +35,7 @@ describe("amazon-affiliate page", () => {
     it("shows Invalid URL when tag exists but URL is invalid", async () => {
         const original = process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG
         process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG = "tag-20"
-        const mod = await import("@/app/[locale]/amazon-affiliate/page")
+        const mod = await import("@/app/[locale]/affiliates/page")
         render(React.createElement(mod.default))
         const input = screen.getByPlaceholderText(/amazon\.com\/dp/i)
         // invalid string ensures generateAmazonAffiliateLink throws

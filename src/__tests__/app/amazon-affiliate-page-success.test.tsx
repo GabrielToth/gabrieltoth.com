@@ -10,7 +10,7 @@ describe("amazon-affiliate page success flow", () => {
     it("generates the affiliate link when tag is present", async () => {
         const original = process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG
         process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG = "mytag-20"
-        const mod = await import("@/app/[locale]/amazon-affiliate/page")
+        const mod = await import("@/app/[locale]/affiliates/page")
         render(React.createElement(mod.default))
         const input = screen.getByPlaceholderText(/amazon\.com\/dp/i)
         fireEvent.change(input, {

@@ -321,8 +321,12 @@ const nextConfig = {
                 destination: "/pt-BR/pc-optimization/:path*/",
             },
             {
+                source: "/pt-BR/afiliados/:path*/",
+                destination: "/pt-BR/affiliates/:path*/",
+            },
+            {
                 source: "/pt-BR/afiliados-amazon/:path*/",
-                destination: "/pt-BR/amazon-affiliate/:path*/",
+                destination: "/pt-BR/affiliates/:path*/",
             },
             {
                 source: "/pt-BR/politica-de-privacidade/:path*/",
@@ -371,8 +375,12 @@ const nextConfig = {
                 destination: "/es/pc-optimization/:path*/",
             },
             {
+                source: "/es/afiliados/:path*/",
+                destination: "/es/affiliates/:path*/",
+            },
+            {
                 source: "/es/afiliados-amazon/:path*/",
-                destination: "/es/amazon-affiliate/:path*/",
+                destination: "/es/affiliates/:path*/",
             },
             {
                 source: "/es/politica-de-privacidad/:path*/",
@@ -421,8 +429,12 @@ const nextConfig = {
                 destination: "/de/pc-optimization/:path*/",
             },
             {
+                source: "/de/partner/:path*/",
+                destination: "/de/affiliates/:path*/",
+            },
+            {
                 source: "/de/amazon-partner/:path*/",
-                destination: "/de/amazon-affiliate/:path*/",
+                destination: "/de/affiliates/:path*/",
             },
             {
                 source: "/de/datenschutzrichtlinie/:path*/",

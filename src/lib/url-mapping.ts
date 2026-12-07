@@ -7,7 +7,7 @@ const urlMapping: Record<Locale, Record<string, string>> = {
         "channel-management": "channel-management",
         editors: "editors",
         "pc-optimization": "pc-optimization",
-        "amazon-affiliate": "amazon-affiliate",
+        "amazon-affiliate": "affiliates",
         "privacy-policy": "privacy-policy",
         "terms-of-service": "terms-of-service",
         login: "login",
@@ -26,7 +26,7 @@ const urlMapping: Record<Locale, Record<string, string>> = {
         "channel-management": "gerenciamento-de-canais",
         editors: "editores",
         "pc-optimization": "otimizacao-de-pc",
-        "amazon-affiliate": "afiliados-amazon",
+        "amazon-affiliate": "afiliados",
         "privacy-policy": "politica-de-privacidade",
         "terms-of-service": "termos-de-servico",
         login: "entrar",
@@ -45,7 +45,7 @@ const urlMapping: Record<Locale, Record<string, string>> = {
         "channel-management": "gestion-de-canales",
         editors: "editores",
         "pc-optimization": "optimizacion-de-pc",
-        "amazon-affiliate": "afiliados-amazon",
+        "amazon-affiliate": "afiliados",
         "privacy-policy": "politica-de-privacidad",
         "terms-of-service": "terminos-de-servicio",
         login: "iniciar-sesion",
@@ -57,14 +57,14 @@ const urlMapping: Record<Locale, Record<string, string>> = {
         "minecraft-mods": "minecraft/mods",
         "minecraft-plugins": "minecraft/plugins",
         "minecraft-contributions": "minecraft/contribuciones",
-        "work-with-us": "arbeite-mit-uns",
+        "work-with-us": "trabaja-con-nosotros",
     },
     de: {
         "about-me": "uber-mich",
         "channel-management": "kanalverwaltung",
         editors: "editoren",
         "pc-optimization": "pc-optimierung",
-        "amazon-affiliate": "amazon-partner",
+        "amazon-affiliate": "partner",
         "privacy-policy": "datenschutzrichtlinie",
         "terms-of-service": "nutzungsbedingungen",
         login: "anmelden",
@@ -76,14 +76,14 @@ const urlMapping: Record<Locale, Record<string, string>> = {
         "minecraft-mods": "minecraft/mods",
         "minecraft-plugins": "minecraft/plugins",
         "minecraft-contributions": "minecraft/beitrage",
-        "work-with-us": "travaillez-avec-nous",
+        "work-with-us": "arbeite-mit-uns",
     },
     fr: {
         "about-me": "a-propos-de-moi",
         "channel-management": "gestion-de-chaine",
         editors: "editeurs",
         "pc-optimization": "optimisation-de-pc",
-        "amazon-affiliate": "affiliation-amazon",
+        "amazon-affiliate": "affiliation",
         "privacy-policy": "politique-de-confidentialite",
         "terms-of-service": "conditions-d-utilisation",
         login: "connexion",
@@ -95,7 +95,7 @@ const urlMapping: Record<Locale, Record<string, string>> = {
         "minecraft-mods": "minecraft/mods",
         "minecraft-plugins": "minecraft/plugins",
         "minecraft-contributions": "minecraft/contributions",
-        "work-with-us": "work-with-us",
+        "work-with-us": "travaillez-avec-nous",
     },
 }
 
@@ -121,6 +121,22 @@ export function getLocalizedPath(key: string, locale: Locale): string {
 }
 
 /**
+ * Legacy slug aliases — old URLs that should redirect to the new canonical slug.
+ * Maps old slug → new slug (per-locale where applicable).
+ */
+const legacySlugAliases: Record<string, string> = {
+    // English
+    "amazon-affiliate": "affiliates",
+    // Portuguese
+    "afiliados-amazon": "afiliados",
+    // Spanish (shares pt-BR slug)
+    // German
+    "amazon-partner": "partner",
+    // French
+    "affiliation-amazon": "affiliation",
+}
+
+/**
  * Reverse lookup: find the route key for a given path or slug
  * @param pathOrSlug - Path or slug (e.g., "/editores", "otimizacao-de-pc")
  * @returns The base route key (e.g., "editors", "pc-optimization")
@@ -129,16 +145,19 @@ export function getRouteKeyFromPath(pathOrSlug: string): string {
     const cleanPath = pathOrSlug.replace(/^\/|\/$/g, "")
     if (!cleanPath) return ""
 
-    // Check if cleanPath matches any key directly in en
-    if (urlMapping.en[cleanPath]) return cleanPath
+    // Check if cleanPath is a legacy alias — resolve to the new slug first
+    const resolvedPath = legacySlugAliases[cleanPath] || cleanPath
+
+    // Check if resolvedPath matches any key directly in en
+    if (urlMapping.en[resolvedPath]) return resolvedPath
 
     // Check across all locales for a matching translated slug
     for (const locale of Object.keys(urlMapping) as Locale[]) {
         for (const [key, slug] of Object.entries(urlMapping[locale])) {
-            if (slug === cleanPath) {
+            if (slug === resolvedPath) {
                 return key
             }
         }
     }
-    return cleanPath
+    return resolvedPath
 }

@@ -42,6 +42,12 @@ export function getAllPages(): SitemapPage[] {
             changefreq: "monthly",
         },
         {
+            key: "work-with-us",
+            path: "/work-with-us",
+            priority: 0.7,
+            changefreq: "monthly",
+        },
+        {
             key: "pc-optimization",
             path: "/pc-optimization",
             priority: 0.8,

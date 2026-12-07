@@ -1,12 +1,17 @@
 import { type Locale } from "@/lib/i18n"
+import { getLocalizedPath } from "@/lib/url-mapping"
 import { getTranslations } from "next-intl/server"
 import Link from "next/link"
 
 interface FooterProps {
     locale: Locale
+    showWorkAsEditor?: boolean
 }
 
-export default async function Footer({ locale }: FooterProps) {
+export default async function Footer({
+    locale,
+    showWorkAsEditor = true,
+}: FooterProps) {
     const t = await getTranslations({ locale, namespace: "layout.footer" })
     const tHome = await getTranslations({ locale, namespace: "home.contact" })
 
@@ -47,7 +52,10 @@ export default async function Footer({ locale }: FooterProps) {
                                         name: t(
                                             "links.services.items.amazonAffiliate"
                                         ),
-                                        href: `/${locale}/amazon-affiliate`,
+                                        href: getLocalizedPath(
+                                            "amazon-affiliate",
+                                            locale
+                                        ),
                                     },
                                 ].map((item, index) => (
                                     <li key={index}>
@@ -107,11 +115,25 @@ export default async function Footer({ locale }: FooterProps) {
                                         href: "https://wa.me/5511993313606",
                                         external: true,
                                     },
+                                    ...(showWorkAsEditor
+                                        ? [
+                                              {
+                                                  name: t(
+                                                      "links.contact.items.workAsEditor"
+                                                  ),
+                                                  href: `/${locale}/editors/`,
+                                                  external: false,
+                                              },
+                                          ]
+                                        : []),
                                     {
                                         name: t(
-                                            "links.contact.items.workAsEditor"
+                                            "links.contact.items.workWithUs"
                                         ),
-                                        href: `/${locale}/editors/`,
+                                        href: getLocalizedPath(
+                                            "work-with-us",
+                                            locale
+                                        ),
                                         external: false,
                                     },
                                 ].map((item, index) => (

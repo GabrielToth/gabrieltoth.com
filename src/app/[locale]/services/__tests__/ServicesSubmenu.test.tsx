@@ -16,6 +16,8 @@ vi.mock("next-intl", () => ({
                 "landing.affiliateTitle": "Amazon Affiliate",
                 "landing.affiliateDescription":
                     "Affiliate marketing strategies",
+                "landing.workWithUsTitle": "Work With Us",
+                "landing.workWithUsDescription": "Join the team",
             },
         }
 
@@ -40,6 +42,7 @@ describe("ServicesSubmenu", () => {
         { key: "channel-management", title: "ViraTrend" },
         { key: "pc-optimization", title: "PC Optimization" },
         { key: "amazon-affiliate", title: "Amazon Affiliate" },
+        { key: "work-with-us", title: "Work With Us" },
     ] as const
 
     const locales = ["en", "pt-BR", "es", "de"] as const
@@ -60,7 +63,7 @@ describe("ServicesSubmenu", () => {
         render(<ServicesSubmenu locale={locale} />)
 
         const links = screen.getAllByRole("link")
-        expect(links).toHaveLength(3)
+        expect(links).toHaveLength(4)
     })
 
     it.each([
@@ -103,10 +106,10 @@ describe("ServicesSubmenu", () => {
     )
 
     it.each([
-        { locale: "en" as const, expected: "/en/amazon-affiliate" },
-        { locale: "pt-BR" as const, expected: "/pt-BR/afiliados-amazon" },
-        { locale: "es" as const, expected: "/es/afiliados-amazon" },
-        { locale: "de" as const, expected: "/de/amazon-partner" },
+        { locale: "en" as const, expected: "/en/affiliates" },
+        { locale: "pt-BR" as const, expected: "/pt-BR/afiliados" },
+        { locale: "es" as const, expected: "/es/afiliados" },
+        { locale: "de" as const, expected: "/de/partner" },
     ])(
         "localizes amazon-affiliate link for '$locale'",
         ({ locale, expected }) => {
@@ -118,4 +121,18 @@ describe("ServicesSubmenu", () => {
             expect(link).toHaveAttribute("href", expected)
         }
     )
+
+    it.each([
+        { locale: "en" as const, expected: "/en/work-with-us" },
+        { locale: "pt-BR" as const, expected: "/pt-BR/trabalhe-conosco" },
+        { locale: "es" as const, expected: "/es/trabaja-con-nosotros" },
+        { locale: "de" as const, expected: "/de/arbeite-mit-uns" },
+    ])("localizes work-with-us link for '$locale'", ({ locale, expected }) => {
+        render(<ServicesSubmenu locale={locale} />)
+
+        const links = screen.getAllByRole("link")
+        const link = links.find(l => l.getAttribute("href") === expected)
+        expect(link).toBeTruthy()
+        expect(link).toHaveAttribute("href", expected)
+    })
 })

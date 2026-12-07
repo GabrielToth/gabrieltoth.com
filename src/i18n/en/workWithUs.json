@@ -1,0 +1,201 @@
+{
+    "seo": {
+        "title": "Work With Us | Careers & Opportunities - Gabriel Toth",
+        "description": "Join Gabriel Toth's team. Opportunities for video editors, developers, designers and collaborators. Remote work, flexible hours, and exciting projects.",
+        "keywords": "work with us, careers, video editor jobs, developer jobs, remote work, freelance, gabriel toth"
+    },
+    "breadcrumbs": {
+        "services": "Services",
+        "workWithUs": "Work With Us"
+    },
+    "hero": {
+        "badge": "Join the Team",
+        "title": "Work With Us",
+        "subtitle": "We're always looking for talented people to help creators and businesses grow. Explore open opportunities and apply today.",
+        "cta": "See Open Positions",
+        "stats": [
+            {
+                "number": "100%",
+                "label": "Remote work"
+            },
+            {
+                "number": "Flexible",
+                "label": "Working hours"
+            },
+            {
+                "number": "Global",
+                "label": "International team"
+            }
+        ]
+    },
+    "positions": {
+        "title": "Open Positions",
+        "subtitle": "Find the role that matches your skills and interests",
+        "applyButton": "Apply",
+        "items": [
+            {
+                "id": "video-editor",
+                "title": "Video Editor",
+                "type": "Freelance / Remote",
+                "description": "Edit YouTube videos, shorts and social media content for creators worldwide.",
+                "requirements": [
+                    "Proficiency in Premiere Pro or DaVinci Resolve",
+                    "Portfolio with previous work",
+                    "Ability to meet deadlines"
+                ]
+            },
+            {
+                "id": "web-developer",
+                "title": "Web Developer",
+                "type": "Freelance / Remote",
+                "description": "Build and maintain modern web applications with Next.js, React and TypeScript.",
+                "requirements": [
+                    "Experience with React and Next.js",
+                    "TypeScript proficiency",
+                    "Git workflow knowledge"
+                ]
+            },
+            {
+                "id": "thumbnail-designer",
+                "title": "Thumbnail Designer",
+                "type": "Freelance / Remote",
+                "description": "Create high-converting thumbnails and visual assets for YouTube channels.",
+                "requirements": [
+                    "Photoshop or Figma skills",
+                    "Understanding of YouTube CTR optimization",
+                    "Creative and detail-oriented"
+                ]
+            },
+            {
+                "id": "social-media-manager",
+                "title": "Social Media Manager",
+                "type": "Freelance / Remote",
+                "description": "Plan, schedule and analyze content across multiple social media platforms.",
+                "requirements": [
+                    "Experience with YouTube, Instagram, TikTok",
+                    "Analytics and reporting skills",
+                    "Content strategy knowledge"
+                ]
+            }
+        ]
+    },
+    "howItWorks": {
+        "title": "How It Works",
+        "subtitle": "A simple and transparent process from application to collaboration",
+        "steps": [
+            {
+                "title": "Apply",
+                "description": "Choose a position and send your application through the form below or via WhatsApp."
+            },
+            {
+                "title": "Review",
+                "description": "We review your portfolio and experience. Shortlisted candidates are invited for a chat."
+            },
+            {
+                "title": "Test Project",
+                "description": "Complete a small paid test project to demonstrate your skills and work style."
+            },
+            {
+                "title": "Onboarding",
+                "description": "Join the team, get access to projects, tools and start collaborating."
+            }
+        ]
+    },
+    "benefits": {
+        "title": "Why Work With Us?",
+        "subtitle": "We offer a flexible and rewarding environment for talented people",
+        "items": [
+            {
+                "title": "Fully Remote",
+                "description": "Work from anywhere in the world, no office required.",
+                "iconName": "Globe"
+            },
+            {
+                "title": "Flexible Hours",
+                "description": "Set your own schedule and work at your own pace.",
+                "iconName": "Clock"
+            },
+            {
+                "title": "Fair Compensation",
+                "description": "Competitive pay per project or revenue share, always on time.",
+                "iconName": "CreditCard"
+            },
+            {
+                "title": "Professional Growth",
+                "description": "Access to feedback, mentorship and diverse projects.",
+                "iconName": "TrendingUp"
+            },
+            {
+                "title": "Modern Tools",
+                "description": "Work with industry-standard software and workflows.",
+                "iconName": "Wrench"
+            },
+            {
+                "title": "Supportive Team",
+                "description": "Collaborate with a friendly, international team.",
+                "iconName": "Users"
+            }
+        ]
+    },
+    "form": {
+        "title": "Apply Now",
+        "subtitle": "Fill in the form and we'll get back to you soon",
+        "name": "Full name",
+        "email": "Email",
+        "position": "Position",
+        "selectPosition": "Select a position",
+        "portfolio": "Portfolio / LinkedIn / GitHub",
+        "message": "Tell us about yourself",
+        "messagePlaceholder": "Your experience, availability, and why you'd like to join...",
+        "submit": "Submit Application",
+        "submitting": "Submitting...",
+        "successTitle": "Application Submitted!",
+        "successMessage": "Thank you! We'll review your application and get back to you soon.",
+        "errorMessage": "Something went wrong. Please try again or contact us via WhatsApp.",
+        "requiredFields": "Please fill in all required fields.",
+        "invalidEmail": "Please enter a valid email address."
+    },
+    "whatsapp": {
+        "title": "Prefer to chat?",
+        "description": "Send us a message on WhatsApp and we'll guide you through the process.",
+        "button": "Chat on WhatsApp",
+        "template": "Hi! I'd like to apply for a position on your team.\n\n*WORK WITH US — APPLICATION*\n\nPosition:\nFull Name:\nEmail:\nPortfolio (links):\nExperience:\nAvailability:\n\nLooking forward to hearing back!"
+    },
+    "structuredData": {
+        "jobPosting": {
+            "@context": "https://schema.org",
+            "@type": "JobPosting",
+            "title": "Freelance Collaborators (Editors, Developers, Designers)",
+            "description": "Remote freelance opportunities to work with Gabriel Toth on content, development and design projects.",
+            "hiringOrganization": {
+                "@type": "Organization",
+                "name": "Gabriel Toth Gonçalves",
+                "sameAs": "https://www.gabrieltoth.com"
+            },
+            "employmentType": "CONTRACTOR",
+            "jobLocationType": "TELECOMMUTE",
+            "applicantLocationRequirements": {
+                "@type": "Country",
+                "name": "Worldwide"
+            }
+        }
+    },
+    "faqs": [
+        {
+            "question": "Do I need to be in Brazil to apply?",
+            "answer": "No. All positions are fully remote and open to candidates worldwide."
+        },
+        {
+            "question": "Is this a full-time position?",
+            "answer": "Most roles are freelance/project-based, with the possibility of ongoing collaboration."
+        },
+        {
+            "question": "How do I get paid?",
+            "answer": "Payment terms (per project or revenue share) are agreed before starting. Payments are made via PIX, PayPal or bank transfer."
+        },
+        {
+            "question": "Do I need a portfolio?",
+            "answer": "A portfolio or links to previous work are strongly recommended to speed up the review process."
+        }
+    ]
+}

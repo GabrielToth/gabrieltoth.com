@@ -38,6 +38,22 @@ describe("getRouteKeyFromPath", () => {
     it("strips leading/trailing slashes", () => {
         expect(getRouteKeyFromPath("/about-me/")).toBe("about-me")
     })
+
+    it("resolves legacy amazon-affiliate slugs to amazon-affiliate key", () => {
+        expect(getRouteKeyFromPath("amazon-affiliate")).toBe("amazon-affiliate")
+        expect(getRouteKeyFromPath("afiliados-amazon")).toBe("amazon-affiliate")
+        expect(getRouteKeyFromPath("amazon-partner")).toBe("amazon-affiliate")
+        expect(getRouteKeyFromPath("affiliation-amazon")).toBe(
+            "amazon-affiliate"
+        )
+    })
+
+    it("resolves new affiliate slugs to amazon-affiliate key", () => {
+        expect(getRouteKeyFromPath("affiliates")).toBe("amazon-affiliate")
+        expect(getRouteKeyFromPath("afiliados")).toBe("amazon-affiliate")
+        expect(getRouteKeyFromPath("partner")).toBe("amazon-affiliate")
+        expect(getRouteKeyFromPath("affiliation")).toBe("amazon-affiliate")
+    })
 })
 
 describe("getLocalizedUrl", () => {

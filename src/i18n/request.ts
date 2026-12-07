@@ -25,6 +25,7 @@ export default getRequestConfig(async ({ locale }) => {
         home,
         landing,
         editors,
+        workWithUs,
         channelManagement,
         pcOptimization,
         privacyPolicy,
@@ -62,6 +63,7 @@ export default getRequestConfig(async ({ locale }) => {
         loadJson(() => import(`@/i18n/${selectedLocale}/home.json`)),
         loadJson(() => import(`@/i18n/${selectedLocale}/landing.json`)),
         loadJson(() => import(`@/i18n/${selectedLocale}/editors.json`)),
+        loadJson(() => import(`@/i18n/${selectedLocale}/workWithUs.json`)),
         loadJson(
             () => import(`@/i18n/${selectedLocale}/channelManagement.json`)
         ),
@@ -141,6 +143,7 @@ export default getRequestConfig(async ({ locale }) => {
         home,
         landing,
         editors,
+        workWithUs,
         channelManagement,
         pcOptimization,
         privacyPolicy,

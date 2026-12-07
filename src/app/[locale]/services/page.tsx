@@ -44,6 +44,11 @@ export default async function ServicesPage({ params }: ServicesPageProps) {
             titleKey: "landing.affiliateTitle",
             descKey: "landing.affiliateDescription",
         },
+        {
+            key: "work-with-us",
+            titleKey: "landing.workWithUsTitle",
+            descKey: "landing.workWithUsDescription",
+        },
     ]
 
     return (

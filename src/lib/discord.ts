@@ -225,3 +225,42 @@ export async function notifyContactMessage(data: {
         ],
     })
 }
+
+export async function notifyJobApplication(data: {
+    name: string
+    email: string
+    position: string
+    portfolio?: string
+    message: string
+    locale: string
+    ip?: string
+}) {
+    await sendDiscordNotification({
+        title: "New Job Application",
+        description: "A new work-with-us application was received.",
+        color: 0x57f287,
+        fields: [
+            { name: "Name", value: data.name, inline: true },
+            { name: "Email", value: data.email, inline: true },
+            { name: "Locale", value: data.locale, inline: true },
+            { name: "Position", value: data.position, inline: true },
+            ...(data.ip ? [{ name: "IP", value: data.ip, inline: true }] : []),
+            ...(data.portfolio
+                ? [
+                      {
+                          name: "Portfolio",
+                          value: data.portfolio.substring(0, 300),
+                          inline: false,
+                      },
+                  ]
+                : []),
+            {
+                name: "Message",
+                value:
+                    (data.message || "").substring(0, 500) +
+                    ((data.message || "").length > 500 ? "..." : ""),
+                inline: false,
+            },
+        ],
+    })
+}

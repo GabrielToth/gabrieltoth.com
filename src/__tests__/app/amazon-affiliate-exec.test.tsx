@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 
 vi.mock("next/navigation", () => ({
-    usePathname: () => "/en/amazon-affiliate",
+    usePathname: () => "/en/affiliates",
 }))
 
 vi.mock("@/hooks/use-locale", () => ({
@@ -10,7 +10,7 @@ vi.mock("@/hooks/use-locale", () => ({
 
 describe("amazon-affiliate page executes", () => {
     it("imports and renders default export", async () => {
-        const mod = await import("@/app/[locale]/amazon-affiliate/page")
+        const mod = await import("@/app/[locale]/affiliates/page")
         expect(mod.default).toBeTruthy()
     })
 })

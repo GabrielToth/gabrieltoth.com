@@ -138,27 +138,29 @@ export default function PCOptimizationView({
                                         </div>
                                     )}
 
-                                    {/* Monero Discount Badge */}
-                                    {pricing.isMonero &&
-                                        pricing.discount > 0 && (
-                                            <div className="absolute -top-2 -right-2">
-                                                <div className="bg-orange-500 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg">
-                                                    -{pricing.discount}%
-                                                </div>
+                                    {/* Monero Discount Badge - always visible to indicate discount availability */}
+                                    {pricing.discount > 0 && (
+                                        <div className="absolute -top-2 -right-2">
+                                            <div className="bg-orange-500 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg">
+                                                -{pricing.discount}%
                                             </div>
-                                        )}
+                                        </div>
+                                    )}
 
                                     <div className="text-center mb-8">
                                         <h3 className="text-2xl font-bold text-foreground mb-4">
                                             {plan.name}
                                         </h3>
                                         <div className="flex items-center justify-center gap-2 mb-2">
-                                            {pricing.originalPrice && (
-                                                <span className="text-lg text-muted-foreground line-through">
-                                                    {pricing.currency}{" "}
-                                                    {pricing.originalPrice}
-                                                </span>
-                                            )}
+                                            {pricing.isMonero &&
+                                                pricing.originalPrice &&
+                                                pricing.originalPrice !==
+                                                    pricing.displayPrice && (
+                                                    <span className="text-lg text-muted-foreground line-through">
+                                                        {pricing.currency}{" "}
+                                                        {pricing.originalPrice}
+                                                    </span>
+                                                )}
                                             <span className="text-4xl font-black text-primary">
                                                 {pricing.currency}{" "}
                                                 {pricing.displayPrice}

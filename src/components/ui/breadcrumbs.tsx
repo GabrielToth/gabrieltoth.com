@@ -168,6 +168,7 @@ function generateBreadcrumbsFromPath(
         "pc-optimization": tHeader("servicesDropdown.pcOptimization"),
         "waveigl-support": tHeader("servicesDropdown.support"),
         editors: tHeader("editors"),
+        "work-with-us": tHeader("servicesDropdown.workWithUs"),
         "privacy-policy": tFooter("links.legal.items.privacy"),
         "terms-of-service": tFooter("links.legal.items.terms"),
         terms: tFooter("short.terms"),
