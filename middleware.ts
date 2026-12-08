@@ -21,10 +21,13 @@ const BASE_DOMAIN = "gabrieltoth.com"
 
 /**
  * Optional public IP allowlist for admin.gabrieltoth.com.
- * Comma-separated. When empty, no IP restriction is applied and the admin host
- * relies on the authenticated admin session. This avoids locking the host out
- * whenever the operator's dynamic IP changes.
+ * Enforced only when ADMIN_IP_ALLOWLIST_ENABLED is exactly "true", so a stale
+ * ADMIN_ALLOWED_IPS value left in the environment cannot lock the host out.
+ * Admin data stays protected by the owner secret on /api/admin/*.
  */
+const ADMIN_IP_ALLOWLIST_ENABLED =
+    process.env.ADMIN_IP_ALLOWLIST_ENABLED === "true"
+
 const ADMIN_ALLOWED_IPS = (process.env.ADMIN_ALLOWED_IPS || "")
     .split(",")
     .map(ip => ip.trim())
@@ -167,12 +170,12 @@ export async function middleware(request: NextRequest) {
 
     // =========================================================================
     // ADMIN SUBDOMAIN: admin.gabrieltoth.com
-    // Optional ADMIN_ALLOWED_IPS allowlist, then session auth on admin routes
+    // Opt-in IP allowlist, then session auth on admin routes
     // =========================================================================
     if (isSubdomain(host, ADMIN_SUBDOMAIN)) {
-        // Empty allowlist means no IP restriction; auth gates the admin routes.
+        // The allowlist is opt-in. When enabled it must contain the client IP.
         const ipAllowed =
-            ADMIN_ALLOWED_IPS.length === 0 ||
+            !ADMIN_IP_ALLOWLIST_ENABLED ||
             ADMIN_ALLOWED_IPS.includes(getClientIp(request))
 
         if (!ipAllowed) {
