@@ -70,6 +70,35 @@ function isSubdomain(host: string, subdomain: string): boolean {
 }
 
 /**
+ * Auth screen segment names across every shipped locale.
+ * These must stay reachable on the admin host, otherwise the login redirect
+ * loops back into the protected route and the owner can never sign in.
+ */
+const AUTH_SEGMENTS = new Set([
+    "login",
+    "signin",
+    "register",
+    "forgot-password",
+    "reset-password",
+    "auth",
+    "entrar",
+    "registrar",
+    "registrarse",
+    "registrieren",
+    "connexion",
+    "anmelden",
+    "s-inscrire",
+    "iniciar-sesion",
+])
+
+function isAuthPath(pathname: string): boolean {
+    const segments = pathname.split("/").filter(Boolean)
+    const hasLocale = /^[a-z]{2}(-[A-Z]{2})?$/.test(segments[0] || "")
+    const first = hasLocale ? segments[1] : segments[0]
+    return Boolean(first && AUTH_SEGMENTS.has(first))
+}
+
+/**
  * Get the base domain for cookie sharing
  */
 function _getCookieDomain(): string {
@@ -210,8 +239,13 @@ export async function middleware(request: NextRequest) {
             return NextResponse.next()
         }
 
-        // Admin API routes → pass through (protected by secret)
-        if (pathname.startsWith("/api/admin/")) {
+        // API routes → pass through (admin APIs are protected by secret)
+        if (pathname.startsWith("/api/")) {
+            return NextResponse.next()
+        }
+
+        // Auth screens → pass through so the owner can sign in
+        if (isAuthPath(pathname)) {
             return NextResponse.next()
         }
 

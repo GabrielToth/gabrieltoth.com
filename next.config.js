@@ -538,8 +538,14 @@ const nextConfig = {
                 permanent: true,
             },
             // Locale-prefixed canonical routes (static known paths)
+            // Skip app/admin hosts so their root can reach the subdomain router
+            // in middleware (dashboard and admin telemetry respectively).
             {
                 source: "/",
+                missing: [
+                    { type: "host", value: "app.gabrieltoth.com" },
+                    { type: "host", value: "admin.gabrieltoth.com" },
+                ],
                 destination: "/pt-BR/",
                 permanent: true,
             },
