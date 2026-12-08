@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import {
     changePassword,
     clearUserCache,
@@ -183,6 +183,23 @@ describe("User API Service", () => {
     })
 
     describe("changePassword", () => {
+        beforeEach(() => {
+            vi.stubGlobal(
+                "fetch",
+                vi.fn(async (url: string) => {
+                    if (url === "/api/auth/csrf") {
+                        return new Response(
+                            JSON.stringify({ data: { csrfToken: "tok" } }),
+                            { status: 200 }
+                        )
+                    }
+                    return new Response(JSON.stringify({ success: true }), {
+                        status: 200,
+                    })
+                })
+            )
+        })
+
         it("changes password", async () => {
             await expect(
                 changePassword("oldPassword", "newPassword123!")
