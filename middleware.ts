@@ -20,25 +20,15 @@ const ADMIN_SUBDOMAIN = "admin"
 const BASE_DOMAIN = "gabrieltoth.com"
 
 /**
- * Public IPs allowed to reach admin.gabrieltoth.com.
- * Comma-separated. Empty means the admin host is closed to everyone.
- * With Cloudflare Tunnel, this can be empty since tunnel handles access.
+ * Optional public IP allowlist for admin.gabrieltoth.com.
+ * Comma-separated. When empty, no IP restriction is applied and the admin host
+ * relies on the authenticated admin session. This avoids locking the host out
+ * whenever the operator's dynamic IP changes.
  */
 const ADMIN_ALLOWED_IPS = (process.env.ADMIN_ALLOWED_IPS || "")
     .split(",")
     .map(ip => ip.trim())
     .filter(Boolean)
-
-/**
- * Check if Cloudflare Tunnel is being used (via CF-Connecting-IP or tunnel headers)
- */
-function isCloudflareTunnel(request: NextRequest): boolean {
-    // Cloudflare Tunnel adds these headers
-    return (
-        request.headers.get("cf-connecting-ip") !== null ||
-        request.headers.get("cf-ray") !== null
-    )
-}
 
 /**
  * Extract the subdomain from the request host
@@ -102,7 +92,7 @@ function getPreferredLocale(request: NextRequest): string {
  *
  * Subdomain routing:
  * - app.gabrieltoth.com → dashboard routes
- * - admin.gabrieltoth.com → admin telemetry + admin API
+ * - admin.gabrieltoth.com → admin telemetry + admin API (auth protected)
  * - www.gabrieltoth.com → main site (redirects dashboard/admin to subdomains)
  */
 export async function middleware(request: NextRequest) {
@@ -177,16 +167,15 @@ export async function middleware(request: NextRequest) {
 
     // =========================================================================
     // ADMIN SUBDOMAIN: admin.gabrieltoth.com
-    // With Cloudflare Tunnel: tunnel handles access control
-    // Without tunnel: check ADMIN_ALLOWED_IPS
+    // Optional ADMIN_ALLOWED_IPS allowlist, then session auth on admin routes
     // =========================================================================
     if (isSubdomain(host, ADMIN_SUBDOMAIN)) {
-        const isTunnel = isCloudflareTunnel(request)
-        const ipAllowed = ADMIN_ALLOWED_IPS.includes(getClientIp(request))
+        // Empty allowlist means no IP restriction; auth gates the admin routes.
+        const ipAllowed =
+            ADMIN_ALLOWED_IPS.length === 0 ||
+            ADMIN_ALLOWED_IPS.includes(getClientIp(request))
 
-        // Allow if tunnel is active OR IP is in allowlist
-        // Block if neither condition is met
-        if (!isTunnel && !ipAllowed) {
+        if (!ipAllowed) {
             return adminAccessDenied()
         }
 
