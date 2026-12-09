@@ -191,6 +191,7 @@ describe("GET /api/auth/me", () => {
             google_email: "user@example.com",
             google_name: "Test User",
             google_picture: "https://example.com/pic.jpg",
+            hasPassword: false,
         })
     })
 

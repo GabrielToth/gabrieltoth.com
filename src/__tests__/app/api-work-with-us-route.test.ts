@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const rateLimitByKey = vi.fn(
-    async (..._args: unknown[]) => ({ success: true })
-)
+const rateLimitByKey = vi.fn(async (..._args: unknown[]) => ({ success: true }))
 const basicFirewall = vi.fn(
     (..._args: unknown[]): { ok: boolean; reason?: string } => ({ ok: true })
 )
@@ -15,8 +13,7 @@ vi.mock("@/lib/rate-limit", () => ({
 }))
 
 vi.mock("@/lib/firewall", () => ({
-    basicFirewall: (req: unknown, hosts: string[]) =>
-        basicFirewall(req, hosts),
+    basicFirewall: (req: unknown, hosts: string[]) => basicFirewall(req, hosts),
     getClientIp: vi.fn(() => "127.0.0.1"),
 }))
 
