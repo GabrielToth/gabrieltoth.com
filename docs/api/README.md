@@ -454,14 +454,6 @@ Register a webhook URL.
 **Last updated**: 2026-07-26  
 **API Version**: v1
 
-### POST 
-
-Authenticated, CSRF-protected endpoint to set an initial Argon2id password on an OAuth account or change an existing password. For an account without a password, send only ; existing-password accounts must also send . The authenticated session determines the account (email/user IDs are never accepted). Password must satisfy the shared password validation policy.
-
 ### POST /api/auth/change-password
 
 Authenticated, CSRF-protected endpoint to set an initial Argon2id password on an OAuth account or change an existing password. See [change-password.md](change-password.md) for request details.
-
-### POST /api/auth/change-password
-
-Authenticated, CSRF-protected endpoint to set an initial Argon2id password on an OAuth account or change an existing password. See change-password.md for request details.

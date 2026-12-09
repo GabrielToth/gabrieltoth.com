@@ -1,1 +1,7 @@
-{"hero":{"badge":":scales: Termos Legais","title":"Termos de Serviço","subtitle":"Entenda as regras, condições e o quadro legal que regem o uso de nossos serviços."}}
+{
+    "hero": {
+        "badge": ":scales: Termos Legais",
+        "title": "Termos de Serviço",
+        "subtitle": "Entenda as regras, condições e o quadro legal que regem o uso de nossos serviços."
+    }
+}

@@ -9,17 +9,17 @@
         "dev": "npx tsx watch src/relay-server.ts"
     },
     "dependencies": {
-        "dotenv": "^18.0.10",
-        "googleapis": "^190.0.0",
-        "jsonwebtoken": "^9.0.3",
-        "ws": "^8.23.1"
+        "dotenv": "18.0.10",
+        "googleapis": "191.0.0",
+        "jsonwebtoken": "9.0.3",
+        "ws": "8.23.1"
     },
     "devDependencies": {
-        "@types/jsonwebtoken": "^9.0.10",
-        "@types/node": "^26.6.11",
-        "@types/ws": "^8.18.2",
-        "tsx": "^4.23.15",
-        "typescript": "^7.1.0-dev.20261201.1"
+        "@types/jsonwebtoken": "9.0.10",
+        "@types/node": "26.6.11",
+        "@types/ws": "8.18.2",
+        "tsx": "4.23.15",
+        "typescript": "7.2.0-dev.20261208.1"
     },
     "allowScripts": {
         "esbuild@0.28.1": true

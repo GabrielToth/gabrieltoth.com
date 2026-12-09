@@ -349,13 +349,13 @@ describe("UnifiedSignInForm - Preservation Property Tests", () => {
          * Preservation: Email button click should navigate to email step
          * This behavior should remain unchanged after the fix
          */
-        it("should render Email and SSO buttons as disabled while feature is coming soon", async () => {
+        it("should render the email button enabled and the SSO button disabled", async () => {
             render(<UnifiedSignInForm locale="pt-BR" />)
 
             const emailButton = screen.getByRole("button", {
                 name: /e-mail/i,
             })
-            expect(emailButton).toBeDisabled()
+            expect(emailButton).toBeEnabled()
 
             const ssoButton = screen.getByRole("button", { name: /sso/i })
             expect(ssoButton).toBeDisabled()
@@ -430,13 +430,13 @@ describe("UnifiedSignInForm - Preservation Property Tests", () => {
          * Preservation: Password step functionality should work correctly
          * This behavior should remain unchanged after the fix
          */
-        it("should block email step because email sign-in is marked as coming soon", async () => {
+        it("should open the email step because email sign-in is available", async () => {
             render(<UnifiedSignInForm locale="pt-BR" />)
 
             const emailButton = screen.getByRole("button", {
                 name: /e-mail/i,
             })
-            expect(emailButton).toBeDisabled()
+            expect(emailButton).toBeEnabled()
             expect(
                 screen.queryByPlaceholderText("seu@email.com")
             ).not.toBeInTheDocument()
@@ -552,10 +552,10 @@ describe("UnifiedSignInForm - Preservation Property Tests", () => {
                 screen.getByRole("button", { name: /google/i })
             ).not.toBeDisabled()
 
-            // Email and SSO buttons are disabled (coming soon)
+            // Email sign-in is available; SSO stays disabled (coming soon)
             expect(
                 screen.getByRole("button", { name: /e-mail/i })
-            ).toBeDisabled()
+            ).toBeEnabled()
             expect(screen.getByRole("button", { name: /sso/i })).toBeDisabled()
 
             // Email step is not accessible
