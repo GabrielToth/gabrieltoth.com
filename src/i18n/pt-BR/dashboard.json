@@ -71,7 +71,7 @@
         "connectedSince": "Conectado desde",
         "connectYouTube": "Conecte seu canal do YouTube para gerenciar vídeos, ver análises e publicar conteúdo diretamente do painel.",
         "noChannel": "Nenhum canal conectado",
-        "googleRevokeNotice": "Voce tambem pode revogar o acesso deste aplicativo a sua Conta do Google a qualquer momento: https://myaccount.google.com/permissions. Desconectar aqui exclui os tokens do YouTube e os dados da API vinculados a sua conta."
+        "googleRevokeNotice": "Você tambem pode revogar o acesso deste aplicativo a sua Conta do Google a qualquer momento: https://myaccount.google.com/permissions. Desconectar aqui exclui os tokens do YouTube e os dados da API vinculados a sua conta."
     },
     "common": {
         "loading": "Carregando painel...",
@@ -250,13 +250,26 @@
             "allActions": "Todas as Ações",
             "authentication": "Autenticação",
             "posts": "Posts e Publicações",
+            "live": "Atividade ao Vivo",
             "channels": "Canais",
             "settings": "Configurações",
             "town": "Busca de Localização",
             "less": "Menos",
             "more": "Mais",
             "detailedLogs": "Registros Detalhados de Ações ({count})",
-            "auditPolicy": "Política 0-client ativa • auditoria padrão"
+            "auditPolicy": "Política 0-client ativa • auditoria padrão",
+            "loading": "Carregando dados de atividade...",
+            "retry": "Tentar novamente",
+            "unauthorized": "Você precisa estar logado para ver dados de atividade.",
+            "loadError": "Falha ao carregar dados de atividade.",
+            "noData": "Nenhuma atividade registrada nos últimos 7 dias.",
+            "noLogs": "Nenhum registro detalhado disponível para o filtro selecionado.",
+            "noIp": "Nenhum IP registrado",
+            "cellTooltip": "Registros de atividade em {day}, às {time}: {count}",
+            "scheduledPost": "Post agendado",
+            "publishedPost": "Post publicado",
+            "failedPost": "Falha na publicação do post",
+            "liveActivity": "Atividade ao vivo registrada"
         }
     },
     "credits": {
