@@ -46,4 +46,45 @@ describe("TikTok read rate limit", () => {
         expect(results.every(result => result.success)).toBe(true)
         expect(results[0]?.limit).toBe(9999)
     })
+
+    it("enforces inbox initialization and daily share limits per user", async () => {
+        const {
+            installTikTokReadRateLimitForTests,
+            limitTikTokRead,
+            resetTikTokReadRateLimitForTests,
+            TIKTOK_INBOX_DAILY_LIMIT,
+            TIKTOK_INBOX_INIT_LIMIT,
+        } = await import("./read-rate-limit")
+        let now = 1_700_000_000_000
+        installTikTokReadRateLimitForTests(() => now)
+
+        for (let attempt = 0; attempt < TIKTOK_INBOX_INIT_LIMIT; attempt++) {
+            expect(
+                (await limitTikTokRead("tiktok-publish-inbox-init", "user-1"))
+                    .success
+            ).toBe(true)
+        }
+        expect(
+            (await limitTikTokRead("tiktok-publish-inbox-init", "user-1"))
+                .success
+        ).toBe(false)
+
+        for (let attempt = 0; attempt < TIKTOK_INBOX_DAILY_LIMIT; attempt++) {
+            expect(
+                (await limitTikTokRead("tiktok-publish-inbox-daily", "user-1"))
+                    .success
+            ).toBe(true)
+        }
+        expect(
+            (await limitTikTokRead("tiktok-publish-inbox-daily", "user-1"))
+                .success
+        ).toBe(false)
+
+        now += 24 * 60 * 60 * 1000
+        expect(
+            (await limitTikTokRead("tiktok-publish-inbox-daily", "user-1"))
+                .success
+        ).toBe(true)
+        resetTikTokReadRateLimitForTests()
+    })
 })

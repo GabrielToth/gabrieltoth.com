@@ -5,6 +5,8 @@ import { limitTikTokRead } from "@/lib/tiktok/read-rate-limit"
 import { getValidTikTokToken } from "@/lib/tiktok/get-valid-token"
 import { getTikTokConfig } from "@/lib/tiktok/config"
 import { getTikTokOAuthService } from "@/lib/tiktok/oauth-service"
+import { getAdminClient } from "@/lib/supabase/server"
+import { updateTikTokPublishJob } from "@/lib/tiktok/publish-jobs"
 import { NextRequest, NextResponse } from "next/server"
 
 const logger = createLogger("TikTokPublishStatusEndpoint")
@@ -18,6 +20,9 @@ const logger = createLogger("TikTokPublishStatusEndpoint")
  * seconds for up to 120 attempts. The key is the validated session user id.
  * Invalid publish ids and missing sessions do not consume quota. A missing
  * distributed limiter allows the request instead of using process memory.
+ *
+ * For inbox drafts (mode='inbox'), the postUrl is intentionally omitted
+ * and the status indicates the video is in the creator's TikTok inbox.
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
     try {
@@ -82,32 +87,98 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
             )
         }
 
-        logger.info("Checking TikTok publish status", { userId })
+        // Query the publish job to check if this is an inbox draft
+        const supabase = getAdminClient()
+        const { data: job, error: jobError } = await supabase
+            .from("tiktok_publish_jobs")
+            .select("mode,draft_status")
+            .eq("publish_id", publishId)
+            .eq("user_id", userId)
+            .maybeSingle()
+
+        if (jobError) {
+            logger.error("Failed to query TikTok publish job", {
+                error: jobError.message,
+            })
+            return NextResponse.json(
+                { success: false, error: "STATUS_CHECK_FAILED" },
+                { status: 500 }
+            )
+        }
+        if (!job) {
+            return NextResponse.json(
+                { success: false, error: "PUBLISH_JOB_NOT_FOUND" },
+                { status: 404 }
+            )
+        }
+
+        const isInboxDraft = job?.mode === "inbox"
+
+        logger.info("Checking TikTok publish status", {
+            userId,
+            publishId,
+            isInboxDraft,
+        })
 
         const status = await oauthService.getPublishStatus(
             accessToken,
             publishId
         )
         const limitHeaders = rateLimitHeaders(rateLimit)
-
-        return NextResponse.json(
-            {
-                success: true,
-                status: status.status,
-                postUrl: status.postUrl || null,
-                failReason: status.failReason || null,
-            },
-            {
-                status: 200,
-                headers: {
-                    "X-RateLimit-Limit": limitHeaders["X-RateLimit-Limit"],
-                    "X-RateLimit-Remaining":
-                        limitHeaders["X-RateLimit-Remaining"],
-                    "X-RateLimit-Reset": limitHeaders["X-RateLimit-Reset"],
-                    "Retry-After": limitHeaders["Retry-After"],
-                },
+        if (isInboxDraft) {
+            let draftStatus:
+                | "active"
+                | "sent_to_inbox"
+                | "completed"
+                | "failed" = "active"
+            if (status.status === "SEND_TO_USER_INBOX") {
+                draftStatus = "sent_to_inbox"
+            } else if (status.status === "PUBLISH_COMPLETE") {
+                draftStatus = "completed"
+            } else if (status.status === "FAILED") {
+                draftStatus = "failed"
             }
-        )
+            if (draftStatus !== job.draft_status) {
+                await updateTikTokPublishJob({
+                    publishId,
+                    status:
+                        status.status === "FAILED" ? "failed" : "processing",
+                    draftStatus,
+                    failReason: status.failReason,
+                })
+            }
+        }
+
+        // For inbox drafts, omit the postUrl and add appropriate indication
+        const responseBody: Record<string, unknown> = {
+            success: true,
+            status: status.status,
+            failReason: status.failReason || null,
+        }
+
+        if (isInboxDraft) {
+            // Never expose a Direct Post URL or published state for an inbox job.
+            responseBody.status =
+                status.status === "FAILED"
+                    ? "FAILED"
+                    : status.status === "SEND_TO_USER_INBOX" ||
+                        status.status === "PUBLISH_COMPLETE"
+                      ? "SEND_TO_USER_INBOX"
+                      : status.status
+            responseBody.postUrl = null
+        } else {
+            responseBody.postUrl = status.postUrl || null
+        }
+
+        return NextResponse.json(responseBody, {
+            status: 200,
+            headers: {
+                "X-RateLimit-Limit": limitHeaders["X-RateLimit-Limit"],
+                "X-RateLimit-Remaining": limitHeaders["X-RateLimit-Remaining"],
+                "X-RateLimit-Reset": limitHeaders["X-RateLimit-Reset"],
+                "Retry-After": limitHeaders["Retry-After"],
+            },
+        })
     } catch (error) {
         const err = error instanceof Error ? error : new Error(String(error))
         logger.error("Failed to check TikTok publish status", err)

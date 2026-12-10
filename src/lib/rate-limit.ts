@@ -21,6 +21,8 @@ export const RATE_LIMIT_POLICIES = {
     default: { requests: 5, window: "15 m" },
     "tiktok-publish-status": { requests: 30, window: "1 m" },
     "tiktok-creator-info": { requests: 10, window: "1 m" },
+    "tiktok-publish-inbox-init": { requests: 6, window: "1 m" },
+    "tiktok-publish-inbox-daily": { requests: 5, window: "24 h" },
 } as const
 
 export type RateLimitPolicyName = keyof typeof RATE_LIMIT_POLICIES

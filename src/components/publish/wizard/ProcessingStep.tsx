@@ -46,9 +46,20 @@ export default function ProcessingStep({
     const t = useTranslations("publish")
 
     const getResultsSummary = (results: PlatformResult[]) => {
-        const successCount = results.filter(r => r.success).length
+        const publishedCount = results.filter(
+            result => result.success && !result.message
+        ).length
+        const inboxCount = results.filter(
+            result => result.success && Boolean(result.message)
+        ).length
         const failCount = results.filter(r => !r.success).length
-        return `${successCount} publicado(s), ${failCount} falha(s)`
+        return inboxCount > 0
+            ? t("step7.summaryWithInbox", {
+                  publishedCount,
+                  inboxCount,
+                  failCount,
+              })
+            : t("step7.summary", { publishedCount, failCount })
     }
 
     return (
@@ -169,7 +180,11 @@ export default function ProcessingStep({
                         <>
                             <CheckCircle className="h-16 w-16 text-green-500" />
                             <h3 className="mt-4 text-lg font-semibold text-green-700">
-                                {t("step7.complete")}
+                                {processing.results.some(result =>
+                                    Boolean(result.message)
+                                )
+                                    ? t("step7.completeWithInbox")
+                                    : t("step7.complete")}
                             </h3>
                             <p className="mt-2 text-sm text-muted-foreground">
                                 {getResultsSummary(processing.results)}
@@ -205,6 +220,11 @@ export default function ProcessingStep({
                                                             <ExternalLink className="h-4 w-4" />
                                                         </a>
                                                     )}
+                                                    {result.message && (
+                                                        <span className="text-xs text-muted-foreground">
+                                                            {result.message}
+                                                        </span>
+                                                    )}
                                                 </>
                                             ) : (
                                                 <span className="flex items-center gap-1 text-xs text-red-500">
@@ -224,7 +244,11 @@ export default function ProcessingStep({
                         <>
                             <AlertCircle className="h-16 w-16 text-amber-500" />
                             <h3 className="mt-4 text-lg font-semibold text-amber-700">
-                                {t("partialPublish")}
+                                {processing.results.some(result =>
+                                    Boolean(result.message)
+                                )
+                                    ? t("step7.partialWithInbox")
+                                    : t("partialPublish")}
                             </h3>
                             <p className="mt-2 text-sm text-muted-foreground">
                                 {getResultsSummary(processing.results)}
@@ -247,7 +271,14 @@ export default function ProcessingStep({
                                         </div>
                                         <div className="flex items-center gap-2">
                                             {result.success ? (
-                                                <CheckCircle className="h-4 w-4 text-green-500" />
+                                                <span className="flex items-center gap-2">
+                                                    <CheckCircle className="h-4 w-4 text-green-500" />
+                                                    {result.message && (
+                                                        <span className="text-xs text-muted-foreground">
+                                                            {result.message}
+                                                        </span>
+                                                    )}
+                                                </span>
                                             ) : (
                                                 <span className="flex items-center gap-1 text-xs text-red-500">
                                                     <XCircle className="h-4 w-4" />

@@ -104,3 +104,20 @@ This document describes all API routes available in the system, their authentica
 - `GET /api/oauth/authorize/[platform]` — Initiates OAuth 2.0 PKCE flow for Twitch, Kick, YouTube, Facebook, Instagram, TikTok, LinkedIn, Twitter/X.
 - `GET /api/oauth/callback/[platform]` — Handles OAuth code exchange, state HMAC verification, and token storage.
 - `POST /api/networks/[platform]/disconnect` — Revokes and deletes stored access token credentials.
+
+## TikTok Content Posting APIs
+
+### `POST /api/platform/tiktok/publish/inbox/video/init`
+- **Auth:** Session and CSRF token required.
+- **Rate Limits:** 6 requests per minute and 5 inbox upload attempts per 24 hours per session user.
+- **Request Body:** `{ source: "FILE_UPLOAD", videoSize: number }`
+- **Description:** Initializes a TikTok inbox upload with the `video.upload` scope. The returned `uploadUrl` accepts the video file using `PUT` and the returned chunk plan. Initialization sends media to the user's TikTok inbox. It does not publish a post or select its audience.
+- **Response:** `{ success: true, publishId: string, uploadUrl: string, uploadMethod: "FILE_UPLOAD", chunkSize: number, totalChunkCount: number }`
+- **Errors:** 400 invalid input, 401 missing session, 403 invalid CSRF or missing scope, 413 request too large, 429 rate limit reached, 502 TikTok rejected the request.
+- **Important:** The creator must finish editing and choose the audience in TikTok. For private testing, select **Only me** before posting.
+
+### `GET /api/platform/tiktok/publish/status?publishId={id}`
+- **Auth:** Session required. The publish job must belong to the session user.
+- **Rate Limit:** 30 requests per minute per session user.
+- **Description:** Returns TikTok processing status. Inbox uploads stop polling at `SEND_TO_USER_INBOX`. Their response omits any post URL and does not report a published state.
+- **Errors:** 400 invalid publish ID, 401 missing session, 404 job not found or TikTok account not linked, 429 rate limit reached.

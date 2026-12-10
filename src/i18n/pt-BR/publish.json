@@ -378,7 +378,11 @@
         "errorDescription": "Ocorreu um erro ao processar seu vídeo. Tente novamente.",
         "retry": "Tentar novamente",
         "goToDashboard": "Voltar ao painel",
-        "close": "Fechar"
+        "close": "Fechar",
+        "summary": "{publishedCount} publicado(s), {failCount} falha(s)",
+        "summaryWithInbox": "{publishedCount} publicado(s), {inboxCount} enviado(s) à caixa de entrada do TikTok, {failCount} falha(s)",
+        "completeWithInbox": "Envio à caixa de entrada do TikTok concluído",
+        "partialWithInbox": "Alguns envios precisam de atenção"
     },
     "videoUploader": {
         "title": "Enviar Vídeo",
@@ -401,7 +405,18 @@
         "selectedFile": "{name} ({size}) ",
         "removeFile": "Remover arquivo",
         "fileRequired": "Selecione um arquivo de vídeo para continuar",
-        "autoFillTitle": "Título preenchido automaticamente do nome do arquivo: \"{title}\""
+        "autoFillTitle": "Título preenchido automaticamente do nome do arquivo: \"{title}\"",
+        "privacyLevel": "Nível de Privacidade",
+        "titleRequired": "Título é obrigatório",
+        "privacyLevelRequired": "Nível de privacidade é obrigatório",
+        "selectPrivacy": "Selecionar nível de privacidade",
+        "videoTitle": "Título do vídeo",
+        "privacyLevelOptions": {
+            "PUBLIC_TO_EVERYONE": "Público para todos",
+            "MUTUAL_FOLLOW_FRIENDS": "Seguidores mútuos",
+            "FOLLOWER_OF_CREATOR": "Seguidor do criador",
+            "SELF_ONLY": "Apenas para mim"
+        }
     },
     "billingSummary": {
         "title": "Resumo de Cobrança",
@@ -466,6 +481,18 @@
             "MUTUAL_FOLLOW_FRIENDS": "Amigos",
             "FOLLOWER_OF_CREATOR": "Seguidores",
             "SELF_ONLY": "Somente eu"
-        }
+        },
+        "deliveryMode": "Modo de envio",
+        "directPostMode": "Publicação direta (publica no TikTok)",
+        "inboxDraftMode": "Rascunho na caixa de entrada do TikTok",
+        "inboxDraftInstructions": "O vídeo será enviado à sua caixa de entrada do TikTok, não será publicado. Termine a edição no TikTok e escolha “Somente eu” antes de publicar.",
+        "inboxDraftDelivered": "Rascunho enviado à caixa de entrada do TikTok. Termine a edição e a publicação no TikTok.",
+        "inboxInitFailed": "Não foi possível iniciar o envio para a caixa de entrada do TikTok.",
+        "inboxDraftStatusUnavailable": "O TikTok não confirmou o envio à caixa de entrada. A publicação não foi marcada como publicada.",
+        "csrfFailed": "Não foi possível validar esta solicitação. Atualize a página e tente novamente.",
+        "inboxDraftFailed": "O envio para a caixa de entrada do TikTok falhou. Tente novamente e confira sua caixa de entrada antes de repetir.",
+        "videoUploadScopeRequired": "Os envios para a caixa de entrada do TikTok precisam da permissão video.upload. Reconecte o TikTok para concedê-la e tente novamente.",
+        "inboxRateLimit": "Os envios para a caixa de entrada do TikTok são limitados a 6 solicitações por minuto. Aguarde um pouco antes de tentar novamente.",
+        "inboxDailyLimit": "Você atingiu o limite de 5 envios para a caixa de entrada do TikTok em 24 horas."
     }
 }

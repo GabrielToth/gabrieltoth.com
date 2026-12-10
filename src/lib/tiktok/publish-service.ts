@@ -235,7 +235,9 @@ export async function uploadTikTokVideo(
  * Poll our status route until TikTok reports PUBLISH_COMPLETE or failure.
  * The route shape is `{ success, status, postUrl, failReason }`.
  * Intermediate statuses (PROCESSING_UPLOAD, PROCESSING_DOWNLOAD, SEND_TO_USER_INBOX)
- * keep polling. Sleep is injectable so tests do not wait on the real interval.
+ * keep polling. SEND_TO_USER_INBOX means the video has been sent to the creator's
+ * TikTok inbox and they must finish editing/posting there. This should stop polling.
+ * Sleep is injectable so tests do not wait on the real interval.
  */
 export async function pollTikTokPublishStatus(
     publishId: string,
@@ -248,7 +250,7 @@ export async function pollTikTokPublishStatus(
             return { ok: response.ok, data }
         },
     }
-): Promise<{ postUrl?: string }> {
+): Promise<{ postUrl?: string; isInboxDraft?: boolean }> {
     const maxAttempts = options.maxAttempts ?? 120
     const intervalMs = options.intervalMs ?? 2000
     const sleep =
@@ -266,14 +268,21 @@ export async function pollTikTokPublishStatus(
             )
         }
 
+        if (data.status === "FAILED") {
+            throw new Error(data.failReason || "TikTok publish failed")
+        }
+
+        // SEND_TO_USER_INBOX means the video has been sent to the creator's
+        // TikTok inbox. They must finish editing/posting there. Stop polling.
+        if (data.status === "SEND_TO_USER_INBOX") {
+            return { isInboxDraft: true }
+        }
+
         if (data.status === "PUBLISH_COMPLETE") {
             return {
                 postUrl:
                     typeof data.postUrl === "string" ? data.postUrl : undefined,
             }
-        }
-        if (data.status === "FAILED") {
-            throw new Error(data.failReason || "TikTok publish failed")
         }
 
         if (attempt < maxAttempts - 1) {

@@ -6,9 +6,16 @@ import {
 
 export const TIKTOK_STATUS_LIMIT = 30
 export const TIKTOK_CREATOR_INFO_LIMIT = 10
-const WINDOW_MS = 60_000
+export const TIKTOK_INBOX_INIT_LIMIT = 6
+export const TIKTOK_INBOX_DAILY_LIMIT = 5
+const MINUTE_MS = 60_000
+const DAY_MS = 24 * 60 * MINUTE_MS
 
-type PolicyName = "tiktok-publish-status" | "tiktok-creator-info"
+type PolicyName =
+    | "tiktok-publish-status"
+    | "tiktok-creator-info"
+    | "tiktok-publish-inbox-init"
+    | "tiktok-publish-inbox-daily"
 
 interface WindowState {
     timestamps: number[]
@@ -32,27 +39,42 @@ export function resetTikTokReadRateLimitForTests(): void {
     windows.clear()
 }
 
-function limitFor(policyName: PolicyName): number {
-    return policyName === "tiktok-publish-status"
-        ? TIKTOK_STATUS_LIMIT
-        : TIKTOK_CREATOR_INFO_LIMIT
+function policyFor(policyName: PolicyName): {
+    limit: number
+    windowMs: number
+} {
+    switch (policyName) {
+        case "tiktok-publish-status":
+            return { limit: TIKTOK_STATUS_LIMIT, windowMs: MINUTE_MS }
+        case "tiktok-creator-info":
+            return { limit: TIKTOK_CREATOR_INFO_LIMIT, windowMs: MINUTE_MS }
+        case "tiktok-publish-inbox-init":
+            return { limit: TIKTOK_INBOX_INIT_LIMIT, windowMs: MINUTE_MS }
+        case "tiktok-publish-inbox-daily":
+            return { limit: TIKTOK_INBOX_DAILY_LIMIT, windowMs: DAY_MS }
+    }
 }
 
 function consumeLocal(
     key: string,
-    limit: number,
+    policy: { limit: number; windowMs: number },
     nowMs: number
 ): RateLimitResult {
     const current = windows.get(key) ?? { timestamps: [] }
-    const active = current.timestamps.filter(stamp => nowMs - stamp < WINDOW_MS)
+    const active = current.timestamps.filter(
+        stamp => nowMs - stamp < policy.windowMs
+    )
     const oldest = active[0]
-    const reset = oldest === undefined ? nowMs + WINDOW_MS : oldest + WINDOW_MS
+    const reset =
+        oldest === undefined
+            ? nowMs + policy.windowMs
+            : oldest + policy.windowMs
 
-    if (active.length >= limit) {
+    if (active.length >= policy.limit) {
         windows.set(key, { timestamps: active })
         return {
             success: false,
-            limit,
+            limit: policy.limit,
             remaining: 0,
             reset,
         }
@@ -62,8 +84,8 @@ function consumeLocal(
     windows.set(key, { timestamps: active })
     return {
         success: true,
-        limit,
-        remaining: limit - active.length,
+        limit: policy.limit,
+        remaining: policy.limit - active.length,
         reset,
     }
 }
@@ -77,8 +99,9 @@ export async function limitTikTokRead(
     userId: string
 ): Promise<RateLimitResult> {
     const key = buildAuthenticatedUserKey(policyName, userId)
+    const policy = policyFor(policyName)
     if (testNow) {
-        return consumeLocal(key, limitFor(policyName), testNow())
+        return consumeLocal(key, policy, testNow())
     }
     return rateLimitByKey(key, policyName)
 }

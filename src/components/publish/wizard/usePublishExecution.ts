@@ -20,6 +20,7 @@ import {
     type WizardStep,
     DEFAULT_TIKTOK_METADATA,
 } from "./types"
+import { useTranslations } from "next-intl"
 
 export interface UsePublishExecutionProps {
     wizardState: PublishWizardState
@@ -41,6 +42,8 @@ export default function usePublishExecution({
     setCurrentStep,
     clearDraft,
 }: UsePublishExecutionProps): UsePublishExecutionReturn {
+    const t = useTranslations("publish")
+
     const handlePublish = useCallback(async () => {
         const results: PlatformResult[] = []
 
@@ -101,33 +104,61 @@ export default function usePublishExecution({
                     continue
                 }
 
+                const isInboxDraft = tiktokMeta.publishMode === "inbox"
                 try {
+                    const requestHeaders: Record<string, string> = {
+                        "Content-Type": "application/json",
+                    }
+                    if (isInboxDraft) {
+                        const csrfResponse = await fetch("/api/auth/csrf")
+                        const csrfData = await csrfResponse.json()
+                        const csrfToken = csrfData?.data?.csrfToken
+                        if (!csrfResponse.ok || typeof csrfToken !== "string") {
+                            throw new Error(t("tiktok.csrfFailed"))
+                        }
+                        requestHeaders["X-CSRF-Token"] = csrfToken
+                    }
+
                     const initResponse = await fetch(
-                        "/api/platform/tiktok/publish",
+                        isInboxDraft
+                            ? "/api/platform/tiktok/publish/inbox/video/init"
+                            : "/api/platform/tiktok/publish",
                         {
                             method: "POST",
-                            headers: {
-                                "Content-Type": "application/json",
-                            },
-                            body: JSON.stringify({
-                                source: "FILE_UPLOAD",
-                                title: wizardState.content.text.slice(0, 2200),
-                                privacyLevel: tiktokMeta.privacyLevel,
-                                videoSize: videoFile.size,
-                                videoDurationSec:
-                                    wizardState.content.videoDurationSeconds,
-                                disableComment: tiktokMeta.disableComment,
-                                disableDuet: tiktokMeta.disableDuet,
-                                disableStitch: tiktokMeta.disableStitch,
-                                brandContentToggle:
-                                    tiktokMeta.brandContentToggle,
-                                brandOrganicToggle:
-                                    tiktokMeta.brandOrganicToggle,
-                                isAigc: tiktokMeta.isAigc,
-                                musicUsageConsent: tiktokMeta.musicUsageConsent,
-                                brandedContentConsent:
-                                    tiktokMeta.brandedContentConsent,
-                            }),
+                            headers: requestHeaders,
+                            body: JSON.stringify(
+                                isInboxDraft
+                                    ? {
+                                          source: "FILE_UPLOAD",
+                                          videoSize: videoFile.size,
+                                      }
+                                    : {
+                                          source: "FILE_UPLOAD",
+                                          title: wizardState.content.text.slice(
+                                              0,
+                                              2200
+                                          ),
+                                          privacyLevel: tiktokMeta.privacyLevel,
+                                          videoSize: videoFile.size,
+                                          videoDurationSec:
+                                              wizardState.content
+                                                  .videoDurationSeconds,
+                                          disableComment:
+                                              tiktokMeta.disableComment,
+                                          disableDuet: tiktokMeta.disableDuet,
+                                          disableStitch:
+                                              tiktokMeta.disableStitch,
+                                          brandContentToggle:
+                                              tiktokMeta.brandContentToggle,
+                                          brandOrganicToggle:
+                                              tiktokMeta.brandOrganicToggle,
+                                          isAigc: tiktokMeta.isAigc,
+                                          musicUsageConsent:
+                                              tiktokMeta.musicUsageConsent,
+                                          brandedContentConsent:
+                                              tiktokMeta.brandedContentConsent,
+                                      }
+                            ),
                         }
                     )
                     const initData = await initResponse.json()
@@ -136,8 +167,19 @@ export default function usePublishExecution({
                         !initData?.uploadUrl ||
                         !initData?.publishId
                     ) {
+                        const inboxInitError =
+                            initData?.error === "TIKTOK_SCOPE_NOT_AUTHORIZED"
+                                ? t("tiktok.videoUploadScopeRequired")
+                                : initData?.error ===
+                                    "INBOX_DAILY_LIMIT_REACHED"
+                                  ? t("tiktok.inboxDailyLimit")
+                                  : initData?.error === "RATE_LIMIT_EXCEEDED"
+                                    ? t("tiktok.inboxRateLimit")
+                                    : t("tiktok.inboxInitFailed")
                         throw new Error(
-                            initData?.message || "TikTok init failed"
+                            isInboxDraft
+                                ? inboxInitError
+                                : initData?.message || "TikTok init failed"
                         )
                     }
                     const chunkPlan = planTikTokChunks(videoFile.size)
@@ -161,11 +203,17 @@ export default function usePublishExecution({
                     const publishStatus = await pollTikTokPublishStatus(
                         initData.publishId
                     )
+                    if (isInboxDraft && publishStatus.isInboxDraft !== true) {
+                        throw new Error(t("tiktok.inboxDraftStatusUnavailable"))
+                    }
                     results.push({
                         platformId,
                         success: true,
                         videoId: initData.publishId,
-                        url: publishStatus.postUrl,
+                        url: isInboxDraft ? undefined : publishStatus.postUrl,
+                        message: isInboxDraft
+                            ? t("tiktok.inboxDraftDelivered")
+                            : undefined,
                     })
                 } catch (error) {
                     results.push({
@@ -174,7 +222,9 @@ export default function usePublishExecution({
                         error:
                             error instanceof Error
                                 ? error.message
-                                : "TikTok publish failed",
+                                : isInboxDraft
+                                  ? t("tiktok.inboxDraftFailed")
+                                  : "TikTok publish failed",
                     })
                 }
                 continue
@@ -518,7 +568,7 @@ export default function usePublishExecution({
                 processing: { status: "partial", results },
             }))
         }
-    }, [wizardState, setWizardState, clearDraft])
+    }, [wizardState, setWizardState, clearDraft, t])
 
     const handleStartPublish = useCallback(() => {
         setCurrentStep(8)

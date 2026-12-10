@@ -376,6 +376,28 @@ describe("TikTok publish service", () => {
             expect(sleep).not.toHaveBeenCalled()
         })
 
+        it("stops polling when TikTok sends an inbox draft to the user", async () => {
+            const fetchStatus = vi.fn().mockResolvedValue({
+                ok: true,
+                data: {
+                    success: true,
+                    status: "SEND_TO_USER_INBOX",
+                    postUrl: "https://must-not-be-shown.example/post",
+                    failReason: null,
+                },
+            })
+            const sleep = vi.fn()
+
+            await expect(
+                pollTikTokPublishStatus("inbox-publish-1", {
+                    fetchStatus,
+                    sleep,
+                })
+            ).resolves.toEqual({ isInboxDraft: true })
+            expect(fetchStatus).toHaveBeenCalledTimes(1)
+            expect(sleep).not.toHaveBeenCalled()
+        })
+
         it("fails closed when the status route is unsuccessful", async () => {
             await expect(
                 pollTikTokPublishStatus("publish-3", {

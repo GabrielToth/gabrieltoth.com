@@ -53,6 +53,13 @@ const mockGetPublishStatus = vi.hoisted(() =>
 const mockGetServerSession = vi.hoisted(() =>
     vi.fn().mockResolvedValue({ user: { id: "test-user-123" } })
 )
+const mockJobLookup = vi.hoisted(() =>
+    vi.fn().mockResolvedValue({
+        data: { mode: "direct", draft_status: null },
+        error: null,
+    })
+)
+const mockUpdateJob = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
 
 vi.mock("@/lib/tiktok/config", () => ({
     getTikTokConfig: () => ({
@@ -95,6 +102,20 @@ vi.mock("@/lib/logger", () => ({
 vi.mock("@/lib/auth/get-server-session", () => ({
     getServerSession: mockGetServerSession,
 }))
+vi.mock("@/lib/supabase/server", () => ({
+    getAdminClient: () => ({
+        from: () => ({
+            select: () => ({
+                eq: () => ({
+                    eq: () => ({ maybeSingle: mockJobLookup }),
+                }),
+            }),
+        }),
+    }),
+}))
+vi.mock("@/lib/tiktok/publish-jobs", () => ({
+    updateTikTokPublishJob: mockUpdateJob,
+}))
 
 const ROUTE = "http://localhost/api/platform/tiktok/publish/status"
 
@@ -121,6 +142,11 @@ describe("GET /api/platform/tiktok/publish/status — Attack Matrix", () => {
             postUrl: "https://www.tiktok.com/@creator/video/1",
             failReason: null,
         })
+        mockJobLookup.mockResolvedValue({
+            data: { mode: "direct", draft_status: null },
+            error: null,
+        })
+        mockUpdateJob.mockResolvedValue(undefined)
     })
 
     afterEach(() => {
@@ -191,6 +217,40 @@ describe("GET /api/platform/tiktok/publish/status — Attack Matrix", () => {
             expect(response.status).toBe(401)
             expect(getValidTikTokToken).not.toHaveBeenCalled()
         })
+    })
+
+    it("does not return another user's job or query TikTok when the job is not owned", async () => {
+        mockJobLookup.mockResolvedValueOnce({ data: null, error: null })
+        const response = await GET(makeGet())
+        expect(response.status).toBe(404)
+        expect((await response.json()).error).toBe("PUBLISH_JOB_NOT_FOUND")
+        expect(mockGetPublishStatus).not.toHaveBeenCalled()
+    })
+
+    it("never exposes a published URL for an inbox draft job", async () => {
+        mockJobLookup.mockResolvedValueOnce({
+            data: { mode: "inbox", draft_status: "active" },
+            error: null,
+        })
+        mockGetPublishStatus.mockResolvedValueOnce({
+            status: "SEND_TO_USER_INBOX",
+            postUrl: "https://www.tiktok.com/@creator/video/1",
+            failReason: null,
+        })
+
+        const response = await GET(makeGet())
+        const body = await response.json()
+
+        expect(response.status).toBe(200)
+        expect(body.status).toBe("SEND_TO_USER_INBOX")
+        expect(body.postUrl).toBeNull()
+        expect(body).not.toHaveProperty("message")
+        expect(mockUpdateJob).toHaveBeenCalledWith(
+            expect.objectContaining({
+                publishId: "pub-123",
+                draftStatus: "sent_to_inbox",
+            })
+        )
     })
 
     describe("Row 2 — Method confusion", () => {

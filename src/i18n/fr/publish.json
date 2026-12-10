@@ -378,7 +378,11 @@
         "errorDescription": "An error occurred while processing your video. Please try again. ",
         "retry": "Try Again ",
         "goToDashboard": "Retour to Tableau de bord",
-        "close": "Close "
+        "close": "Close ",
+        "summary": "{publishedCount} publié(s), {failCount} échec(s)",
+        "summaryWithInbox": "{publishedCount} publié(s), {inboxCount} envoyé(s) dans la boîte de réception TikTok, {failCount} échec(s)",
+        "completeWithInbox": "Envoi dans la boîte de réception TikTok terminé",
+        "partialWithInbox": "Certaines opérations nécessitent votre attention"
     },
     "videoUploader": {
         "title": "Téléverser Vidéo",
@@ -401,7 +405,18 @@
         "selectedFile": "{name} ({size}) ",
         "removeFile": "Retirer file",
         "fileRequired": "Please select a video file to continue ",
-        "autoFillTitle": "Titre auto-filled from filename: \"{title}\""
+        "autoFillTitle": "Titre auto-filled from filename: \"{title}\"",
+        "privacyLevel": "Niveau de confidentialité",
+        "titleRequired": "Le titre est requis",
+        "privacyLevelRequired": "Le niveau de confidentialité est requis",
+        "selectPrivacy": "Sélectionner le niveau de confidentialité",
+        "videoTitle": "Titre de la vidéo",
+        "privacyLevelOptions": {
+            "PUBLIC_TO_EVERYONE": "Public pour tous",
+            "MUTUAL_FOLLOW_FRIENDS": "Abonnés mutuels",
+            "FOLLOWER_OF_CREATOR": "Abonné du créateur",
+            "SELF_ONLY": "Uniquement pour moi"
+        }
     },
     "billingSummary": {
         "title": "Billing Summary ",
@@ -466,6 +481,18 @@
             "MUTUAL_FOLLOW_FRIENDS": "Amis",
             "FOLLOWER_OF_CREATOR": "Abonnés",
             "SELF_ONLY": "Moi uniquement"
-        }
+        },
+        "deliveryMode": "Mode d’envoi",
+        "directPostMode": "Publication directe (publie sur TikTok)",
+        "inboxDraftMode": "Brouillon dans la boîte de réception TikTok",
+        "inboxDraftInstructions": "La vidéo sera envoyée dans votre boîte de réception TikTok, sans être publiée. Terminez les modifications dans TikTok et choisissez « Moi uniquement » avant de publier.",
+        "inboxDraftDelivered": "Brouillon envoyé dans la boîte de réception TikTok. Terminez les modifications et la publication dans TikTok.",
+        "inboxInitFailed": "Impossible de démarrer l’envoi vers la boîte de réception TikTok.",
+        "inboxDraftStatusUnavailable": "TikTok n’a pas confirmé la livraison dans la boîte de réception. La publication n’a pas été indiquée comme publiée.",
+        "csrfFailed": "Impossible de vérifier cette demande. Actualisez la page et réessayez.",
+        "inboxDraftFailed": "L’envoi vers la boîte de réception TikTok a échoué. Réessayez après avoir vérifié votre boîte de réception TikTok.",
+        "videoUploadScopeRequired": "Les envois vers la boîte de réception TikTok nécessitent l’autorisation video.upload. Reconnectez TikTok pour l’accorder, puis réessayez.",
+        "inboxRateLimit": "Les envois vers la boîte de réception TikTok sont limités à 6 demandes par minute. Patientez avant de réessayer.",
+        "inboxDailyLimit": "Vous avez atteint la limite de 5 envois vers la boîte de réception TikTok en 24 heures."
     }
 }

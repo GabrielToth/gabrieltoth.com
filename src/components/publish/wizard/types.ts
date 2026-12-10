@@ -136,6 +136,7 @@ export interface MetaPublishMetadata {
 export interface TikTokMetadata {
     description: string
     tags: string[]
+    publishMode: "direct" | "inbox"
     privacyLevel: string
     privacyLevelOptions: string[]
     maxVideoPostDurationSec: number
@@ -211,6 +212,7 @@ export interface PlatformResult {
     success: boolean
     videoId?: string
     url?: string
+    message?: string
     error?: string
 }
 
@@ -264,6 +266,7 @@ export const DEFAULT_FACEBOOK_METADATA: FacebookMetadata = {
 export const DEFAULT_TIKTOK_METADATA: TikTokMetadata = {
     description: "",
     tags: [],
+    publishMode: "direct",
     privacyLevel: "",
     privacyLevelOptions: [],
     maxVideoPostDurationSec: 0,

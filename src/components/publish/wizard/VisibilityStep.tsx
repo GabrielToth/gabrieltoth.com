@@ -57,8 +57,11 @@ export default function VisibilityStep({
     const tiktokMeta = state.platformMetadata.tiktok as
         | TikTokMetadata
         | undefined
+    const isTikTokInboxDraft =
+        state.contentType === "video" && tiktokMeta?.publishMode === "inbox"
     const canPublishTikTok =
         !hasTikTok ||
+        isTikTokInboxDraft ||
         (Boolean(tiktokMeta?.privacyLevel) &&
             tiktokMeta?.musicUsageConsent === true &&
             (!tiktokMeta.brandContentToggle ||
@@ -643,6 +646,9 @@ function TikTokPostSettings({
     useEffect(() => {
         let cancelled = false
         async function loadCreator() {
+            if (state.contentType !== "video" || meta.publishMode === "inbox") {
+                return
+            }
             if (meta.privacyLevelOptions.length > 0) return
             try {
                 const response = await fetch(
@@ -670,7 +676,12 @@ function TikTokPostSettings({
         return () => {
             cancelled = true
         }
-    }, [meta.privacyLevelOptions.length, update])
+    }, [
+        meta.privacyLevelOptions.length,
+        meta.publishMode,
+        state.contentType,
+        update,
+    ])
 
     return (
         <Card className="border-l-4 border-l-foreground">
@@ -686,139 +697,209 @@ function TikTokPostSettings({
                 </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-                {creatorError && (
-                    <p className="text-sm text-destructive">
-                        {t("tiktok.creatorInfoFailed")}
-                    </p>
-                )}
-                <div className="space-y-2">
-                    <Label>{t("tiktok.privacy")}</Label>
-                    <Select
-                        value={meta.privacyLevel}
-                        onValueChange={privacyLevel => update({ privacyLevel })}
-                    >
-                        <SelectTrigger>
-                            <SelectValue
-                                placeholder={t("tiktok.privacyPlaceholder")}
+                {state.contentType === "video" && (
+                    <fieldset className="space-y-2">
+                        <legend className="text-sm font-medium">
+                            {t("tiktok.deliveryMode")}
+                        </legend>
+                        <label className="flex items-start gap-2">
+                            <input
+                                type="radio"
+                                name="tiktok-publish-mode"
+                                value="direct"
+                                checked={meta.publishMode === "direct"}
+                                onChange={() =>
+                                    update({ publishMode: "direct" })
+                                }
                             />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {meta.privacyLevelOptions.map(option => (
-                                <SelectItem key={option} value={option}>
-                                    {t(`tiktok.privacyLevels.${option}`)}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground">
-                        {t("tiktok.privateReviewNote")}
+                            <span className="text-sm">
+                                {t("tiktok.directPostMode")}
+                            </span>
+                        </label>
+                        <label className="flex items-start gap-2">
+                            <input
+                                type="radio"
+                                name="tiktok-publish-mode"
+                                value="inbox"
+                                checked={meta.publishMode === "inbox"}
+                                onChange={() =>
+                                    update({ publishMode: "inbox" })
+                                }
+                            />
+                            <span className="text-sm">
+                                {t("tiktok.inboxDraftMode")}
+                            </span>
+                        </label>
+                    </fieldset>
+                )}
+                {state.contentType === "video" &&
+                meta.publishMode === "inbox" ? (
+                    <p className="rounded-md border p-3 text-sm text-muted-foreground">
+                        {t("tiktok.inboxDraftInstructions")}
                     </p>
-                </div>
-                {(
-                    [
-                        [
-                            "disableComment",
-                            "allowComment",
-                            meta.commentDisabled,
-                        ],
-                        ["disableDuet", "allowDuet", meta.duetDisabled],
-                        ["disableStitch", "allowStitch", meta.stitchDisabled],
-                    ] as const
-                ).map(([field, label, locked]) => (
-                    <label key={field} className="flex items-center gap-2">
-                        <input
-                            type="checkbox"
-                            checked={!meta[field]}
-                            disabled={locked}
-                            onChange={event =>
-                                update({
-                                    [field]: !event.target.checked,
-                                })
-                            }
-                        />
-                        <span className="text-sm">{t(`tiktok.${label}`)}</span>
-                    </label>
-                ))}
-                <label className="flex items-center gap-2">
-                    <input
-                        type="checkbox"
-                        checked={meta.brandOrganicToggle}
-                        disabled={meta.brandContentToggle}
-                        onChange={event =>
-                            update({
-                                brandOrganicToggle: event.target.checked,
-                            })
-                        }
-                    />
-                    <span className="text-sm">{t("tiktok.brandOrganic")}</span>
-                </label>
-                <label className="flex items-center gap-2">
-                    <input
-                        type="checkbox"
-                        checked={meta.brandContentToggle}
-                        disabled={meta.brandOrganicToggle}
-                        onChange={event =>
-                            update({
-                                brandContentToggle: event.target.checked,
-                                brandedContentConsent: false,
-                            })
-                        }
-                    />
-                    <span className="text-sm">{t("tiktok.brandContent")}</span>
-                </label>
-                <label className="flex items-center gap-2">
-                    <input
-                        type="checkbox"
-                        checked={meta.isAigc}
-                        onChange={event =>
-                            update({ isAigc: event.target.checked })
-                        }
-                    />
-                    <span className="text-sm">{t("tiktok.aiGenerated")}</span>
-                </label>
-                <label className="flex items-start gap-2">
-                    <input
-                        type="checkbox"
-                        checked={meta.musicUsageConsent}
-                        onChange={event =>
-                            update({ musicUsageConsent: event.target.checked })
-                        }
-                    />
-                    <span className="text-sm">
-                        {t("tiktok.musicConsentBefore")}{" "}
-                        <a
-                            className="underline"
-                            href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en"
-                            target="_blank"
-                            rel="noreferrer"
-                        >
-                            {t("tiktok.musicConsentLink")}
-                        </a>
-                    </span>
-                </label>
-                {meta.brandContentToggle && (
-                    <label className="flex items-start gap-2">
-                        <input
-                            type="checkbox"
-                            checked={meta.brandedContentConsent}
-                            onChange={event =>
-                                update({
-                                    brandedContentConsent: event.target.checked,
-                                })
-                            }
-                        />
-                        <span className="text-sm">
-                            {t("tiktok.brandConsentBefore")}{" "}
-                            <a
-                                className="underline"
-                                href="https://www.tiktok.com/legal/page/global/bc-policy/en"
-                                target="_blank"
-                                rel="noreferrer"
+                ) : (
+                    <>
+                        {creatorError && (
+                            <p className="text-sm text-destructive">
+                                {t("tiktok.creatorInfoFailed")}
+                            </p>
+                        )}
+                        <div className="space-y-2">
+                            <Label>{t("tiktok.privacy")}</Label>
+                            <Select
+                                value={meta.privacyLevel}
+                                onValueChange={privacyLevel =>
+                                    update({ privacyLevel })
+                                }
                             >
-                                {t("tiktok.brandConsentLink")}
-                            </a>
-                        </span>
-                    </label>
+                                <SelectTrigger>
+                                    <SelectValue
+                                        placeholder={t(
+                                            "tiktok.privacyPlaceholder"
+                                        )}
+                                    />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {meta.privacyLevelOptions.map(option => (
+                                        <SelectItem key={option} value={option}>
+                                            {t(
+                                                `tiktok.privacyLevels.${option}`
+                                            )}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <p className="text-xs text-muted-foreground">
+                                {t("tiktok.privateReviewNote")}
+                            </p>
+                        </div>
+                        {(
+                            [
+                                [
+                                    "disableComment",
+                                    "allowComment",
+                                    meta.commentDisabled,
+                                ],
+                                ["disableDuet", "allowDuet", meta.duetDisabled],
+                                [
+                                    "disableStitch",
+                                    "allowStitch",
+                                    meta.stitchDisabled,
+                                ],
+                            ] as const
+                        ).map(([field, label, locked]) => (
+                            <label
+                                key={field}
+                                className="flex items-center gap-2"
+                            >
+                                <input
+                                    type="checkbox"
+                                    checked={!meta[field]}
+                                    disabled={locked}
+                                    onChange={event =>
+                                        update({
+                                            [field]: !event.target.checked,
+                                        })
+                                    }
+                                />
+                                <span className="text-sm">
+                                    {t(`tiktok.${label}`)}
+                                </span>
+                            </label>
+                        ))}
+                        <label className="flex items-center gap-2">
+                            <input
+                                type="checkbox"
+                                checked={meta.brandOrganicToggle}
+                                disabled={meta.brandContentToggle}
+                                onChange={event =>
+                                    update({
+                                        brandOrganicToggle:
+                                            event.target.checked,
+                                    })
+                                }
+                            />
+                            <span className="text-sm">
+                                {t("tiktok.brandOrganic")}
+                            </span>
+                        </label>
+                        <label className="flex items-center gap-2">
+                            <input
+                                type="checkbox"
+                                checked={meta.brandContentToggle}
+                                disabled={meta.brandOrganicToggle}
+                                onChange={event =>
+                                    update({
+                                        brandContentToggle:
+                                            event.target.checked,
+                                        brandedContentConsent: false,
+                                    })
+                                }
+                            />
+                            <span className="text-sm">
+                                {t("tiktok.brandContent")}
+                            </span>
+                        </label>
+                        <label className="flex items-center gap-2">
+                            <input
+                                type="checkbox"
+                                checked={meta.isAigc}
+                                onChange={event =>
+                                    update({ isAigc: event.target.checked })
+                                }
+                            />
+                            <span className="text-sm">
+                                {t("tiktok.aiGenerated")}
+                            </span>
+                        </label>
+                        <label className="flex items-start gap-2">
+                            <input
+                                type="checkbox"
+                                checked={meta.musicUsageConsent}
+                                onChange={event =>
+                                    update({
+                                        musicUsageConsent: event.target.checked,
+                                    })
+                                }
+                            />
+                            <span className="text-sm">
+                                {t("tiktok.musicConsentBefore")}{" "}
+                                <a
+                                    className="underline"
+                                    href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    {t("tiktok.musicConsentLink")}
+                                </a>
+                            </span>
+                        </label>
+                        {meta.brandContentToggle && (
+                            <label className="flex items-start gap-2">
+                                <input
+                                    type="checkbox"
+                                    checked={meta.brandedContentConsent}
+                                    onChange={event =>
+                                        update({
+                                            brandedContentConsent:
+                                                event.target.checked,
+                                        })
+                                    }
+                                />
+                                <span className="text-sm">
+                                    {t("tiktok.brandConsentBefore")}{" "}
+                                    <a
+                                        className="underline"
+                                        href="https://www.tiktok.com/legal/page/global/bc-policy/en"
+                                        target="_blank"
+                                        rel="noreferrer"
+                                    >
+                                        {t("tiktok.brandConsentLink")}
+                                    </a>
+                                </span>
+                            </label>
+                        )}
+                    </>
                 )}
             </CardContent>
         </Card>

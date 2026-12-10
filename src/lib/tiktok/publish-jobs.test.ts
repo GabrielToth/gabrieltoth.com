@@ -6,7 +6,11 @@ vi.mock("@/lib/supabase/server", () => ({
     getAdminClient: () => ({ from: mockFrom }),
 }))
 
-import { claimTikTokWebhookEvent, updateTikTokPublishJob } from "./publish-jobs"
+import {
+    claimTikTokWebhookEvent,
+    recordTikTokPublishJob,
+    updateTikTokPublishJob,
+} from "./publish-jobs"
 
 describe("TikTok publish job persistence", () => {
     beforeEach(() => {
@@ -51,6 +55,51 @@ describe("TikTok publish job persistence", () => {
                 fail_reason: "frame_rate_check_failed",
             })
         )
+    })
+
+    it("records inbox uploads without inventing a privacy level", async () => {
+        const insert = vi.fn().mockResolvedValue({ error: null })
+        mockFrom.mockReturnValue({ insert })
+
+        await recordTikTokPublishJob({
+            userId: "user-1",
+            publishId: "inbox-publish-1",
+            privacyLevel: null,
+            videoSize: 1024,
+            chunkSize: 1024,
+            totalChunkCount: 1,
+            mode: "inbox",
+        })
+
+        expect(mockFrom).toHaveBeenCalledWith("tiktok_publish_jobs")
+        expect(insert).toHaveBeenCalledWith(
+            expect.objectContaining({
+                user_id: "user-1",
+                publish_id: "inbox-publish-1",
+                mode: "inbox",
+                draft_status: "active",
+                privacy_level: null,
+            })
+        )
+    })
+
+    it("does not silently accept a duplicate publish job id", async () => {
+        const insert = vi.fn().mockResolvedValue({
+            error: { code: "23505", message: "duplicate key" },
+        })
+        mockFrom.mockReturnValue({ insert })
+
+        await expect(
+            recordTikTokPublishJob({
+                userId: "user-1",
+                publishId: "duplicate-publish-id",
+                privacyLevel: null,
+                videoSize: 1024,
+                chunkSize: 1024,
+                totalChunkCount: 1,
+                mode: "inbox",
+            })
+        ).rejects.toThrow("Failed to record TikTok publish job")
     })
 
     it("returns false for a duplicate webhook receipt", async () => {

@@ -40,6 +40,60 @@ function stateWith(
 }
 
 describe("VisibilityStep TikTok scheduling guard", () => {
+    it("offers a distinct inbox draft mode without Direct Post disclosures", () => {
+        const onStateChange = vi.fn()
+        const state = {
+            ...stateWith(["tiktok"]),
+            contentType: "video" as const,
+            content: {
+                ...INITIAL_STATE.content,
+                videoFile: new File(["video"], "test.mp4", {
+                    type: "video/mp4",
+                }),
+            },
+        }
+
+        const { rerender } = render(
+            <VisibilityStep
+                state={state}
+                onStateChange={onStateChange}
+                onBack={vi.fn()}
+                onNext={vi.fn()}
+            />
+        )
+
+        expect(screen.getByText("TikTok inbox draft")).toBeInTheDocument()
+        fireEvent.click(screen.getByLabelText("TikTok inbox draft"))
+
+        const nextState = onStateChange.mock.calls.at(-1)?.[0] as
+            | PublishWizardState
+            | undefined
+        expect(nextState).toBeDefined()
+        rerender(
+            <VisibilityStep
+                state={nextState as PublishWizardState}
+                onStateChange={onStateChange}
+                onBack={vi.fn()}
+                onNext={vi.fn()}
+            />
+        )
+        expect(
+            (
+                nextState?.platformMetadata.tiktok as
+                    | typeof DEFAULT_TIKTOK_METADATA
+                    | undefined
+            )?.publishMode
+        ).toBe("inbox")
+        expect(
+            screen.getByText(
+                "The video goes to your TikTok inbox, not to a published post. Finish editing there and choose “Only me” before posting."
+            )
+        ).toBeInTheDocument()
+        expect(
+            screen.queryByText("TikTok's Music Usage Confirmation")
+        ).not.toBeInTheDocument()
+    })
+
     it("blocks continue and warns when TikTok is selected with a future schedule", () => {
         const onNext = vi.fn()
         render(

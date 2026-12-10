@@ -168,6 +168,7 @@ export class OAuthManager {
                     "user.info.stats",
                     "video.list",
                     "video.publish",
+                    "video.upload",
                 ],
                 authorizationUrl: "https://www.tiktok.com/v2/auth/authorize",
                 tokenUrl: "https://open.tiktokapis.com/v2/oauth/token/",

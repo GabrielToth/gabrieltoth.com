@@ -378,7 +378,11 @@
         "errorDescription": "Ocurrió un error al procesar tu video. Intenta de nuevo.",
         "retry": "Intentar de nuevo",
         "goToDashboard": "Volver al panel",
-        "close": "Cerrar"
+        "close": "Cerrar",
+        "summary": "{publishedCount} publicado(s), {failCount} error(es)",
+        "summaryWithInbox": "{publishedCount} publicado(s), {inboxCount} enviado(s) a la bandeja de TikTok, {failCount} error(es)",
+        "completeWithInbox": "Entrega a la bandeja de TikTok completada",
+        "partialWithInbox": "Algunos envíos requieren atención"
     },
     "videoUploader": {
         "title": "Subir Vídeo",
@@ -401,7 +405,18 @@
         "selectedFile": "{name} ({size}) ",
         "removeFile": "Eliminar archivo",
         "fileRequired": "Selecciona un archivo de video para continuar",
-        "autoFillTitle": "Título auto-completado del nombre del archivo: \"{title}\""
+        "autoFillTitle": "Título auto-completado del nombre del archivo: \"{title}\"",
+        "privacyLevel": "Nivel de Privacidad",
+        "titleRequired": "El título es obligatorio",
+        "privacyLevelRequired": "El nivel de privacidad es obligatorio",
+        "selectPrivacy": "Seleccione el nivel de privacidad",
+        "videoTitle": "Título del vídeo",
+        "privacyLevelOptions": {
+            "PUBLIC_TO_EVERYONE": "Público para todos",
+            "MUTUAL_FOLLOW_FRIENDS": "Seguidores mutuos",
+            "FOLLOWER_OF_CREATOR": "Seguidor del creador",
+            "SELF_ONLY": "Solo para mí"
+        }
     },
     "billingSummary": {
         "title": "Resumen de Facturación",
@@ -466,6 +481,18 @@
             "MUTUAL_FOLLOW_FRIENDS": "Amigos",
             "FOLLOWER_OF_CREATOR": "Seguidores",
             "SELF_ONLY": "Solo yo"
-        }
+        },
+        "deliveryMode": "Modo de envío",
+        "directPostMode": "Publicación directa (publica en TikTok)",
+        "inboxDraftMode": "Borrador en la bandeja de entrada de TikTok",
+        "inboxDraftInstructions": "El video se enviará a tu bandeja de entrada de TikTok, no se publicará. Termina la edición en TikTok y elige “Solo yo” antes de publicar.",
+        "inboxDraftDelivered": "Borrador enviado a la bandeja de entrada de TikTok. Termina la edición y la publicación en TikTok.",
+        "inboxInitFailed": "No se pudo iniciar la carga a la bandeja de entrada de TikTok.",
+        "inboxDraftStatusUnavailable": "TikTok no confirmó la entrega a la bandeja de entrada. No se marcó la publicación como publicada.",
+        "csrfFailed": "No se pudo verificar esta solicitud. Actualiza la página e inténtalo de nuevo.",
+        "inboxDraftFailed": "Falló la carga a la bandeja de entrada de TikTok. Inténtalo de nuevo y revisa la bandeja antes de repetir.",
+        "videoUploadScopeRequired": "Las cargas a la bandeja de entrada de TikTok necesitan el permiso video.upload. Vuelve a conectar TikTok para concederlo e inténtalo de nuevo.",
+        "inboxRateLimit": "Las cargas a la bandeja de entrada de TikTok están limitadas a 6 solicitudes por minuto. Espera un momento antes de volver a intentarlo.",
+        "inboxDailyLimit": "Has alcanzado el límite de 5 cargas a la bandeja de entrada de TikTok en 24 horas."
     }
 }
