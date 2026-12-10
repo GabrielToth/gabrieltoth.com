@@ -7,6 +7,10 @@ import {
     validateCrossPlatformPublishing,
 } from "@/lib/posting/platform-capabilities"
 import {
+    pollTikTokPublishStatus,
+    uploadTikTokVideo,
+} from "@/lib/tiktok/publish-service"
+import {
     type PublishWizardState,
     type PlatformResult,
     type YouTubeMetadata,
@@ -126,37 +130,43 @@ export default function usePublishExecution({
                         }
                     )
                     const initData = await initResponse.json()
-                    if (!initResponse.ok || !initData.uploadUrl) {
+                    if (
+                        !initResponse.ok ||
+                        !initData?.uploadUrl ||
+                        !initData?.publishId
+                    ) {
                         throw new Error(
-                            initData.message || "TikTok init failed"
+                            initData?.message || "TikTok init failed"
+                        )
+                    }
+                    if (
+                        typeof initData.chunkSize !== "number" ||
+                        typeof initData.totalChunkCount !== "number"
+                    ) {
+                        throw new Error(
+                            "TikTok init returned an invalid chunk plan"
                         )
                     }
 
-                    const chunkSize = initData.chunkSize as number
-                    const total = videoFile.size
-                    for (let offset = 0; offset < total; offset += chunkSize) {
-                        const end = Math.min(offset + chunkSize, total)
-                        const uploadResponse = await fetch(initData.uploadUrl, {
-                            method: "PUT",
-                            headers: {
-                                "Content-Type": videoFile.type || "video/mp4",
-                                "Content-Length": String(end - offset),
-                                "Content-Range": `bytes ${offset}-${end - 1}/${total}`,
-                            },
-                            body: videoFile.slice(offset, end),
-                        })
-                        if (
-                            !uploadResponse.ok &&
-                            uploadResponse.status !== 206
-                        ) {
-                            throw new Error("TikTok upload failed")
-                        }
-                    }
+                    await uploadTikTokVideo(
+                        videoFile,
+                        initData.uploadUrl,
+                        {
+                            videoSize: videoFile.size,
+                            chunkSize: initData.chunkSize,
+                            totalChunkCount: initData.totalChunkCount,
+                        },
+                        videoFile.type || "video/mp4"
+                    )
 
+                    const publishStatus = await pollTikTokPublishStatus(
+                        initData.publishId
+                    )
                     results.push({
                         platformId,
                         success: true,
                         videoId: initData.publishId,
+                        url: publishStatus.postUrl,
                     })
                 } catch (error) {
                     results.push({

@@ -29,6 +29,24 @@ export interface TikTokChunkPlan {
     totalChunkCount: number
 }
 
+export interface TikTokPublishStatusSnapshot {
+    success?: boolean
+    status?: string
+    postUrl?: string | null
+    failReason?: string | null
+    message?: string
+    error?: string
+}
+
+export interface TikTokPublishStatusPoller {
+    fetchStatus: (
+        publishId: string
+    ) => Promise<{ ok: boolean; data: TikTokPublishStatusSnapshot }>
+    sleep?: (ms: number) => Promise<void>
+    maxAttempts?: number
+    intervalMs?: number
+}
+
 export interface TikTokDirectPostInput {
     title: string
     privacyLevel: string
@@ -59,14 +77,18 @@ export function planTikTokChunks(videoSize: number): TikTokChunkPlan | null {
         return null
     }
 
-    if (videoSize <= TIKTOK_MIN_CHUNK_BYTES) {
-        return { videoSize, chunkSize: videoSize, totalChunkCount: 1 }
+    const chunkSize =
+        videoSize <= TIKTOK_MAX_CHUNK_BYTES
+            ? videoSize
+            : TIKTOK_MAX_CHUNK_BYTES
+    // Official rule: total_chunk_count is floor(video_size / chunk_size).
+    // A remainder is not a new chunk; the final request absorbs it and may
+    // grow up to 128 MB. 64 MB + 1 byte therefore stays one chunk.
+    const totalChunkCount = Math.floor(videoSize / chunkSize)
+
+    if (totalChunkCount < 1 || totalChunkCount > TIKTOK_MAX_CHUNKS) {
+        return null
     }
-
-    let chunkSize = TIKTOK_MAX_CHUNK_BYTES
-    let totalChunkCount = Math.ceil(videoSize / chunkSize)
-
-    if (totalChunkCount > TIKTOK_MAX_CHUNKS) return null
 
     const lastChunk = videoSize - chunkSize * (totalChunkCount - 1)
     if (lastChunk > TIKTOK_MAX_FINAL_CHUNK_BYTES) return null
@@ -142,4 +164,128 @@ export function buildDirectPostBody(
             total_chunk_count: input.totalChunkCount,
         },
     }
+}
+
+/**
+ * Upload a browser Blob using the exact plan returned by Direct Post init.
+ * Blob bodies let the browser calculate Content-Length; it must not be set
+ * manually because it is a forbidden browser request header.
+ */
+export async function uploadTikTokVideo(
+    video: Blob,
+    uploadUrl: string,
+    plan: TikTokChunkPlan,
+    contentType = "video/mp4"
+): Promise<void> {
+    if (
+        !uploadUrl ||
+        !Number.isSafeInteger(plan.videoSize) ||
+        plan.videoSize !== video.size ||
+        plan.videoSize < 1 ||
+        plan.videoSize > TIKTOK_MAX_VIDEO_BYTES ||
+        !Number.isSafeInteger(plan.chunkSize) ||
+        plan.chunkSize < 1 ||
+        plan.chunkSize > TIKTOK_MAX_CHUNK_BYTES ||
+        !Number.isSafeInteger(plan.totalChunkCount) ||
+        plan.totalChunkCount < 1 ||
+        plan.totalChunkCount > TIKTOK_MAX_CHUNKS
+    ) {
+        throw new Error("Invalid TikTok upload chunk plan")
+    }
+
+    const finalChunkSize =
+        plan.videoSize - plan.chunkSize * (plan.totalChunkCount - 1)
+    if (
+        Math.floor(plan.videoSize / plan.chunkSize) !==
+            plan.totalChunkCount ||
+        (plan.totalChunkCount > 1 &&
+            plan.chunkSize < TIKTOK_MIN_CHUNK_BYTES) ||
+        finalChunkSize < 1 ||
+        finalChunkSize > TIKTOK_MAX_FINAL_CHUNK_BYTES
+    ) {
+        throw new Error("Invalid TikTok upload chunk plan")
+    }
+
+    for (
+        let chunkIndex = 0;
+        chunkIndex < plan.totalChunkCount;
+        chunkIndex++
+    ) {
+        const start = chunkIndex * plan.chunkSize
+        const isFinal = chunkIndex === plan.totalChunkCount - 1
+        // The final request absorbs every trailing byte, even when that makes
+        // it larger than chunkSize (up to TikTok's 128 MB final-chunk limit).
+        const end = isFinal ? plan.videoSize : start + plan.chunkSize
+        const expectedStatus = isFinal ? 201 : 206
+        const uploadResponse = await fetch(uploadUrl, {
+            method: "PUT",
+            headers: {
+                "Content-Type": contentType,
+                "Content-Range": `bytes ${start}-${end - 1}/${plan.videoSize}`,
+            },
+            body: video.slice(start, end),
+        })
+
+        if (uploadResponse.status !== expectedStatus) {
+            throw new Error(
+                `TikTok upload chunk ${chunkIndex + 1}/${plan.totalChunkCount} failed: expected HTTP ${expectedStatus}, received ${uploadResponse.status}`
+            )
+        }
+    }
+}
+
+/**
+ * Poll our status route until TikTok reports PUBLISH_COMPLETE or failure.
+ * The route shape is `{ success, status, postUrl, failReason }`.
+ * Intermediate statuses (PROCESSING_UPLOAD, PROCESSING_DOWNLOAD, SEND_TO_USER_INBOX)
+ * keep polling. Sleep is injectable so tests do not wait on the real interval.
+ */
+export async function pollTikTokPublishStatus(
+    publishId: string,
+    options: TikTokPublishStatusPoller = {
+        fetchStatus: async id => {
+            const response = await fetch(
+                `/api/platform/tiktok/publish/status?publishId=${encodeURIComponent(id)}`
+            )
+            const data = (await response.json()) as TikTokPublishStatusSnapshot
+            return { ok: response.ok, data }
+        },
+    }
+): Promise<{ postUrl?: string }> {
+    const maxAttempts = options.maxAttempts ?? 120
+    const intervalMs = options.intervalMs ?? 2000
+    const sleep =
+        options.sleep ??
+        (ms => new Promise(resolve => setTimeout(resolve, ms)))
+
+    if (!publishId || maxAttempts < 1) {
+        throw new Error("Timed out waiting for TikTok publish completion")
+    }
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const { ok, data } = await options.fetchStatus(publishId)
+        if (!ok || data.success !== true) {
+            throw new Error(
+                data.message || data.error || "TikTok status check failed"
+            )
+        }
+
+        if (data.status === "PUBLISH_COMPLETE") {
+            return {
+                postUrl:
+                    typeof data.postUrl === "string"
+                        ? data.postUrl
+                        : undefined,
+            }
+        }
+        if (data.status === "FAILED") {
+            throw new Error(data.failReason || "TikTok publish failed")
+        }
+
+        if (attempt < maxAttempts - 1) {
+            await sleep(intervalMs)
+        }
+    }
+
+    throw new Error("Timed out waiting for TikTok publish completion")
 }
