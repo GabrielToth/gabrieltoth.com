@@ -64,6 +64,7 @@ vi.mock("@/lib/tiktok/config", () => ({
                 "user.info.stats",
                 "video.list",
                 "video.publish",
+                "video.upload",
             ],
             apiVersion: "v2",
         },

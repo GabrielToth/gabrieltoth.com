@@ -12,11 +12,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
-import { SiYoutube } from "@icons-pack/react-simple-icons"
+import { SiTiktok, SiYoutube } from "@icons-pack/react-simple-icons"
 import { useTranslations } from "next-intl"
 import { useCallback, useState, useEffect } from "react"
-import type { PublishWizardState, YouTubeMetadata } from "./types"
-import { DEFAULT_YOUTUBE_METADATA } from "./types"
+import type {
+    PublishWizardState,
+    TikTokMetadata,
+    YouTubeMetadata,
+} from "./types"
+import { DEFAULT_TIKTOK_METADATA, DEFAULT_YOUTUBE_METADATA } from "./types"
 
 interface VisibilityStepProps {
     state: PublishWizardState
@@ -32,11 +36,36 @@ export default function VisibilityStep({
     onNext,
 }: VisibilityStepProps) {
     const t = useTranslations("publish")
-    const [scheduleType, setScheduleType] = useState<"now" | "later">("now")
+    const initialYouTube = state.platformMetadata.youtube as
+        | YouTubeMetadata
+        | undefined
+    const [scheduleType, setScheduleType] = useState<"now" | "later">(() =>
+        initialYouTube?.publishAt ||
+        initialYouTube?.scheduledDate ||
+        initialYouTube?.scheduledTime
+            ? "later"
+            : "now"
+    )
+    const [applyDefaultSchedule, setApplyDefaultSchedule] = useState(false)
 
     const hasYouTube = state.platformSelections.some(
         s => s.platformId === "youtube"
     )
+    const hasTikTok = state.platformSelections.some(
+        s => s.platformId === "tiktok"
+    )
+    const tiktokMeta = state.platformMetadata.tiktok as
+        | TikTokMetadata
+        | undefined
+    const isTikTokInboxDraft =
+        state.contentType === "video" && tiktokMeta?.publishMode === "inbox"
+    const canPublishTikTok =
+        !hasTikTok ||
+        isTikTokInboxDraft ||
+        (Boolean(tiktokMeta?.privacyLevel) &&
+            tiktokMeta?.musicUsageConsent === true &&
+            (!tiktokMeta.brandContentToggle ||
+                tiktokMeta.brandedContentConsent))
 
     const youtubeMeta: YouTubeMetadata =
         (state.platformMetadata.youtube as YouTubeMetadata | undefined) ||
@@ -55,9 +84,32 @@ export default function VisibilityStep({
         [onStateChange, state, youtubeMeta]
     )
 
+    const selectScheduleType = useCallback(
+        (next: "now" | "later") => {
+            setScheduleType(next)
+            setApplyDefaultSchedule(next === "later")
+            if (next === "now") {
+                setYouTubeMeta({
+                    scheduledDate: null,
+                    scheduledTime: "",
+                    publishAt: null,
+                })
+            }
+        },
+        [setYouTubeMeta]
+    )
+
+    // TikTok Direct Post publishes immediately. A future YouTube schedule
+    // must not be allowed to continue while TikTok is still selected.
+    const tiktokScheduleBlocked = hasTikTok && scheduleType === "later"
+
     // Set default schedule time to tomorrow at 10am if switching to schedule
     useEffect(() => {
-        if (scheduleType === "later" && !youtubeMeta.scheduledDate) {
+        if (
+            scheduleType === "later" &&
+            applyDefaultSchedule &&
+            !youtubeMeta.scheduledDate
+        ) {
             const tomorrow = new Date()
             tomorrow.setDate(tomorrow.getDate() + 1)
             tomorrow.setHours(10, 0, 0, 0)
@@ -65,10 +117,16 @@ export default function VisibilityStep({
                 scheduledDate: tomorrow,
                 scheduledTime: "10:00",
             })
+            setApplyDefaultSchedule(false)
         }
-    }, [scheduleType, setYouTubeMeta, youtubeMeta.scheduledDate])
+    }, [
+        applyDefaultSchedule,
+        scheduleType,
+        setYouTubeMeta,
+        youtubeMeta.scheduledDate,
+    ])
 
-    if (!hasYouTube) {
+    if (!hasYouTube && !hasTikTok) {
         return (
             <div className="space-y-6">
                 <div>
@@ -89,6 +147,30 @@ export default function VisibilityStep({
                         {t("wizard.back")}
                     </Button>
                     <Button onClick={onNext}>{t("wizard.next")}</Button>
+                </div>
+            </div>
+        )
+    }
+
+    if (!hasYouTube) {
+        return (
+            <div className="space-y-6">
+                <div>
+                    <h2 className="text-xl font-semibold">
+                        {t("step6.title")}
+                    </h2>
+                </div>
+                <TikTokPostSettings
+                    state={state}
+                    onStateChange={onStateChange}
+                />
+                <div className="flex justify-between border-t pt-4 dark:border-border">
+                    <Button onClick={onBack} variant="outline">
+                        {t("wizard.back")}
+                    </Button>
+                    <Button onClick={onNext} disabled={!canPublishTikTok}>
+                        {t("wizard.next")}
+                    </Button>
                 </div>
             </div>
         )
@@ -421,7 +503,7 @@ export default function VisibilityStep({
                                     type="radio"
                                     name="scheduleType"
                                     checked={scheduleType === "now"}
-                                    onChange={() => setScheduleType("now")}
+                                    onChange={() => selectScheduleType("now")}
                                     className="h-4 w-4"
                                 />
                                 <span className="text-sm text-foreground dark:text-foreground">
@@ -433,7 +515,7 @@ export default function VisibilityStep({
                                     type="radio"
                                     name="scheduleType"
                                     checked={scheduleType === "later"}
-                                    onChange={() => setScheduleType("later")}
+                                    onChange={() => selectScheduleType("later")}
                                     className="h-4 w-4"
                                 />
                                 <span className="text-sm text-foreground dark:text-foreground">
@@ -499,17 +581,327 @@ export default function VisibilityStep({
                                 {t("step6.scheduleWarning")}
                             </div>
                         )}
+
+                        {tiktokScheduleBlocked && (
+                            <div
+                                role="alert"
+                                className="rounded bg-destructive/10 p-3 text-xs text-destructive"
+                            >
+                                {t("step6.tiktokScheduleBlocked")}
+                            </div>
+                        )}
                     </div>
                 </CardContent>
             </Card>
+
+            {hasTikTok && (
+                <TikTokPostSettings
+                    state={state}
+                    onStateChange={onStateChange}
+                />
+            )}
 
             {/* Navigation */}
             <div className="flex justify-between border-t pt-4 dark:border-border">
                 <Button onClick={onBack} variant="outline">
                     {t("wizard.back")}
                 </Button>
-                <Button onClick={onNext}>{t("wizard.next")}</Button>
+                <Button
+                    onClick={onNext}
+                    disabled={!canPublishTikTok || tiktokScheduleBlocked}
+                >
+                    {t("wizard.next")}
+                </Button>
             </div>
         </div>
+    )
+}
+
+function TikTokPostSettings({
+    state,
+    onStateChange,
+}: {
+    state: PublishWizardState
+    onStateChange: (state: PublishWizardState) => void
+}) {
+    const t = useTranslations("publish")
+    const meta =
+        (state.platformMetadata.tiktok as TikTokMetadata | undefined) ||
+        DEFAULT_TIKTOK_METADATA
+    const [creatorError, setCreatorError] = useState(false)
+
+    const update = useCallback(
+        (patch: Partial<TikTokMetadata>) => {
+            onStateChange({
+                ...state,
+                platformMetadata: {
+                    ...state.platformMetadata,
+                    tiktok: { ...meta, ...patch },
+                },
+            })
+        },
+        [meta, onStateChange, state]
+    )
+
+    useEffect(() => {
+        let cancelled = false
+        async function loadCreator() {
+            if (state.contentType !== "video" || meta.publishMode === "inbox") {
+                return
+            }
+            if (meta.privacyLevelOptions.length > 0) return
+            try {
+                const response = await fetch(
+                    "/api/platform/tiktok/creator-info"
+                )
+                if (!response.ok) throw new Error("creator info failed")
+                const data = await response.json()
+                if (cancelled) return
+                update({
+                    privacyLevelOptions: data.privacyLevelOptions,
+                    maxVideoPostDurationSec: data.maxVideoPostDurationSec,
+                    commentDisabled: data.commentDisabled,
+                    duetDisabled: data.duetDisabled,
+                    stitchDisabled: data.stitchDisabled,
+                    disableComment: data.commentDisabled,
+                    disableDuet: data.duetDisabled,
+                    disableStitch: data.stitchDisabled,
+                    creatorUsername: data.creatorUsername || "",
+                })
+            } catch {
+                if (!cancelled) setCreatorError(true)
+            }
+        }
+        void loadCreator()
+        return () => {
+            cancelled = true
+        }
+    }, [
+        meta.privacyLevelOptions.length,
+        meta.publishMode,
+        state.contentType,
+        update,
+    ])
+
+    return (
+        <Card className="border-l-4 border-l-foreground">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                    <SiTiktok className="h-5 w-5" />
+                    {t("tiktok.settingsTitle")}
+                    {meta.creatorUsername && (
+                        <Badge variant="secondary" className="ml-auto">
+                            @{meta.creatorUsername}
+                        </Badge>
+                    )}
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                {state.contentType === "video" && (
+                    <fieldset className="space-y-2">
+                        <legend className="text-sm font-medium">
+                            {t("tiktok.deliveryMode")}
+                        </legend>
+                        <label className="flex items-start gap-2">
+                            <input
+                                type="radio"
+                                name="tiktok-publish-mode"
+                                value="direct"
+                                checked={meta.publishMode === "direct"}
+                                onChange={() =>
+                                    update({ publishMode: "direct" })
+                                }
+                            />
+                            <span className="text-sm">
+                                {t("tiktok.directPostMode")}
+                            </span>
+                        </label>
+                        <label className="flex items-start gap-2">
+                            <input
+                                type="radio"
+                                name="tiktok-publish-mode"
+                                value="inbox"
+                                checked={meta.publishMode === "inbox"}
+                                onChange={() =>
+                                    update({ publishMode: "inbox" })
+                                }
+                            />
+                            <span className="text-sm">
+                                {t("tiktok.inboxDraftMode")}
+                            </span>
+                        </label>
+                    </fieldset>
+                )}
+                {state.contentType === "video" &&
+                meta.publishMode === "inbox" ? (
+                    <p className="rounded-md border p-3 text-sm text-muted-foreground">
+                        {t("tiktok.inboxDraftInstructions")}
+                    </p>
+                ) : (
+                    <>
+                        {creatorError && (
+                            <p className="text-sm text-destructive">
+                                {t("tiktok.creatorInfoFailed")}
+                            </p>
+                        )}
+                        <div className="space-y-2">
+                            <Label>{t("tiktok.privacy")}</Label>
+                            <Select
+                                value={meta.privacyLevel}
+                                onValueChange={privacyLevel =>
+                                    update({ privacyLevel })
+                                }
+                            >
+                                <SelectTrigger>
+                                    <SelectValue
+                                        placeholder={t(
+                                            "tiktok.privacyPlaceholder"
+                                        )}
+                                    />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {meta.privacyLevelOptions.map(option => (
+                                        <SelectItem key={option} value={option}>
+                                            {t(
+                                                `tiktok.privacyLevels.${option}`
+                                            )}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <p className="text-xs text-muted-foreground">
+                                {t("tiktok.privateReviewNote")}
+                            </p>
+                        </div>
+                        {(
+                            [
+                                [
+                                    "disableComment",
+                                    "allowComment",
+                                    meta.commentDisabled,
+                                ],
+                                ["disableDuet", "allowDuet", meta.duetDisabled],
+                                [
+                                    "disableStitch",
+                                    "allowStitch",
+                                    meta.stitchDisabled,
+                                ],
+                            ] as const
+                        ).map(([field, label, locked]) => (
+                            <label
+                                key={field}
+                                className="flex items-center gap-2"
+                            >
+                                <input
+                                    type="checkbox"
+                                    checked={!meta[field]}
+                                    disabled={locked}
+                                    onChange={event =>
+                                        update({
+                                            [field]: !event.target.checked,
+                                        })
+                                    }
+                                />
+                                <span className="text-sm">
+                                    {t(`tiktok.${label}`)}
+                                </span>
+                            </label>
+                        ))}
+                        <label className="flex items-center gap-2">
+                            <input
+                                type="checkbox"
+                                checked={meta.brandOrganicToggle}
+                                disabled={meta.brandContentToggle}
+                                onChange={event =>
+                                    update({
+                                        brandOrganicToggle:
+                                            event.target.checked,
+                                    })
+                                }
+                            />
+                            <span className="text-sm">
+                                {t("tiktok.brandOrganic")}
+                            </span>
+                        </label>
+                        <label className="flex items-center gap-2">
+                            <input
+                                type="checkbox"
+                                checked={meta.brandContentToggle}
+                                disabled={meta.brandOrganicToggle}
+                                onChange={event =>
+                                    update({
+                                        brandContentToggle:
+                                            event.target.checked,
+                                        brandedContentConsent: false,
+                                    })
+                                }
+                            />
+                            <span className="text-sm">
+                                {t("tiktok.brandContent")}
+                            </span>
+                        </label>
+                        <label className="flex items-center gap-2">
+                            <input
+                                type="checkbox"
+                                checked={meta.isAigc}
+                                onChange={event =>
+                                    update({ isAigc: event.target.checked })
+                                }
+                            />
+                            <span className="text-sm">
+                                {t("tiktok.aiGenerated")}
+                            </span>
+                        </label>
+                        <label className="flex items-start gap-2">
+                            <input
+                                type="checkbox"
+                                checked={meta.musicUsageConsent}
+                                onChange={event =>
+                                    update({
+                                        musicUsageConsent: event.target.checked,
+                                    })
+                                }
+                            />
+                            <span className="text-sm">
+                                {t("tiktok.musicConsentBefore")}{" "}
+                                <a
+                                    className="underline"
+                                    href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    {t("tiktok.musicConsentLink")}
+                                </a>
+                            </span>
+                        </label>
+                        {meta.brandContentToggle && (
+                            <label className="flex items-start gap-2">
+                                <input
+                                    type="checkbox"
+                                    checked={meta.brandedContentConsent}
+                                    onChange={event =>
+                                        update({
+                                            brandedContentConsent:
+                                                event.target.checked,
+                                        })
+                                    }
+                                />
+                                <span className="text-sm">
+                                    {t("tiktok.brandConsentBefore")}{" "}
+                                    <a
+                                        className="underline"
+                                        href="https://www.tiktok.com/legal/page/global/bc-policy/en"
+                                        target="_blank"
+                                        rel="noreferrer"
+                                    >
+                                        {t("tiktok.brandConsentLink")}
+                                    </a>
+                                </span>
+                            </label>
+                        )}
+                    </>
+                )}
+            </CardContent>
+        </Card>
     )
 }

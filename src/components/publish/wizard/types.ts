@@ -136,6 +136,22 @@ export interface MetaPublishMetadata {
 export interface TikTokMetadata {
     description: string
     tags: string[]
+    publishMode: "direct" | "inbox"
+    privacyLevel: string
+    privacyLevelOptions: string[]
+    maxVideoPostDurationSec: number
+    commentDisabled: boolean
+    duetDisabled: boolean
+    stitchDisabled: boolean
+    disableComment: boolean
+    disableDuet: boolean
+    disableStitch: boolean
+    brandContentToggle: boolean
+    brandOrganicToggle: boolean
+    isAigc: boolean
+    musicUsageConsent: boolean
+    brandedContentConsent: boolean
+    creatorUsername: string
 }
 
 export interface YouTubeMetadata {
@@ -196,6 +212,7 @@ export interface PlatformResult {
     success: boolean
     videoId?: string
     url?: string
+    message?: string
     error?: string
 }
 
@@ -249,6 +266,22 @@ export const DEFAULT_FACEBOOK_METADATA: FacebookMetadata = {
 export const DEFAULT_TIKTOK_METADATA: TikTokMetadata = {
     description: "",
     tags: [],
+    publishMode: "direct",
+    privacyLevel: "",
+    privacyLevelOptions: [],
+    maxVideoPostDurationSec: 0,
+    commentDisabled: false,
+    duetDisabled: false,
+    stitchDisabled: false,
+    disableComment: false,
+    disableDuet: false,
+    disableStitch: false,
+    brandContentToggle: false,
+    brandOrganicToggle: false,
+    isAigc: false,
+    musicUsageConsent: false,
+    brandedContentConsent: false,
+    creatorUsername: "",
 }
 
 export const DEFAULT_META_METADATA: MetaPublishMetadata = {
@@ -283,7 +316,7 @@ export const PLATFORM_VIDEO_LIMITS: Record<string, number> = {
     instagram: 650 * 1024 * 1024, // 650 MB (Feed)
     twitter: 512 * 1024 * 1024, // 512 MB
     linkedin: 5 * 1024 * 1024 * 1024, // 5 GB
-    tiktok: 512 * 1024 * 1024, // 512 MB
+    tiktok: 4 * 1024 * 1024 * 1024, // 4 GB Direct Post limit
     kick: 16 * 1024 * 1024 * 1024, // 16 GB
     twitch: 10 * 1024 * 1024 * 1024, // 10 GB
     kwai: 200 * 1024 * 1024, // 200 MB

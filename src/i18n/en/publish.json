@@ -355,6 +355,7 @@
         "scheduleNow": "Publish now",
         "scheduleLater": "Schedule for later",
         "scheduleWarning": "If you schedule and close the browser, the video will be uploaded when you return and are logged in. Processing is local.",
+        "tiktokScheduleBlocked": "TikTok cannot be scheduled. Publish now, or remove TikTok before continuing.",
         "membersOnly": "Members only",
         "membersOnlyHint": "Only channel members will be able to view this post"
     },
@@ -377,7 +378,11 @@
         "errorDescription": "An error occurred while processing your video. Please try again.",
         "retry": "Try Again",
         "goToDashboard": "Back to Dashboard",
-        "close": "Close"
+        "close": "Close",
+        "summary": "{publishedCount} published, {failCount} failed",
+        "summaryWithInbox": "{publishedCount} published, {inboxCount} sent to the TikTok inbox, {failCount} failed",
+        "completeWithInbox": "TikTok inbox delivery completed",
+        "partialWithInbox": "Some delivery actions need attention"
     },
     "videoUploader": {
         "title": "Upload Video",
@@ -400,7 +405,18 @@
         "selectedFile": "{name} ({size})",
         "removeFile": "Remove file",
         "fileRequired": "Please select a video file to continue",
-        "autoFillTitle": "Title auto-filled from filename: \"{title}\""
+        "autoFillTitle": "Title auto-filled from filename: \"{title}\"",
+        "privacyLevel": "Privacy Level",
+        "titleRequired": "Title is required",
+        "privacyLevelRequired": "Privacy level is required",
+        "selectPrivacy": "Select privacy level",
+        "videoTitle": "Video title",
+        "privacyLevelOptions": {
+            "PUBLIC_TO_EVERYONE": "Public to everyone",
+            "MUTUAL_FOLLOW_FRIENDS": "Mutual follow friends",
+            "FOLLOWER_OF_CREATOR": "Follower of creator",
+            "SELF_ONLY": "Self only"
+        }
     },
     "billingSummary": {
         "title": "Billing Summary",
@@ -443,5 +459,40 @@
     "partialPublish": "Partial publication",
     "tagPlaceholder": "Type a tag and press Enter, or separate with commas",
     "clickToEdit": "Click to edit",
-    "removeFile": "Remove file"
+    "removeFile": "Remove file",
+    "tiktok": {
+        "settingsTitle": "TikTok post settings",
+        "creatorInfoFailed": "TikTok creator settings could not be loaded. Try again before posting.",
+        "privacy": "Who can view this video",
+        "privacyPlaceholder": "Select a privacy level",
+        "privateReviewNote": "Before app approval, TikTok only accepts private posts.",
+        "allowComment": "Allow comments",
+        "allowDuet": "Allow Duet",
+        "allowStitch": "Allow Stitch",
+        "brandOrganic": "Your brand",
+        "brandContent": "Branded content",
+        "aiGenerated": "AI-generated content",
+        "musicConsentBefore": "I agree to TikTok's",
+        "musicConsentLink": "Music Usage Confirmation",
+        "brandConsentBefore": "I agree to TikTok's",
+        "brandConsentLink": "Branded Content Policy",
+        "privacyLevels": {
+            "PUBLIC_TO_EVERYONE": "Everyone",
+            "MUTUAL_FOLLOW_FRIENDS": "Friends",
+            "FOLLOWER_OF_CREATOR": "Followers",
+            "SELF_ONLY": "Only me"
+        },
+        "deliveryMode": "Delivery mode",
+        "directPostMode": "Direct Post (publishes to TikTok)",
+        "inboxDraftMode": "TikTok inbox draft",
+        "inboxDraftInstructions": "The video goes to your TikTok inbox, not to a published post. Finish editing there and choose “Only me” before posting.",
+        "inboxDraftDelivered": "Draft sent to TikTok inbox. Finish editing and publishing in TikTok.",
+        "inboxInitFailed": "Could not start the TikTok inbox upload.",
+        "inboxDraftStatusUnavailable": "TikTok did not confirm delivery to the inbox. The post was not marked as published.",
+        "csrfFailed": "Could not verify this request. Refresh the page and try again.",
+        "inboxDraftFailed": "TikTok inbox upload failed. Try again, and check your TikTok inbox before retrying.",
+        "videoUploadScopeRequired": "TikTok inbox uploads need the video.upload permission. Reconnect TikTok to grant it, then retry.",
+        "inboxRateLimit": "TikTok inbox uploads are limited to 6 requests per minute. Wait briefly before trying again.",
+        "inboxDailyLimit": "You have reached the limit of 5 TikTok inbox uploads in 24 hours."
+    }
 }

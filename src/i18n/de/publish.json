@@ -355,6 +355,7 @@
         "scheduleNow": "Jetzt veröffentlichen",
         "scheduleLater": "Für später planen",
         "scheduleWarning": "Wenn du planst und den Browser schließt, wird das Video hochgeladen, wenn du zurückkommst und eingeloggt bist. Die Verarbeitung erfolgt lokal.",
+        "tiktokScheduleBlocked": "TikTok kann nicht geplant werden. Veröffentliche jetzt oder entferne TikTok, bevor du fortfährst.",
         "membersOnly": "Nur für Mitglieder",
         "membersOnlyHint": "Nur Kanalmitglieder können diesen Beitrag sehen"
     },
@@ -377,7 +378,11 @@
         "errorDescription": "Bei der Verarbeitung deines Videos ist ein Fehler aufgetreten. Bitte versuche es erneut.",
         "retry": "Erneut versuchen",
         "goToDashboard": "Zurück zum Dashboard",
-        "close": "Schließen"
+        "close": "Schließen",
+        "summary": "{publishedCount} veröffentlicht, {failCount} fehlgeschlagen",
+        "summaryWithInbox": "{publishedCount} veröffentlicht, {inboxCount} an den TikTok-Posteingang gesendet, {failCount} fehlgeschlagen",
+        "completeWithInbox": "Zustellung an den TikTok-Posteingang abgeschlossen",
+        "partialWithInbox": "Für einige Übermittlungen ist eine Aktion erforderlich"
     },
     "videoUploader": {
         "title": "Video Hochladen",
@@ -400,7 +405,18 @@
         "selectedFile": "{name} ({size}) ",
         "removeFile": "Datei entfernen",
         "fileRequired": "Bitte wähle eine Videodatei aus, um fortzufahren",
-        "autoFillTitle": "Titel automatisch aus Dateinamen übernommen: \"{title}\""
+        "autoFillTitle": "Titel automatisch aus Dateinamen übernommen: \"{title}\"",
+        "privacyLevel": "Privatsphäre-Ebene",
+        "titleRequired": "Titel ist erforderlich",
+        "privacyLevelRequired": "Privatsphäre-Ebene ist erforderlich",
+        "selectPrivacy": "Privatsphäre-Ebene auswählen",
+        "videoTitle": "Video-Titel",
+        "privacyLevelOptions": {
+            "PUBLIC_TO_EVERYONE": "Öffentlich für alle",
+            "MUTUAL_FOLLOW_FRIENDS": "Nur gegenseitige Follower",
+            "FOLLOWER_OF_CREATOR": "Nur Follower des Erstellers",
+            "SELF_ONLY": "Nur für mich"
+        }
     },
     "billingSummary": {
         "title": "Abrechnungsübersicht",
@@ -443,5 +459,40 @@
     "partialPublish": "Teilweise veröffentlicht",
     "tagPlaceholder": "Tag eingeben und Enter drücken oder durch Kommas trennen",
     "clickToEdit": "Zum Bearbeiten klicken",
-    "removeFile": "Datei entfernen"
+    "removeFile": "Datei entfernen",
+    "tiktok": {
+        "settingsTitle": "TikTok-Beitragseinstellungen",
+        "creatorInfoFailed": "Die TikTok-Erstelleroptionen konnten nicht geladen werden. Versuche es vor dem Posten erneut.",
+        "privacy": "Wer kann dieses Video sehen",
+        "privacyPlaceholder": "Sichtbarkeit auswählen",
+        "privateReviewNote": "Vor der App-Genehmigung akzeptiert TikTok nur private Beiträge.",
+        "allowComment": "Kommentare erlauben",
+        "allowDuet": "Duet erlauben",
+        "allowStitch": "Stitch erlauben",
+        "brandOrganic": "Eigene Marke",
+        "brandContent": "Markeninhalt",
+        "aiGenerated": "KI-generierter Inhalt",
+        "musicConsentBefore": "Ich stimme TikToks",
+        "musicConsentLink": "Musiknutzungsbestätigung zu",
+        "brandConsentBefore": "Ich stimme TikToks",
+        "brandConsentLink": "Richtlinie für Markeninhalte zu",
+        "privacyLevels": {
+            "PUBLIC_TO_EVERYONE": "Alle",
+            "MUTUAL_FOLLOW_FRIENDS": "Freunde",
+            "FOLLOWER_OF_CREATOR": "Follower",
+            "SELF_ONLY": "Nur ich"
+        },
+        "deliveryMode": "Übermittlungsart",
+        "directPostMode": "Direct Post (veröffentlicht auf TikTok)",
+        "inboxDraftMode": "TikTok-Entwurf im Posteingang",
+        "inboxDraftInstructions": "Das Video wird an Ihren TikTok-Posteingang gesendet und nicht veröffentlicht. Beenden Sie die Bearbeitung in TikTok und wählen Sie vor dem Posten „Nur ich“ aus.",
+        "inboxDraftDelivered": "Entwurf an den TikTok-Posteingang gesendet. Beenden Sie Bearbeitung und Veröffentlichung in TikTok.",
+        "inboxInitFailed": "Der TikTok-Upload zum Posteingang konnte nicht gestartet werden.",
+        "inboxDraftStatusUnavailable": "TikTok hat die Zustellung an den Posteingang nicht bestätigt. Der Beitrag wurde nicht als veröffentlicht markiert.",
+        "csrfFailed": "Diese Anfrage konnte nicht überprüft werden. Aktualisieren Sie die Seite und versuchen Sie es erneut.",
+        "inboxDraftFailed": "Der TikTok-Upload zum Posteingang ist fehlgeschlagen. Versuchen Sie es erneut und prüfen Sie zuerst Ihren TikTok-Posteingang.",
+        "videoUploadScopeRequired": "TikTok Uploads zum Posteingang benötigen die Berechtigung video.upload. Verbinden Sie TikTok erneut, um sie zu erteilen, und versuchen Sie es dann noch einmal.",
+        "inboxRateLimit": "TikTok Uploads zum Posteingang sind auf 6 Anfragen pro Minute begrenzt. Warten Sie kurz und versuchen Sie es erneut.",
+        "inboxDailyLimit": "Sie haben das Limit von 5 TikTok Uploads zum Posteingang innerhalb von 24 Stunden erreicht."
+    }
 }

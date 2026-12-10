@@ -16,6 +16,7 @@ export interface TermsSectionsMap {
     governing: TermsSection
     contact: TermsSection
     youtubeApi?: TermsSection
+    tiktokApi?: TermsSection
 }
 
 export interface TermsContent {
@@ -33,4 +34,5 @@ export interface TermsContent {
     governing: TermsSection
     contact: TermsSection
     youtubeApi?: TermsSection
+    tiktokApi?: TermsSection
 }

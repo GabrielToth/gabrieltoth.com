@@ -7,6 +7,7 @@ import { ChannelComparison } from "./ChannelComparison"
 import { ChannelGraphs } from "./ChannelGraphs"
 import { MetricsGrid } from "./MetricsGrid"
 import { TimePeriodSelector } from "./TimePeriodSelector"
+import { TikTokAnalytics } from "./TikTokAnalytics"
 import { UserActivityHeatmap } from "./UserActivityHeatmap"
 import { AdvancedMetricDetail } from "@/lib/analytics/normalized-analytics-service"
 import { Filter, Layers, LayoutGrid, SlidersHorizontal } from "lucide-react"
@@ -105,6 +106,14 @@ export const InsightsContainer: React.FC<InsightsContainerProps> = ({
         try {
             setIsLoading(true)
             setError(null)
+
+            if (selectedPlatform === "tiktok") {
+                setMetrics([])
+                setAdvancedMetrics([])
+                setGraphData([])
+                setIsLoading(false)
+                return
+            }
 
             let url = `/api/platform/analytics?period=${timePeriod}`
             if (selectedPlatform !== "all") {
@@ -247,15 +256,17 @@ export const InsightsContainer: React.FC<InsightsContainerProps> = ({
             </div>
 
             {/* Time Period Selector */}
-            {!isLoading && !error && (
+            {selectedPlatform !== "tiktok" && !isLoading && !error && (
                 <TimePeriodSelector
                     selectedPeriod={timePeriod}
                     onPeriodChange={handleTimePeriodChange}
                 />
             )}
 
+            {selectedPlatform === "tiktok" && <TikTokAnalytics />}
+
             {/* Simple View Rendering */}
-            {viewMode === "simple" && (
+            {selectedPlatform !== "tiktok" && viewMode === "simple" && (
                 <>
                     <MetricsGrid
                         metrics={metrics}
@@ -285,7 +296,7 @@ export const InsightsContainer: React.FC<InsightsContainerProps> = ({
             )}
 
             {/* Advanced View Rendering */}
-            {viewMode === "advanced" && (
+            {selectedPlatform !== "tiktok" && viewMode === "advanced" && (
                 <div className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {advancedMetrics.map(adv => (

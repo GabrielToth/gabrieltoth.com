@@ -29,6 +29,7 @@ const DEFAULT_SCOPES = [
     "user.info.stats",
     "video.list",
     "video.publish",
+    "video.upload",
 ]
 
 export function createTikTokConfig(env: EnvironmentConfig): TikTokConfig {

@@ -23,7 +23,6 @@
  * 7  (injection — body fields)
  * 8  (unicode/encoding — body)
  * 9  (size attacks — body)
- * 10 (rate limiting)
  * 12 (race conditions)
  * 13 (Content-Type)
  * 14 (HTTP header attacks — signature spoofing)
@@ -35,7 +34,8 @@
  *   11 (CSRF) — webhook signature acts as auth
  *   16 (business logic) — no pre-check
  *   17 (IDOR) — no user context
- *   21 (timing side-channel) — all paths return errors
+ *   10 (rate limiting) — throttling signed callbacks can prevent TikTok retries from being acknowledged
+ *   21 (timing side-channel) — signature verification uses timingSafeEqual; no event field controls secret comparison
  */
 
 import { GET, POST } from "@/app/api/webhooks/tiktok/route"
@@ -49,13 +49,14 @@ vi.hoisted(() => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = ""
     process.env.SUPABASE_SERVICE_ROLE_KEY = ""
     process.env.TIKTOK_CLIENT_SECRET = "test-tiktok-webhook-secret"
+    process.env.TIKTOK_CLIENT_KEY = "test-tiktok-client-key"
 })
 
 const mockHandleEvent = vi.hoisted(() =>
     vi.fn().mockResolvedValue({
         handled: 1,
         errors: 0,
-        details: ["video.publish.completed:test-id"],
+        details: ["processed:post.publish.complete"],
     })
 )
 
@@ -71,12 +72,13 @@ vi.mock("@/lib/logger", () => ({
     }),
 }))
 
-/** HMAC-SHA256 signature TikTok sends in X-Tiktok-Signature. */
-function sign(body: string): string {
-    return (
-        "sha256=" +
-        crypto.createHmac("sha256", WEBHOOK_SECRET).update(body).digest("hex")
-    )
+/** Official TikTok-Signature: t=<unix>,s=HMAC(timestamp + "." + body). */
+function sign(body: string, timestamp = "1700000000"): string {
+    const digest = crypto
+        .createHmac("sha256", WEBHOOK_SECRET)
+        .update(`${timestamp}.${body}`)
+        .digest("hex")
+    return `t=${timestamp},s=${digest}`
 }
 
 /** POST whose body is signed with the test secret. */
@@ -88,16 +90,37 @@ function signedRequest(
         method: "POST",
         headers: {
             "Content-Type": "application/json",
-            "X-Tiktok-Signature": sign(body),
+            "TikTok-Signature": sign(body),
             ...extraHeaders,
         },
         body,
     })
 }
 
+function contentPostingPayload(
+    event: string,
+    content: Record<string, unknown>,
+    overrides: Record<string, unknown> = {}
+): string {
+    return JSON.stringify({
+        client_key: "test-tiktok-client-key",
+        event,
+        create_time: 1700000000,
+        user_openid: "test-open-id",
+        content: JSON.stringify(content),
+        ...overrides,
+    })
+}
+
 describe("TikTok Webhook — Attack Matrix", () => {
     beforeEach(() => {
         vi.clearAllMocks()
+        vi.useFakeTimers()
+        vi.setSystemTime(new Date("2023-11-14T22:13:20Z"))
+    })
+
+    afterEach(() => {
+        vi.useRealTimers()
     })
 
     afterEach(() => {
@@ -235,16 +258,13 @@ describe("TikTok Webhook — Attack Matrix", () => {
 
     describe("POST — Event processing", () => {
         const validPayload = JSON.stringify({
-            event: "video.publish.completed",
+            client_key: "test-tiktok-client-key",
+            event: "post.publish.complete",
             create_time: 1700000000,
+            user_openid: "test-open-id",
             content: JSON.stringify({
-                user_open_id: "test-open-id",
                 publish_id: "test-publish-id",
-                share_url: "https://tiktok.com/@test/video/123",
-                video_id: "video-123",
-                title: "Test Video",
-                privacy_level: "PUBLIC_TO_EVERYONE",
-                create_time: 1700000000,
+                publish_type: "DIRECT_POST",
             }),
         })
 
@@ -287,10 +307,13 @@ describe("TikTok Webhook — Attack Matrix", () => {
             it("should handle null body", async () => {
                 const req = new NextRequest(
                     "http://localhost/api/webhooks/tiktok",
-                    { method: "POST", body: null }
+                    {
+                        method: "POST",
+                        body: null,
+                    }
                 )
                 const response = await POST(req)
-                expect([400, 403, 500]).toContain(response.status)
+                expect([400, 403, 415, 500]).toContain(response.status)
             })
         })
 
@@ -328,6 +351,24 @@ describe("TikTok Webhook — Attack Matrix", () => {
                     )
                 )
                 expect([200, 400, 500]).toContain(response.status)
+            })
+
+            it("should reject a missing user_openid for a posting event", async () => {
+                const response = await POST(
+                    signedRequest(
+                        JSON.stringify({
+                            client_key: "test-tiktok-client-key",
+                            event: "post.publish.complete",
+                            create_time: 1700000000,
+                            content: JSON.stringify({
+                                publish_id: "publish-1",
+                                publish_type: "DIRECT_POST",
+                            }),
+                        })
+                    )
+                )
+                expect(response.status).toBe(400)
+                expect(mockHandleEvent).not.toHaveBeenCalled()
             })
         })
 
@@ -420,6 +461,23 @@ describe("TikTok Webhook — Attack Matrix", () => {
                 expect([200, 400, 500]).toContain(response.status)
             })
 
+            it("should reject a body larger than one megabyte", async () => {
+                const payload = JSON.stringify({
+                    client_key: "test-tiktok-client-key",
+                    event: "post.publish.complete",
+                    create_time: 1700000000,
+                    user_openid: "test-open-id",
+                    content: JSON.stringify({
+                        publish_id: "test-publish-id",
+                        publish_type: "DIRECT_POST",
+                    }),
+                    padding: "A".repeat(1_048_577),
+                })
+                const response = await POST(signedRequest(payload))
+                expect(response.status).toBe(413)
+                expect(mockHandleEvent).not.toHaveBeenCalled()
+            })
+
             it("should handle deeply nested JSON", async () => {
                 let nested: Record<string, unknown> = {}
                 let current = nested
@@ -460,22 +518,37 @@ describe("TikTok Webhook — Attack Matrix", () => {
         })
 
         describe("Row 13 — Content-Type", () => {
-            it("should handle wrong Content-Type", async () => {
+            it("should reject wrong Content-Type", async () => {
                 const response = await POST(
                     signedRequest(validPayload, {
                         "Content-Type": "text/plain",
                     })
                 )
-                expect([200, 400, 500]).toContain(response.status)
+                expect(response.status).toBe(415)
             })
 
-            it("should handle missing Content-Type", async () => {
-                const response = await POST(signedRequest(validPayload))
-                expect([200, 400, 500]).toContain(response.status)
+            it("should reject missing Content-Type", async () => {
+                const response = await POST(
+                    signedRequest(validPayload, { "Content-Type": "" })
+                )
+                expect(response.status).toBe(415)
             })
         })
 
         describe("Row 14 — Header attacks", () => {
+            it("should reject a client key for a different application", async () => {
+                const response = await POST(
+                    signedRequest(
+                        validPayload.replace(
+                            "test-tiktok-client-key",
+                            "different-client-key"
+                        )
+                    )
+                )
+                expect(response.status).toBe(403)
+                expect(mockHandleEvent).not.toHaveBeenCalled()
+            })
+
             it("should handle X-Forwarded-For", async () => {
                 const response = await POST(
                     signedRequest(validPayload, {
@@ -505,7 +578,7 @@ describe("TikTok Webhook — Attack Matrix", () => {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json",
-                            "X-Tiktok-Signature": "sha256=deadbeef",
+                            "TikTok-Signature": "t=1700000000,s=deadbeef",
                         },
                         body: validPayload,
                     }
@@ -516,10 +589,10 @@ describe("TikTok Webhook — Attack Matrix", () => {
 
             it("should reject a signature computed with the wrong secret", async () => {
                 const forged =
-                    "sha256=" +
+                    "t=1700000000,s=" +
                     crypto
                         .createHmac("sha256", "attacker-secret")
-                        .update(validPayload)
+                        .update(`1700000000.${validPayload}`)
                         .digest("hex")
                 const req = new NextRequest(
                     "http://localhost/api/webhooks/tiktok",
@@ -527,7 +600,7 @@ describe("TikTok Webhook — Attack Matrix", () => {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json",
-                            "X-Tiktok-Signature": forged,
+                            "TikTok-Signature": forged,
                         },
                         body: validPayload,
                     }
@@ -550,6 +623,17 @@ describe("TikTok Webhook — Attack Matrix", () => {
                 expect(text).not.toContain("at ")
                 expect(text).not.toContain("stack")
                 expect(text).not.toContain(":\\")
+            })
+
+            it("should request a retry when event persistence fails", async () => {
+                mockHandleEvent.mockResolvedValueOnce({
+                    handled: 0,
+                    errors: 1,
+                    details: ["error:post.publish.complete"],
+                })
+                const response = await POST(signedRequest(validPayload))
+                expect(response.status).toBe(500)
+                expect(await response.json()).toEqual({ status: "error" })
             })
         })
 
@@ -587,5 +671,147 @@ describe("TikTok Webhook — Attack Matrix", () => {
                 expect([200, 400, 500]).toContain(response.status)
             })
         })
+    })
+})
+
+describe("TikTok Content Posting webhook envelope", () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+        vi.useFakeTimers()
+        vi.setSystemTime(new Date("2023-11-14T22:13:20Z"))
+        mockHandleEvent.mockResolvedValue({
+            handled: 1,
+            errors: 0,
+            details: ["processed:post.publish.complete"],
+        })
+    })
+
+    afterEach(() => {
+        vi.useRealTimers()
+    })
+
+    it("passes the official signed envelope to the handler", async () => {
+        const content = {
+            publish_id: "publish-42",
+            publish_type: "DIRECT_POST",
+        }
+        const body = contentPostingPayload("post.publish.complete", content)
+
+        const response = await POST(signedRequest(body))
+
+        expect(response.status).toBe(200)
+        expect(mockHandleEvent).toHaveBeenCalledWith({
+            client_key: "test-tiktok-client-key",
+            event: "post.publish.complete",
+            create_time: 1700000000,
+            user_openid: "test-open-id",
+            content: JSON.stringify(content),
+        })
+    })
+
+    it.each([
+        [
+            "post.publish.failed",
+            {
+                publish_id: "publish-failed",
+                reason: "spam_risk",
+                publish_type: "DIRECT_POST",
+            },
+        ],
+        [
+            "post.publish.complete",
+            { publish_id: "publish-complete", publish_type: "DIRECT_POST" },
+        ],
+        [
+            "post.publish.inbox_delivered",
+            { publish_id: "publish-inbox", publish_type: "INBOX_SHARE" },
+        ],
+        [
+            "post.publish.publicly_available",
+            {
+                publish_id: "publish-public",
+                post_id: "post-1",
+                publish_type: "DIRECT_POST",
+            },
+        ],
+        [
+            "post.publish.no_longer_publicaly_available",
+            {
+                publish_id: "publish-private",
+                post_id: "post-2",
+                publish_type: "DIRECT_POST",
+            },
+        ],
+    ])("accepts a signed %s Content Posting event", async (event, content) => {
+        const response = await POST(
+            signedRequest(contentPostingPayload(event, content))
+        )
+
+        expect(response.status).toBe(200)
+        expect(mockHandleEvent).toHaveBeenCalledWith(
+            expect.objectContaining({
+                event,
+                client_key: "test-tiktok-client-key",
+                user_openid: "test-open-id",
+            })
+        )
+    })
+
+    it("rejects a client key from another app", async () => {
+        const body = contentPostingPayload(
+            "post.publish.complete",
+            { publish_id: "publish-42", publish_type: "DIRECT_POST" },
+            { client_key: "another-client" }
+        )
+
+        const response = await POST(signedRequest(body))
+
+        expect(response.status).toBe(403)
+        expect(mockHandleEvent).not.toHaveBeenCalled()
+    })
+
+    it("rejects a posting event without user_openid", async () => {
+        const body = contentPostingPayload(
+            "post.publish.complete",
+            { publish_id: "publish-42", publish_type: "DIRECT_POST" },
+            { user_openid: undefined }
+        )
+
+        const response = await POST(signedRequest(body))
+
+        expect(response.status).toBe(400)
+        expect(mockHandleEvent).not.toHaveBeenCalled()
+    })
+
+    it("rejects malformed serialized content before dispatch", async () => {
+        const body = JSON.stringify({
+            client_key: "test-tiktok-client-key",
+            event: "post.publish.complete",
+            create_time: 1700000000,
+            user_openid: "test-open-id",
+            content: "{invalid-json",
+        })
+
+        const response = await POST(signedRequest(body))
+
+        expect(response.status).toBe(400)
+        expect(mockHandleEvent).not.toHaveBeenCalled()
+    })
+
+    it("returns a retryable error when event processing fails", async () => {
+        mockHandleEvent.mockResolvedValueOnce({
+            handled: 0,
+            errors: 1,
+            details: ["error:post.publish.complete"],
+        })
+        const body = contentPostingPayload("post.publish.complete", {
+            publish_id: "publish-42",
+            publish_type: "DIRECT_POST",
+        })
+
+        const response = await POST(signedRequest(body))
+
+        expect(response.status).toBe(500)
+        expect(await response.json()).toEqual({ status: "error" })
     })
 })

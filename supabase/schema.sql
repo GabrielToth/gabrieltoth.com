@@ -1035,3 +1035,64 @@ CREATE TRIGGER set_meta_publish_tasks_updated_at
   BEFORE UPDATE ON public.meta_publish_tasks
   FOR EACH ROW
   EXECUTE FUNCTION public.update_meta_publish_tasks_updated_at();
+
+-- TikTok Content Posting API jobs and webhook receipts
+CREATE TABLE IF NOT EXISTS public.tiktok_publish_jobs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  publish_id TEXT,
+  status TEXT NOT NULL DEFAULT 'initialized'
+    CHECK (status IN (
+      'initialized',
+      'uploading',
+      'processing',
+      'published',
+      'failed',
+      'revoked'
+    )),
+  privacy_level TEXT,
+  video_size BIGINT,
+  chunk_size BIGINT,
+  total_chunk_count INTEGER,
+  post_url TEXT,
+  fail_reason TEXT,
+  mode TEXT NOT NULL DEFAULT 'direct'
+    CHECK (mode IN ('direct', 'inbox')),
+  draft_status TEXT
+    CHECK (
+      draft_status IS NULL
+      OR draft_status IN ('active', 'sent_to_inbox', 'completed', 'failed')
+    ),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_tiktok_publish_jobs_publish_id
+  ON public.tiktok_publish_jobs(publish_id)
+  WHERE publish_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_tiktok_publish_jobs_user_id
+  ON public.tiktok_publish_jobs(user_id);
+
+ALTER TABLE public.tiktok_publish_jobs ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users can view own TikTok publish jobs"
+  ON public.tiktok_publish_jobs FOR SELECT
+  USING (user_id = auth.uid());
+
+CREATE TABLE IF NOT EXISTS public.tiktok_webhook_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_key TEXT NOT NULL UNIQUE,
+  event_type TEXT NOT NULL,
+  publish_id TEXT,
+  received_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.tiktok_webhook_events ENABLE ROW LEVEL SECURITY;
+
+COMMENT ON TABLE public.tiktok_publish_jobs IS
+  'TikTok Direct Post and inbox draft jobs started by a signed-in user.';
+COMMENT ON COLUMN public.tiktok_publish_jobs.mode IS
+  'Direct Post or inbox draft upload mode.';
+COMMENT ON COLUMN public.tiktok_publish_jobs.draft_status IS
+  'Inbox upload state. NULL for Direct Posts.';
+COMMENT ON TABLE public.tiktok_webhook_events IS
+  'Deduped TikTok webhook receipts. Service role only; no user policy.';

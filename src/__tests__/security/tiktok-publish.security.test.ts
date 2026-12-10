@@ -39,9 +39,14 @@ vi.hoisted(() => {
 const mockQueryCreatorInfo = vi.hoisted(() =>
     vi.fn().mockResolvedValue({
         privacyLevelOptions: ["SELF_ONLY", "PUBLIC_TO_EVERYONE"],
+        commentDisabled: false,
+        duetDisabled: false,
+        stitchDisabled: false,
         maxVideoPostDurationSec: 180,
     })
 )
+
+const mockRecordJob = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
 
 const mockInitVideoPublish = vi.hoisted(() =>
     vi.fn().mockResolvedValue({
@@ -94,6 +99,10 @@ vi.mock("@/lib/tiktok/get-valid-token", () => ({
     getValidTikTokToken: vi.fn().mockResolvedValue("mock-user-token"),
 }))
 
+vi.mock("@/lib/tiktok/publish-jobs", () => ({
+    recordTikTokPublishJob: mockRecordJob,
+}))
+
 vi.mock("@/lib/token-store", () => ({
     getTokenStore: () => ({
         getToken: vi.fn().mockResolvedValue({
@@ -117,6 +126,20 @@ vi.mock("@/lib/logger", () => ({
 vi.mock("@/lib/auth/get-server-session", () => ({
     getServerSession: mockGetServerSession,
 }))
+
+const validPublishBody = {
+    source: "FILE_UPLOAD",
+    title: "Test Video",
+    privacyLevel: "SELF_ONLY",
+    videoSize: 1024,
+    musicUsageConsent: true,
+    disableDuet: false,
+    disableStitch: false,
+    disableComment: false,
+    brandContentToggle: false,
+    brandOrganicToggle: false,
+    isAigc: false,
+}
 
 function makePostRequest(
     url: string,
@@ -167,7 +190,7 @@ describe("POST /api/platform/tiktok/publish — Attack Matrix", () => {
             mockGetServerSession.mockResolvedValueOnce(null)
             const request = makePostRequest(
                 "http://localhost/api/platform/tiktok/publish",
-                { source: "FILE_UPLOAD", title: "Test Video" },
+                validPublishBody,
                 { "x-user-id": "" }
             )
             const response = await POST(request)
@@ -319,7 +342,7 @@ describe("POST /api/platform/tiktok/publish — Attack Matrix", () => {
         it("should handle SQL injection in title", async () => {
             const request = makePostRequest(
                 "http://localhost/api/platform/tiktok/publish",
-                { source: "FILE_UPLOAD", title: "1' OR '1'='1" }
+                { ...validPublishBody, title: "1' OR '1'='1" }
             )
             const response = await POST(request)
             expect([201, 400, 404, 500]).toContain(response.status)
@@ -328,7 +351,10 @@ describe("POST /api/platform/tiktok/publish — Attack Matrix", () => {
         it("should handle XSS in title", async () => {
             const request = makePostRequest(
                 "http://localhost/api/platform/tiktok/publish",
-                { source: "FILE_UPLOAD", title: "<script>alert(1)</script>" }
+                {
+                    ...validPublishBody,
+                    title: "<script>alert(1)</script>",
+                }
             )
             const response = await POST(request)
             expect([201, 400, 404, 500]).toContain(response.status)
@@ -337,7 +363,7 @@ describe("POST /api/platform/tiktok/publish — Attack Matrix", () => {
         it("should handle SQL injection in x-user-id", async () => {
             const request = makePostRequest(
                 "http://localhost/api/platform/tiktok/publish",
-                { source: "FILE_UPLOAD", title: "Test" },
+                { ...validPublishBody, title: "Test" },
                 { "x-user-id": "1' OR '1'='1" }
             )
             const response = await POST(request)
@@ -349,7 +375,7 @@ describe("POST /api/platform/tiktok/publish — Attack Matrix", () => {
         it("should handle emoji in title", async () => {
             const request = makePostRequest(
                 "http://localhost/api/platform/tiktok/publish",
-                { source: "FILE_UPLOAD", title: "Test Video 🔥" }
+                { ...validPublishBody, title: "Test Video 🔥" }
             )
             const response = await POST(request)
             expect([201, 400, 404, 500]).toContain(response.status)
@@ -360,7 +386,7 @@ describe("POST /api/platform/tiktok/publish — Attack Matrix", () => {
         it("should handle oversized title (>2200 chars)", async () => {
             const request = makePostRequest(
                 "http://localhost/api/platform/tiktok/publish",
-                { source: "FILE_UPLOAD", title: "A".repeat(2201) }
+                { ...validPublishBody, title: "A".repeat(2201) }
             )
             const response = await POST(request)
             expect(response.status).toBe(400)
@@ -369,7 +395,7 @@ describe("POST /api/platform/tiktok/publish — Attack Matrix", () => {
         it("should handle 2200-char title (boundary)", async () => {
             const request = makePostRequest(
                 "http://localhost/api/platform/tiktok/publish",
-                { source: "FILE_UPLOAD", title: "A".repeat(2200) }
+                { ...validPublishBody, title: "A".repeat(2200) }
             )
             const response = await POST(request)
             expect([201, 400, 404, 500]).toContain(response.status)
@@ -380,7 +406,7 @@ describe("POST /api/platform/tiktok/publish — Attack Matrix", () => {
         it("should handle single POST request", async () => {
             const request = makePostRequest(
                 "http://localhost/api/platform/tiktok/publish",
-                { source: "FILE_UPLOAD", title: "Test Video" }
+                validPublishBody
             )
             const response = await POST(request)
             expect([201, 400, 404, 500]).toContain(response.status)
@@ -392,7 +418,7 @@ describe("POST /api/platform/tiktok/publish — Attack Matrix", () => {
             const requests = Array.from({ length: 5 }, () =>
                 makePostRequest(
                     "http://localhost/api/platform/tiktok/publish",
-                    { source: "FILE_UPLOAD", title: "Test Video" }
+                    validPublishBody
                 )
             )
             const results = await Promise.all(requests.map(r => POST(r)))
@@ -412,10 +438,7 @@ describe("POST /api/platform/tiktok/publish — Attack Matrix", () => {
                         "Content-Type": "text/plain",
                         "x-user-id": "test-user-123",
                     },
-                    body: JSON.stringify({
-                        source: "FILE_UPLOAD",
-                        title: "Test",
-                    }),
+                    body: JSON.stringify(validPublishBody),
                 }
             )
             const response = await POST(request)
@@ -428,10 +451,7 @@ describe("POST /api/platform/tiktok/publish — Attack Matrix", () => {
                 {
                     method: "POST",
                     headers: { "x-user-id": "test-user-123" },
-                    body: JSON.stringify({
-                        source: "FILE_UPLOAD",
-                        title: "Test",
-                    }),
+                    body: JSON.stringify(validPublishBody),
                 }
             )
             const response = await POST(request)
@@ -458,7 +478,7 @@ describe("POST /api/platform/tiktok/publish — Attack Matrix", () => {
         it("should handle other user IDs", async () => {
             const request = makePostRequest(
                 "http://localhost/api/platform/tiktok/publish",
-                { source: "FILE_UPLOAD", title: "Test" },
+                validPublishBody,
                 { "x-user-id": "other-user-id" }
             )
             const response = await POST(request)
@@ -470,7 +490,7 @@ describe("POST /api/platform/tiktok/publish — Attack Matrix", () => {
         it("should handle X-Forwarded-For header", async () => {
             const request = makePostRequest(
                 "http://localhost/api/platform/tiktok/publish",
-                { source: "FILE_UPLOAD", title: "Test" },
+                validPublishBody,
                 { "X-Forwarded-For": "127.0.0.1" }
             )
             const response = await POST(request)
@@ -480,7 +500,7 @@ describe("POST /api/platform/tiktok/publish — Attack Matrix", () => {
         it("should handle Host override header", async () => {
             const request = makePostRequest(
                 "http://localhost/api/platform/tiktok/publish",
-                { source: "FILE_UPLOAD", title: "Test" },
+                validPublishBody,
                 { Host: "evil.com" }
             )
             const response = await POST(request)
@@ -503,7 +523,7 @@ describe("POST /api/platform/tiktok/publish — Attack Matrix", () => {
         it("should handle path traversal in title", async () => {
             const request = makePostRequest(
                 "http://localhost/api/platform/tiktok/publish",
-                { source: "FILE_UPLOAD", title: "../../etc/passwd" }
+                { ...validPublishBody, title: "../../etc/passwd" }
             )
             const response = await POST(request)
             expect([201, 400, 404, 500]).toContain(response.status)
@@ -512,7 +532,10 @@ describe("POST /api/platform/tiktok/publish — Attack Matrix", () => {
         it("should handle Windows path traversal in title", async () => {
             const request = makePostRequest(
                 "http://localhost/api/platform/tiktok/publish",
-                { source: "FILE_UPLOAD", title: "..\\..\\windows\\system32" }
+                {
+                    ...validPublishBody,
+                    title: "..\\..\\windows\\system32",
+                }
             )
             const response = await POST(request)
             expect([201, 400, 404, 500]).toContain(response.status)
@@ -524,7 +547,7 @@ describe("POST /api/platform/tiktok/publish — Attack Matrix", () => {
             const request = makePostRequest(
                 "http://localhost/api/platform/tiktok/publish",
                 {
-                    source: "FILE_UPLOAD",
+                    ...validPublishBody,
                     title: "Check http://localhost:5432/pg",
                 }
             )
@@ -535,7 +558,10 @@ describe("POST /api/platform/tiktok/publish — Attack Matrix", () => {
         it("should handle internal IP in title", async () => {
             const request = makePostRequest(
                 "http://localhost/api/platform/tiktok/publish",
-                { source: "FILE_UPLOAD", title: "Check http://10.0.0.1/admin" }
+                {
+                    ...validPublishBody,
+                    title: "Check http://10.0.0.1/admin",
+                }
             )
             const response = await POST(request)
             expect([201, 400, 404, 500]).toContain(response.status)

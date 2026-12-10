@@ -7,12 +7,20 @@ import {
     validateCrossPlatformPublishing,
 } from "@/lib/posting/platform-capabilities"
 import {
+    planTikTokChunks,
+    pollTikTokPublishStatus,
+    uploadTikTokVideo,
+} from "@/lib/tiktok/publish-service"
+import {
     type PublishWizardState,
     type PlatformResult,
     type YouTubeMetadata,
+    type TikTokMetadata,
     type MetaPublishMetadata,
     type WizardStep,
+    DEFAULT_TIKTOK_METADATA,
 } from "./types"
+import { useTranslations } from "next-intl"
 
 export interface UsePublishExecutionProps {
     wizardState: PublishWizardState
@@ -34,6 +42,8 @@ export default function usePublishExecution({
     setCurrentStep,
     clearDraft,
 }: UsePublishExecutionProps): UsePublishExecutionReturn {
+    const t = useTranslations("publish")
+
     const handlePublish = useCallback(async () => {
         const results: PlatformResult[] = []
 
@@ -61,6 +71,162 @@ export default function usePublishExecution({
                     success: false,
                     error: "Formato não suportado pela API oficial desta plataforma.",
                 })
+                continue
+            }
+
+            if (
+                platformId === "tiktok" &&
+                wizardState.contentType === "video"
+            ) {
+                const tiktokMeta =
+                    (wizardState.platformMetadata.tiktok as
+                        | TikTokMetadata
+                        | undefined) || DEFAULT_TIKTOK_METADATA
+                const videoFile = wizardState.content.videoFile
+                if (!videoFile) {
+                    results.push({
+                        platformId,
+                        success: false,
+                        error: "No video file selected",
+                    })
+                    continue
+                }
+                if (
+                    tiktokMeta.maxVideoPostDurationSec > 0 &&
+                    (wizardState.content.videoDurationSeconds ?? 0) >
+                        tiktokMeta.maxVideoPostDurationSec
+                ) {
+                    results.push({
+                        platformId,
+                        success: false,
+                        error: "TikTok video exceeds creator duration",
+                    })
+                    continue
+                }
+
+                const isInboxDraft = tiktokMeta.publishMode === "inbox"
+                try {
+                    const requestHeaders: Record<string, string> = {
+                        "Content-Type": "application/json",
+                    }
+                    if (isInboxDraft) {
+                        const csrfResponse = await fetch("/api/auth/csrf")
+                        const csrfData = await csrfResponse.json()
+                        const csrfToken = csrfData?.data?.csrfToken
+                        if (!csrfResponse.ok || typeof csrfToken !== "string") {
+                            throw new Error(t("tiktok.csrfFailed"))
+                        }
+                        requestHeaders["X-CSRF-Token"] = csrfToken
+                    }
+
+                    const initResponse = await fetch(
+                        isInboxDraft
+                            ? "/api/platform/tiktok/publish/inbox/video/init"
+                            : "/api/platform/tiktok/publish",
+                        {
+                            method: "POST",
+                            headers: requestHeaders,
+                            body: JSON.stringify(
+                                isInboxDraft
+                                    ? {
+                                          source: "FILE_UPLOAD",
+                                          videoSize: videoFile.size,
+                                      }
+                                    : {
+                                          source: "FILE_UPLOAD",
+                                          title: wizardState.content.text.slice(
+                                              0,
+                                              2200
+                                          ),
+                                          privacyLevel: tiktokMeta.privacyLevel,
+                                          videoSize: videoFile.size,
+                                          videoDurationSec:
+                                              wizardState.content
+                                                  .videoDurationSeconds,
+                                          disableComment:
+                                              tiktokMeta.disableComment,
+                                          disableDuet: tiktokMeta.disableDuet,
+                                          disableStitch:
+                                              tiktokMeta.disableStitch,
+                                          brandContentToggle:
+                                              tiktokMeta.brandContentToggle,
+                                          brandOrganicToggle:
+                                              tiktokMeta.brandOrganicToggle,
+                                          isAigc: tiktokMeta.isAigc,
+                                          musicUsageConsent:
+                                              tiktokMeta.musicUsageConsent,
+                                          brandedContentConsent:
+                                              tiktokMeta.brandedContentConsent,
+                                      }
+                            ),
+                        }
+                    )
+                    const initData = await initResponse.json()
+                    if (
+                        !initResponse.ok ||
+                        !initData?.uploadUrl ||
+                        !initData?.publishId
+                    ) {
+                        const inboxInitError =
+                            initData?.error === "TIKTOK_SCOPE_NOT_AUTHORIZED"
+                                ? t("tiktok.videoUploadScopeRequired")
+                                : initData?.error ===
+                                    "INBOX_DAILY_LIMIT_REACHED"
+                                  ? t("tiktok.inboxDailyLimit")
+                                  : initData?.error === "RATE_LIMIT_EXCEEDED"
+                                    ? t("tiktok.inboxRateLimit")
+                                    : t("tiktok.inboxInitFailed")
+                        throw new Error(
+                            isInboxDraft
+                                ? inboxInitError
+                                : initData?.message || "TikTok init failed"
+                        )
+                    }
+                    const chunkPlan = planTikTokChunks(videoFile.size)
+                    if (
+                        !chunkPlan ||
+                        initData.chunkSize !== chunkPlan.chunkSize ||
+                        initData.totalChunkCount !== chunkPlan.totalChunkCount
+                    ) {
+                        throw new Error(
+                            "TikTok init returned an invalid chunk plan"
+                        )
+                    }
+
+                    await uploadTikTokVideo(
+                        videoFile,
+                        initData.uploadUrl,
+                        chunkPlan,
+                        videoFile.type || "video/mp4"
+                    )
+
+                    const publishStatus = await pollTikTokPublishStatus(
+                        initData.publishId
+                    )
+                    if (isInboxDraft && publishStatus.isInboxDraft !== true) {
+                        throw new Error(t("tiktok.inboxDraftStatusUnavailable"))
+                    }
+                    results.push({
+                        platformId,
+                        success: true,
+                        videoId: initData.publishId,
+                        url: isInboxDraft ? undefined : publishStatus.postUrl,
+                        message: isInboxDraft
+                            ? t("tiktok.inboxDraftDelivered")
+                            : undefined,
+                    })
+                } catch (error) {
+                    results.push({
+                        platformId,
+                        success: false,
+                        error:
+                            error instanceof Error
+                                ? error.message
+                                : isInboxDraft
+                                  ? t("tiktok.inboxDraftFailed")
+                                  : "TikTok publish failed",
+                    })
+                }
                 continue
             }
 
@@ -402,11 +568,11 @@ export default function usePublishExecution({
                 processing: { status: "partial", results },
             }))
         }
-    }, [wizardState, setWizardState, clearDraft])
+    }, [wizardState, setWizardState, clearDraft, t])
 
     const handleStartPublish = useCallback(() => {
         setCurrentStep(8)
-        handlePublish()
+        void handlePublish()
     }, [setCurrentStep, handlePublish])
 
     const handleRetry = useCallback(() => {
