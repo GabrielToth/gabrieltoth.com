@@ -74,10 +74,11 @@ export async function handleTikTokWebhookEvent(
 
         switch (event.event) {
             case "authorization.removed": {
-                await handleAuthorizationRemoved(
-                    event.user_openid,
-                    content as TikTokAuthorizationRemovedContent
-                )
+                const reason =
+                    typeof content.reason === "number"
+                        ? content.reason
+                        : Number.NaN
+                await handleAuthorizationRemoved(event.user_openid, { reason })
                 break
             }
 
