@@ -20,7 +20,7 @@ export function generateStaticParams() {
 
 /**
  * Sections rendered in the legal order defined by TermsContent.
- * Optional sections (youtubeApi) are skipped when absent from the locale file.
+ * Optional sections (youtubeApi, tiktokApi) are skipped when absent from the locale file.
  */
 const SECTION_ORDER: Array<keyof TermsContent> = [
     "acceptance",
@@ -35,6 +35,7 @@ const SECTION_ORDER: Array<keyof TermsContent> = [
     "governing",
     "contact",
     "youtubeApi",
+    "tiktokApi",
 ]
 
 export default async function TermsOfServicePage({
