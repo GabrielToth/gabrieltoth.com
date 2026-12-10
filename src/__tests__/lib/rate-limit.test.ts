@@ -58,6 +58,51 @@ describe("lib/rate-limit", () => {
         expect(out.limit).toBe(5)
     })
 
+    it("uses Vercel Upstash integration variables when present", async () => {
+        vi.resetModules()
+        delete process.env.UPSTASH_REDIS_REST_URL
+        delete process.env.UPSTASH_REDIS_REST_TOKEN
+        process.env.KV_REST_API_URL = "https://example.upstash.io"
+        process.env.KV_REST_API_TOKEN = "test-token"
+
+        const limitMock = vi.fn().mockResolvedValue({
+            success: true,
+            limit: 30,
+            remaining: 29,
+            reset: Date.now() + 1000,
+        })
+
+        vi.doMock("@upstash/redis", () => ({
+            Redis: class MockRedis {
+                constructor(_opts: unknown) {}
+            },
+        }))
+        vi.doMock("@upstash/ratelimit", () => ({
+            Ratelimit: class {
+                static slidingWindow() {
+                    return {}
+                }
+                constructor() {}
+                limit = limitMock
+            },
+        }))
+
+        const rate = await import("@/lib/rate-limit")
+        rate.resetRateLimiterForTests()
+        const out = await rate.rateLimitByKey(
+            "tiktok-publish-status:user:user-1",
+            "tiktok-publish-status"
+        )
+
+        expect(limitMock).toHaveBeenCalledWith(
+            "tiktok-publish-status:user:user-1"
+        )
+        expect(out.limit).toBe(30)
+
+        delete process.env.KV_REST_API_URL
+        delete process.env.KV_REST_API_TOKEN
+    })
+
     it("selects a named window without changing the default policy", async () => {
         vi.resetModules()
         process.env.UPSTASH_REDIS_REST_URL = "https://example.upstash.io"
