@@ -9,6 +9,15 @@ import {
     uploadTikTokVideo,
 } from "./publish-service"
 
+function createSparseVideoStub(videoSize: number): Blob {
+    return {
+        size: videoSize,
+        slice: vi.fn((start: number, end: number) => ({
+            size: end - start,
+        })),
+    } as unknown as Blob
+}
+
 describe("TikTok publish service", () => {
     describe("planTikTokChunks", () => {
         it("uses one whole-file chunk for the supplied small clip", () => {
@@ -37,16 +46,17 @@ describe("TikTok publish service", () => {
             })
         })
 
-        it("keeps 64 MB plus one byte as one chunk because floor(size / 64 MB) is 1", () => {
+        it("splits 64 MB plus one byte into two balanced chunks", () => {
             const videoSize = TIKTOK_MAX_CHUNK_BYTES + 1
-            expect(planTikTokChunks(videoSize)).toEqual({
+            const chunkSize = Math.floor(videoSize / 2)
+            const plan = planTikTokChunks(videoSize)
+
+            expect(plan).toEqual({
                 videoSize,
-                chunkSize: TIKTOK_MAX_CHUNK_BYTES,
-                totalChunkCount: 1,
+                chunkSize,
+                totalChunkCount: 2,
             })
-            expect(videoSize - TIKTOK_MAX_CHUNK_BYTES * 0).toBe(
-                TIKTOK_MAX_CHUNK_BYTES + 1
-            )
+            expect(videoSize - chunkSize).toBe(chunkSize + 1)
         })
 
         it("merges a remainder past 64 MB into the final chunk up to 128 MB", () => {
@@ -89,7 +99,7 @@ describe("TikTok publish service", () => {
             })
         })
 
-        it("accepts the 4 GB maximum and rejects invalid sizes", () => {
+        it("accepts the 4 GB maximum with 64 regular chunks and rejects invalid sizes", () => {
             expect(planTikTokChunks(TIKTOK_MAX_VIDEO_BYTES)).toEqual({
                 videoSize: TIKTOK_MAX_VIDEO_BYTES,
                 chunkSize: TIKTOK_MAX_CHUNK_BYTES,
@@ -195,27 +205,93 @@ describe("TikTok publish service", () => {
             expect(fetchMock).toHaveBeenCalledTimes(1)
         })
 
-        it("uploads 64 MB plus one byte as one final chunk that absorbed the extra byte", async () => {
+        it.each([
+            {
+                label: "64 MB plus one byte",
+                videoSize: TIKTOK_MAX_CHUNK_BYTES + 1,
+                chunkSize: Math.floor((TIKTOK_MAX_CHUNK_BYTES + 1) / 2),
+                totalChunkCount: 2,
+            },
+            {
+                label: "128 MB plus one byte",
+                videoSize: TIKTOK_MAX_FINAL_CHUNK_BYTES + 1,
+                chunkSize: TIKTOK_MAX_CHUNK_BYTES,
+                totalChunkCount: 2,
+            },
+            {
+                label: "4 GB",
+                videoSize: TIKTOK_MAX_VIDEO_BYTES,
+                chunkSize: TIKTOK_MAX_CHUNK_BYTES,
+                totalChunkCount: 64,
+            },
+        ])(
+            "uses the planned PUT ranges for $label",
+            async ({ videoSize, chunkSize, totalChunkCount }) => {
+                const plan = planTikTokChunks(videoSize)
+                if (!plan) {
+                    throw new Error("Expected a valid TikTok chunk plan")
+                }
+                expect(plan).toEqual({
+                    videoSize,
+                    chunkSize,
+                    totalChunkCount,
+                })
+
+                const video = createSparseVideoStub(videoSize)
+                const fetchMock = vi.mocked(fetch)
+                const finalChunkStart = chunkSize * (totalChunkCount - 1)
+                const finalRange = `bytes ${finalChunkStart}-${videoSize - 1}/${videoSize}`
+                fetchMock.mockImplementation(async (_input, request) => {
+                    const headers = request?.headers as Record<string, string>
+                    return {
+                        status:
+                            headers["Content-Range"] === finalRange ? 201 : 206,
+                    } as Response
+                })
+
+                await uploadTikTokVideo(
+                    video,
+                    "https://upload.example.test/video",
+                    plan
+                )
+
+                expect(fetchMock).toHaveBeenCalledTimes(totalChunkCount)
+                for (
+                    let chunkIndex = 0;
+                    chunkIndex < totalChunkCount;
+                    chunkIndex++
+                ) {
+                    const start = chunkIndex * chunkSize
+                    const isFinal = chunkIndex === totalChunkCount - 1
+                    const end = isFinal ? videoSize : start + chunkSize
+                    const request = fetchMock.mock.calls[chunkIndex][1]
+
+                    expect(request?.method).toBe("PUT")
+                    expect(request?.headers).toEqual({
+                        "Content-Type": "video/mp4",
+                        "Content-Range": `bytes ${start}-${end - 1}/${videoSize}`,
+                    })
+                    expect(request?.headers).not.toHaveProperty(
+                        "Content-Length"
+                    )
+                    expect((request?.body as Blob).size).toBe(end - start)
+                }
+            }
+        )
+
+        it("rejects a caller-supplied one-chunk plan above 64 MB", async () => {
             const videoSize = TIKTOK_MAX_CHUNK_BYTES + 1
-            const video = new Blob([new Uint8Array(videoSize)])
-            const plan = planTikTokChunks(videoSize)
+            const video = createSparseVideoStub(videoSize)
             const fetchMock = vi.mocked(fetch)
-            fetchMock.mockResolvedValueOnce({ status: 201 } as Response)
 
-            await uploadTikTokVideo(
-                video,
-                "https://upload.example.test/video",
-                plan!
-            )
-
-            expect(fetchMock).toHaveBeenCalledTimes(1)
-            const request = fetchMock.mock.calls[0][1]
-            expect(request?.headers).toEqual({
-                "Content-Type": "video/mp4",
-                "Content-Range": `bytes 0-${videoSize - 1}/${videoSize}`,
-            })
-            expect(request?.headers).not.toHaveProperty("Content-Length")
-            expect((request?.body as Blob).size).toBe(videoSize)
+            await expect(
+                uploadTikTokVideo(video, "https://upload.example.test/video", {
+                    videoSize,
+                    chunkSize: TIKTOK_MAX_CHUNK_BYTES,
+                    totalChunkCount: 1,
+                })
+            ).rejects.toThrow("Invalid TikTok upload chunk plan")
+            expect(fetchMock).not.toHaveBeenCalled()
         })
 
         it("rejects a non-201 response for the final chunk", async () => {

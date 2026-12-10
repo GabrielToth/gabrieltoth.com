@@ -2,9 +2,10 @@
  * TikTok Content Posting API — Direct Post helpers.
  *
  * Official init body is nested (`post_info` + `source_info`). FILE_UPLOAD
- * requires video size and chunk plan. Chunks are normally 5–64 MB; files
- * under 5 MB are one chunk; the final chunk may be larger (up to 128 MB);
- * there are 1–1000 chunks. The upload URL is valid for one hour.
+ * requires video size and chunk plan. Files up to 64 MB use one whole-file
+ * chunk; larger files use multiple chunks with regular chunks of 5–64 MB.
+ * The final chunk may be larger (up to 128 MB); there are 1–1000 chunks.
+ * The upload URL is valid for one hour.
  */
 
 export const TIKTOK_PRIVACY_LEVELS = [
@@ -80,10 +81,11 @@ export function planTikTokChunks(videoSize: number): TikTokChunkPlan | null {
     const chunkSize =
         videoSize <= TIKTOK_MAX_CHUNK_BYTES
             ? videoSize
-            : TIKTOK_MAX_CHUNK_BYTES
+            : Math.min(TIKTOK_MAX_CHUNK_BYTES, Math.floor(videoSize / 2))
     // Official rule: total_chunk_count is floor(video_size / chunk_size).
     // A remainder is not a new chunk; the final request absorbs it and may
-    // grow up to 128 MB. 64 MB + 1 byte therefore stays one chunk.
+    // grow up to 128 MB. Halving files above 64 MB guarantees at least two
+    // chunks while keeping every regular chunk within the 5–64 MB limits.
     const totalChunkCount = Math.floor(videoSize / chunkSize)
 
     if (totalChunkCount < 1 || totalChunkCount > TIKTOK_MAX_CHUNKS) {
@@ -196,10 +198,9 @@ export async function uploadTikTokVideo(
     const finalChunkSize =
         plan.videoSize - plan.chunkSize * (plan.totalChunkCount - 1)
     if (
-        Math.floor(plan.videoSize / plan.chunkSize) !==
-            plan.totalChunkCount ||
-        (plan.totalChunkCount > 1 &&
-            plan.chunkSize < TIKTOK_MIN_CHUNK_BYTES) ||
+        Math.floor(plan.videoSize / plan.chunkSize) !== plan.totalChunkCount ||
+        (plan.videoSize > TIKTOK_MAX_CHUNK_BYTES && plan.totalChunkCount < 2) ||
+        (plan.totalChunkCount > 1 && plan.chunkSize < TIKTOK_MIN_CHUNK_BYTES) ||
         finalChunkSize < 1 ||
         finalChunkSize > TIKTOK_MAX_FINAL_CHUNK_BYTES
     ) {

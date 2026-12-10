@@ -7,6 +7,7 @@ import {
     validateCrossPlatformPublishing,
 } from "@/lib/posting/platform-capabilities"
 import {
+    planTikTokChunks,
     pollTikTokPublishStatus,
     uploadTikTokVideo,
 } from "@/lib/tiktok/publish-service"
@@ -139,9 +140,11 @@ export default function usePublishExecution({
                             initData?.message || "TikTok init failed"
                         )
                     }
+                    const chunkPlan = planTikTokChunks(videoFile.size)
                     if (
-                        typeof initData.chunkSize !== "number" ||
-                        typeof initData.totalChunkCount !== "number"
+                        !chunkPlan ||
+                        initData.chunkSize !== chunkPlan.chunkSize ||
+                        initData.totalChunkCount !== chunkPlan.totalChunkCount
                     ) {
                         throw new Error(
                             "TikTok init returned an invalid chunk plan"
@@ -151,11 +154,7 @@ export default function usePublishExecution({
                     await uploadTikTokVideo(
                         videoFile,
                         initData.uploadUrl,
-                        {
-                            videoSize: videoFile.size,
-                            chunkSize: initData.chunkSize,
-                            totalChunkCount: initData.totalChunkCount,
-                        },
+                        chunkPlan,
                         videoFile.type || "video/mp4"
                     )
 
