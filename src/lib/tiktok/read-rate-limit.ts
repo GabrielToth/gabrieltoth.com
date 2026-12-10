@@ -1,6 +1,5 @@
 import {
     buildAuthenticatedUserKey,
-    RATE_LIMIT_POLICIES,
     rateLimitByKey,
     type RateLimitResult,
 } from "@/lib/rate-limit"

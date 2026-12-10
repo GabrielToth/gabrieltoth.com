@@ -144,7 +144,7 @@ export function rateLimitHeaders(
         "Retry-After": String(retryAfterSeconds),
         "X-RateLimit-Limit": String(result.limit),
         "X-RateLimit-Remaining": String(Math.max(0, result.remaining)),
-        "X-RateLimit-Reset": String(result.reset),
+        "X-RateLimit-Reset": String(Math.ceil(result.reset / 1000)),
     }
 }
 

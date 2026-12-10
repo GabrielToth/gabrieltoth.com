@@ -103,18 +103,22 @@ describe("lib/rate-limit", () => {
             "tiktok-publish-status:user:user-1"
         )
         expect(out.success).toBe(true)
+        const resetAt = Date.now() + 2_000
         const blocked = rate.rateLimitExceededResponse(
             {
                 success: false,
                 limit: 30,
                 remaining: 0,
-                reset: Date.now() + 2_000,
+                reset: resetAt,
             },
             "RATE_LIMIT_EXCEEDED"
         )
         expect(blocked.status).toBe(429)
         expect(blocked.headers.get("Retry-After")).toBe("2")
         expect(blocked.headers.get("X-RateLimit-Limit")).toBe("30")
+        expect(blocked.headers.get("X-RateLimit-Reset")).toBe(
+            String(Math.ceil(resetAt / 1000))
+        )
     })
 
     it("falls back to allow when ratelimiter construction fails", async () => {
