@@ -106,12 +106,21 @@ export const verifyAccessJwt = async (
 
     if (!decoded || !kid) return null
 
-    let keys = await fetchKeys(false)
+    let keys: Map<string, string>
+    try {
+        keys = await fetchKeys(false)
+    } catch {
+        return null
+    }
     let pem = keys.get(kid)
 
     // A rotated key may not be cached yet; refresh once before giving up.
     if (!pem) {
-        keys = await fetchKeys(true)
+        try {
+            keys = await fetchKeys(true)
+        } catch {
+            return null
+        }
         pem = keys.get(kid)
     }
 
