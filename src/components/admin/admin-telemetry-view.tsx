@@ -32,7 +32,12 @@ export default function AdminTelemetryView() {
 
     useEffect(() => {
         fetch("/api/admin/telemetry")
-            .then(res => res.json())
+            .then(res => {
+                if (!res.ok) {
+                    throw new Error(`Telemetry request failed: ${res.status}`)
+                }
+                return res.json()
+            })
             .then(json => {
                 setData(json)
                 setLoading(false)
