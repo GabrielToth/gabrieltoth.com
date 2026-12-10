@@ -1,5 +1,7 @@
 import { getServerSession } from "@/lib/auth/get-server-session"
 import { createLogger } from "@/lib/logger"
+import { rateLimitExceededResponse, rateLimitHeaders } from "@/lib/rate-limit"
+import { limitTikTokRead } from "@/lib/tiktok/read-rate-limit"
 import { getValidTikTokToken } from "@/lib/tiktok/get-valid-token"
 import { getTikTokConfig } from "@/lib/tiktok/config"
 import { getTikTokOAuthService } from "@/lib/tiktok/oauth-service"
@@ -10,6 +12,12 @@ const logger = createLogger("TikTokPublishStatusEndpoint")
 /**
  * GET /api/platform/tiktok/publish/status
  * Returns publish status for the authenticated user's TikTok account.
+ *
+ * Authenticated users are limited to 30 requests per minute, matching the
+ * TikTok Get Post Status quota. That budget allows one check every two
+ * seconds for up to 120 attempts. The key is the validated session user id.
+ * Invalid publish ids and missing sessions do not consume quota. A missing
+ * distributed limiter allows the request instead of using process memory.
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
     try {
@@ -52,6 +60,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         const oauthService = getTikTokOAuthService(config)
         await oauthService.initialize()
 
+        const rateLimit = await limitTikTokRead("tiktok-publish-status", userId)
+        if (!rateLimit.success) {
+            return rateLimitExceededResponse(
+                rateLimit,
+                "RATE_LIMIT_EXCEEDED"
+            ) as NextResponse
+        }
+
         const accessToken = await getValidTikTokToken(userId, { oauthService })
 
         if (!accessToken) {
@@ -72,6 +88,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
             accessToken,
             publishId
         )
+        const limitHeaders = rateLimitHeaders(rateLimit)
 
         return NextResponse.json(
             {
@@ -80,7 +97,16 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
                 postUrl: status.postUrl || null,
                 failReason: status.failReason || null,
             },
-            { status: 200 }
+            {
+                status: 200,
+                headers: {
+                    "X-RateLimit-Limit": limitHeaders["X-RateLimit-Limit"],
+                    "X-RateLimit-Remaining":
+                        limitHeaders["X-RateLimit-Remaining"],
+                    "X-RateLimit-Reset": limitHeaders["X-RateLimit-Reset"],
+                    "Retry-After": limitHeaders["Retry-After"],
+                },
+            }
         )
     } catch (error) {
         const err = error instanceof Error ? error : new Error(String(error))

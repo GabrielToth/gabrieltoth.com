@@ -58,6 +58,65 @@ describe("lib/rate-limit", () => {
         expect(out.limit).toBe(5)
     })
 
+    it("selects a named window without changing the default policy", async () => {
+        vi.resetModules()
+        process.env.UPSTASH_REDIS_REST_URL = "https://example.upstash.io"
+        process.env.UPSTASH_REDIS_REST_TOKEN = "test-token"
+        const windows: Array<[number, string]> = []
+        const limitMock = vi.fn().mockResolvedValue({
+            success: true,
+            limit: 30,
+            remaining: 29,
+            reset: 1_700_000_060_000,
+        })
+
+        vi.doMock("@upstash/redis", () => ({
+            Redis: class MockRedis {
+                constructor(_opts: unknown) {}
+            },
+        }))
+        vi.doMock("@upstash/ratelimit", () => ({
+            Ratelimit: class {
+                static slidingWindow(requests: number, window: string) {
+                    windows.push([requests, window])
+                    return { requests, window }
+                }
+                constructor() {}
+                limit = limitMock
+            },
+        }))
+
+        const rate = await import("@/lib/rate-limit")
+        rate.resetRateLimiterForTests()
+        const out = await rate.rateLimitByKey(
+            rate.buildAuthenticatedUserKey("tiktok-publish-status", " user-1 "),
+            "tiktok-publish-status"
+        )
+        await rate.rateLimitByKey("legacy-key")
+
+        expect(windows).toEqual([
+            [30, "1 m"],
+            [5, "15 m"],
+        ])
+        expect(limitMock).toHaveBeenNthCalledWith(
+            1,
+            "tiktok-publish-status:user:user-1"
+        )
+        expect(out.success).toBe(true)
+        const blocked = rate.rateLimitExceededResponse(
+            {
+                success: false,
+                limit: 30,
+                remaining: 0,
+                reset: Date.now() + 2_000,
+            },
+            "RATE_LIMIT_EXCEEDED"
+        )
+        expect(blocked.status).toBe(429)
+        expect(blocked.headers.get("Retry-After")).toBe("2")
+        expect(blocked.headers.get("X-RateLimit-Limit")).toBe("30")
+    })
+
     it("falls back to allow when ratelimiter construction fails", async () => {
         vi.resetModules()
         process.env.UPSTASH_REDIS_REST_URL = "u"

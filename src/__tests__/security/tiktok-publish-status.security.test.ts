@@ -11,7 +11,7 @@
  * 7  (injection — SQL, XSS, command, NoSQL strings passed only as an id)
  * 8  (unicode/encoding — emoji, null byte, control chars, RTL override)
  * 9  (size attacks — oversized publishId rejected before the upstream call)
- * 10 (rate limiting — route has no limiter; repeated reads stay consistent)
+ * 10 (rate limiting — 30 authenticated status checks per minute per session user)
  * 12 (race conditions — concurrent status reads)
  * 14 (HTTP header attacks — spoofed forwarding and host headers)
  * 15 (info disclosure — failures use a fixed message, no stack or paths)
@@ -29,6 +29,11 @@
 
 import { GET } from "@/app/api/platform/tiktok/publish/status/route"
 import { getValidTikTokToken } from "@/lib/tiktok/get-valid-token"
+import {
+    installTikTokReadRateLimitForTests,
+    resetTikTokReadRateLimitForTests,
+    TIKTOK_STATUS_LIMIT,
+} from "@/lib/tiktok/read-rate-limit"
 import { NextRequest } from "next/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -101,7 +106,11 @@ function makeGet(
 }
 
 describe("GET /api/platform/tiktok/publish/status — Attack Matrix", () => {
+    let now = 1_700_000_000_000
+
     beforeEach(() => {
+        now = 1_700_000_000_000
+        installTikTokReadRateLimitForTests(() => now)
         vi.clearAllMocks()
         mockGetServerSession.mockResolvedValue({
             user: { id: "test-user-123" },
@@ -115,6 +124,7 @@ describe("GET /api/platform/tiktok/publish/status — Attack Matrix", () => {
     })
 
     afterEach(() => {
+        resetTikTokReadRateLimitForTests()
         vi.clearAllMocks()
     })
 
@@ -358,13 +368,116 @@ describe("GET /api/platform/tiktok/publish/status — Attack Matrix", () => {
     })
 
     describe("Row 10 — Rate limiting", () => {
-        it("should keep repeated reads consistent because the route has no limiter", async () => {
+        it("should allow a 30 request per minute polling stream", async () => {
             const statuses = []
-            for (let i = 0; i < 8; i++) {
+            for (let i = 0; i < TIKTOK_STATUS_LIMIT; i++) {
+                now += 2_000
                 statuses.push((await GET(makeGet())).status)
             }
             expect(statuses.every(status => status === 200)).toBe(true)
-            expect(mockGetPublishStatus).toHaveBeenCalledTimes(8)
+            expect(mockGetPublishStatus).toHaveBeenCalledTimes(
+                TIKTOK_STATUS_LIMIT
+            )
+        })
+
+        it("should allow the exact threshold and reject the next request", async () => {
+            for (let i = 0; i < TIKTOK_STATUS_LIMIT; i++) {
+                expect((await GET(makeGet())).status).toBe(200)
+            }
+            const blocked = await GET(makeGet())
+            expect(blocked.status).toBe(429)
+            const body = await blocked.json()
+            expect(body).toEqual({
+                success: false,
+                error: "RATE_LIMIT_EXCEEDED",
+            })
+            expect(body.message).toBeUndefined()
+            expect(JSON.stringify(body)).not.toContain("pub-123")
+            expect(blocked.headers.get("Retry-After")).toBeTruthy()
+            expect(blocked.headers.get("X-RateLimit-Limit")).toBe(
+                String(TIKTOK_STATUS_LIMIT)
+            )
+            expect(blocked.headers.get("X-RateLimit-Remaining")).toBe("0")
+            expect(mockGetPublishStatus).toHaveBeenCalledTimes(
+                TIKTOK_STATUS_LIMIT
+            )
+        })
+
+        it("should reject a burst once the window is full", async () => {
+            const responses = await Promise.all(
+                Array.from({ length: TIKTOK_STATUS_LIMIT + 4 }, () =>
+                    GET(makeGet())
+                )
+            )
+            expect(
+                responses.filter(response => response.status === 200)
+            ).toHaveLength(TIKTOK_STATUS_LIMIT)
+            expect(
+                responses.filter(response => response.status === 429)
+            ).toHaveLength(4)
+            expect(mockGetPublishStatus).toHaveBeenCalledTimes(
+                TIKTOK_STATUS_LIMIT
+            )
+        })
+
+        it("should allow requests again after the window resets", async () => {
+            for (let i = 0; i < TIKTOK_STATUS_LIMIT; i++) {
+                expect((await GET(makeGet())).status).toBe(200)
+            }
+            expect((await GET(makeGet())).status).toBe(429)
+            now += 60_000
+            expect((await GET(makeGet())).status).toBe(200)
+            expect(mockGetPublishStatus).toHaveBeenCalledTimes(
+                TIKTOK_STATUS_LIMIT + 1
+            )
+        })
+
+        it("should isolate quota between authenticated users", async () => {
+            for (let i = 0; i < TIKTOK_STATUS_LIMIT; i++) {
+                expect((await GET(makeGet())).status).toBe(200)
+            }
+            mockGetServerSession.mockResolvedValue({
+                user: { id: "other-user" },
+            })
+            const other = await GET(makeGet())
+            expect(other.status).toBe(200)
+            expect(other.headers.get("X-RateLimit-Remaining")).toBe(
+                String(TIKTOK_STATUS_LIMIT - 1)
+            )
+        })
+
+        it("should not consume quota for unauthenticated or invalid requests", async () => {
+            mockGetServerSession.mockResolvedValueOnce(null)
+            expect((await GET(makeGet())).status).toBe(401)
+            mockGetServerSession.mockResolvedValueOnce({ user: { id: " " } })
+            expect((await GET(makeGet())).status).toBe(401)
+            expect((await GET(makeGet(ROUTE))).status).toBe(400)
+            const allowed = await GET(makeGet())
+            expect(allowed.status).toBe(200)
+            expect(allowed.headers.get("X-RateLimit-Remaining")).toBe(
+                String(TIKTOK_STATUS_LIMIT - 1)
+            )
+            expect(mockGetPublishStatus).toHaveBeenCalledTimes(1)
+        })
+
+        it("should ignore a spoofed user header when counting quota", async () => {
+            for (let i = 0; i < TIKTOK_STATUS_LIMIT; i++) {
+                expect(
+                    (
+                        await GET(
+                            makeGet(`${ROUTE}?publishId=pub-123`, {
+                                "x-user-id": `spoofed-${i}`,
+                            })
+                        )
+                    ).status
+                ).toBe(200)
+            }
+            const blocked = await GET(
+                makeGet(`${ROUTE}?publishId=pub-123`, {
+                    "x-user-id": "fresh-user",
+                })
+            )
+            expect(blocked.status).toBe(429)
         })
     })
 
