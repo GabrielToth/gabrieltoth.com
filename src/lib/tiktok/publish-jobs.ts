@@ -34,14 +34,16 @@ export async function updateTikTokPublishJob(input: {
     failReason?: string | null
 }): Promise<void> {
     const supabase = getAdminClient()
+    const updates: Record<string, unknown> = {
+        status: input.status,
+        updated_at: new Date().toISOString(),
+    }
+    if (input.postUrl !== undefined) updates.post_url = input.postUrl
+    if (input.failReason !== undefined) updates.fail_reason = input.failReason
+
     const { error } = await supabase
         .from("tiktok_publish_jobs")
-        .update({
-            status: input.status,
-            post_url: input.postUrl ?? null,
-            fail_reason: input.failReason ?? null,
-            updated_at: new Date().toISOString(),
-        })
+        .update(updates)
         .eq("publish_id", input.publishId)
     if (error) {
         throw new Error(`Failed to update TikTok publish job: ${error.message}`)

@@ -1,11 +1,10 @@
+import { createHash } from "crypto"
 import { createLogger } from "@/lib/logger"
 import { getAdminClient } from "@/lib/supabase/server"
+import { claimTikTokWebhookEvent, updateTikTokPublishJob } from "./publish-jobs"
 import type {
-    TikTokWebhookEvent,
     TikTokAuthorizationRemovedContent,
-    TikTokVideoUploadFailedContent,
-    TikTokVideoPublishCompletedContent,
-    TikTokPortabilityDownloadReadyContent,
+    TikTokWebhookEvent,
 } from "./webhook-types"
 
 const logger = createLogger("TikTokWebhookHandler")
@@ -14,6 +13,47 @@ export interface WebhookHandlerResult {
     handled: number
     errors: number
     details: string[]
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function parseContent(value: string): Record<string, unknown> {
+    const parsed: unknown = JSON.parse(value)
+    if (!isRecord(parsed)) {
+        throw new Error("Webhook content must be a JSON object")
+    }
+    return parsed
+}
+
+function requiredString(
+    content: Record<string, unknown>,
+    field: string,
+    maxLength = 256
+): string {
+    const value = content[field]
+    if (
+        typeof value !== "string" ||
+        !value.trim() ||
+        value.length > maxLength
+    ) {
+        throw new Error(`Invalid webhook content field: ${field}`)
+    }
+    return value
+}
+
+function createEventKey(
+    event: TikTokWebhookEvent,
+    content: Record<string, unknown>
+): string {
+    const material = JSON.stringify({
+        event: event.event,
+        createTime: event.create_time,
+        userOpenId: event.user_openid ?? null,
+        content,
+    })
+    return createHash("sha256").update(material).digest("hex")
 }
 
 export async function handleTikTokWebhookEvent(
@@ -26,50 +66,97 @@ export async function handleTikTokWebhookEvent(
     }
 
     try {
+        const content = parseContent(event.content)
+        const publishId =
+            typeof content.publish_id === "string"
+                ? content.publish_id
+                : undefined
+
         switch (event.event) {
             case "authorization.removed": {
-                const content = JSON.parse(
-                    event.content
-                ) as TikTokAuthorizationRemovedContent
-                await handleAuthorizationRemoved(content)
-                result.handled++
-                result.details.push(
-                    `authorization.removed:${content.user_open_id}`
+                await handleAuthorizationRemoved(
+                    event.user_openid,
+                    content as TikTokAuthorizationRemovedContent
                 )
                 break
             }
 
             case "video.upload.failed": {
-                const content = JSON.parse(
-                    event.content
-                ) as TikTokVideoUploadFailedContent
-                handleVideoUploadFailed(content)
-                result.handled++
-                result.details.push(`video.upload.failed:${content.publish_id}`)
+                const shareId = requiredString(content, "share_id")
+                logger.warn("TikTok Video Kit upload failed", { shareId })
                 break
             }
 
             case "video.publish.completed": {
-                const content = JSON.parse(
-                    event.content
-                ) as TikTokVideoPublishCompletedContent
-                handleVideoPublishCompleted(content)
-                result.handled++
-                result.details.push(
-                    `video.publish.completed:${content.publish_id}`
-                )
+                const shareId = requiredString(content, "share_id")
+                logger.info("TikTok Video Kit publish completed", { shareId })
                 break
             }
 
             case "portability.download.ready": {
-                const content = JSON.parse(
-                    event.content
-                ) as TikTokPortabilityDownloadReadyContent
-                handlePortabilityDownloadReady(content)
-                result.handled++
-                result.details.push(
-                    `portability.download.ready:${content.user_open_id}`
-                )
+                const requestId = content.request_id
+                if (
+                    typeof requestId !== "number" ||
+                    !Number.isSafeInteger(requestId) ||
+                    requestId < 1
+                ) {
+                    throw new Error("Invalid portability request id")
+                }
+                logger.info("TikTok portability download is ready")
+                break
+            }
+
+            case "post.publish.failed": {
+                const id = requiredString(content, "publish_id", 64)
+                const reason = requiredString(content, "reason")
+                requiredString(content, "publish_type", 32)
+                await updateTikTokPublishJob({
+                    publishId: id,
+                    status: "failed",
+                    failReason: reason,
+                })
+                break
+            }
+
+            case "post.publish.complete": {
+                const id = requiredString(content, "publish_id", 64)
+                requiredString(content, "publish_type", 32)
+                await updateTikTokPublishJob({
+                    publishId: id,
+                    status: "published",
+                })
+                break
+            }
+
+            case "post.publish.inbox_delivered": {
+                const id = requiredString(content, "publish_id", 64)
+                requiredString(content, "publish_type", 32)
+                await updateTikTokPublishJob({
+                    publishId: id,
+                    status: "processing",
+                })
+                break
+            }
+
+            case "post.publish.publicly_available": {
+                const id = requiredString(content, "publish_id", 64)
+                requiredString(content, "post_id", 128)
+                requiredString(content, "publish_type", 32)
+                await updateTikTokPublishJob({
+                    publishId: id,
+                    status: "published",
+                })
+                break
+            }
+
+            case "post.publish.no_longer_publicaly_available": {
+                const id = requiredString(content, "publish_id", 64)
+                requiredString(content, "post_id", 128)
+                requiredString(content, "publish_type", 32)
+                await updateTikTokPublishJob({
+                    publishId: id,
+                    status: "published",
+                })
                 break
             }
 
@@ -77,18 +164,29 @@ export async function handleTikTokWebhookEvent(
                 logger.info("Unhandled TikTok webhook event type", {
                     event: event.event,
                 })
-                result.details.push(`unhandled:${event.event}`)
-                break
+                result.details.push("unhandled")
+                return result
         }
+
+        // All side effects above are idempotent, so retries remain safe if
+        // storing the receipt fails after the job update or account cleanup.
+        const isNewEvent = await claimTikTokWebhookEvent({
+            eventKey: createEventKey(event, content),
+            eventType: event.event,
+            publishId,
+        })
+
+        result.handled = 1
+        result.details.push(
+            isNewEvent ? `processed:${event.event}` : `duplicate:${event.event}`
+        )
     } catch (error) {
         logger.error("Error processing TikTok webhook event", {
             event: event.event,
-            error: error instanceof Error ? error.message : String(error),
+            error: error instanceof Error ? error.message : "Unknown error",
         })
-        result.errors++
-        result.details.push(
-            `error:${event.event}:${error instanceof Error ? error.message : "Unknown"}`
-        )
+        result.errors = 1
+        result.details.push(`error:${event.event}`)
     }
 
     logger.info("TikTok webhook event processed", {
@@ -100,26 +198,26 @@ export async function handleTikTokWebhookEvent(
 }
 
 /**
- * The user revoked the app from TikTok. Drop the stored token and the
- * linked account so no data or access survives the revocation.
- * The open id is saved as `platform_user_id` during the OAuth callback.
+ * TikTok has already revoked the token before sending this notification.
+ * Remove only the linked account and its stored token, never user content.
  */
 async function handleAuthorizationRemoved(
+    openId: string | undefined,
     content: TikTokAuthorizationRemovedContent
 ): Promise<void> {
-    const openId = content.user_open_id
-    logger.info("TikTok authorization removed by user", {
-        openId,
-        appId: content.app_id,
-    })
-
-    if (!openId) {
-        logger.warn("authorization.removed event without user_open_id")
-        return
+    if (!openId || !openId.trim() || openId.length > 128) {
+        throw new Error("authorization.removed event has no valid user_openid")
+    }
+    if (
+        typeof content.reason !== "number" ||
+        !Number.isInteger(content.reason) ||
+        content.reason < 0 ||
+        content.reason > 5
+    ) {
+        throw new Error("authorization.removed event has an invalid reason")
     }
 
     const supabase = getAdminClient()
-
     const { data: links, error: lookupError } = await supabase
         .from("social_networks")
         .select("user_id")
@@ -127,7 +225,7 @@ async function handleAuthorizationRemoved(
         .eq("platform_user_id", openId)
 
     if (lookupError) {
-        throw new Error(`Failed to look up TikTok link: ${lookupError.message}`)
+        throw new Error("Failed to look up revoked TikTok link")
     }
 
     const userIds = [
@@ -142,9 +240,7 @@ async function handleAuthorizationRemoved(
             .in("user_id", userIds)
 
         if (tokenError) {
-            throw new Error(
-                `Failed to delete TikTok token: ${tokenError.message}`
-            )
+            throw new Error("Failed to remove revoked TikTok token")
         }
     }
 
@@ -155,42 +251,6 @@ async function handleAuthorizationRemoved(
         .eq("platform_user_id", openId)
 
     if (linkError) {
-        throw new Error(`Failed to delete TikTok link: ${linkError.message}`)
+        throw new Error("Failed to remove revoked TikTok link")
     }
-
-    logger.info("TikTok link removed after authorization revocation", {
-        openId,
-        users: userIds.length,
-    })
-}
-
-function handleVideoUploadFailed(
-    content: TikTokVideoUploadFailedContent
-): void {
-    logger.warn("TikTok video upload failed", {
-        openId: content.user_open_id,
-        publishId: content.publish_id,
-        failReason: content.fail_reason,
-        failCode: content.fail_code,
-    })
-}
-
-function handleVideoPublishCompleted(
-    content: TikTokVideoPublishCompletedContent
-): void {
-    logger.info("TikTok video publish completed", {
-        openId: content.user_open_id,
-        publishId: content.publish_id,
-        videoId: content.video_id,
-        title: content.title,
-    })
-}
-
-function handlePortabilityDownloadReady(
-    content: TikTokPortabilityDownloadReadyContent
-): void {
-    logger.info("TikTok portability download ready", {
-        openId: content.user_open_id,
-        expirationTime: content.expiration_time,
-    })
 }
