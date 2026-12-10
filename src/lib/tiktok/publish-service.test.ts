@@ -69,8 +69,7 @@ describe("TikTok publish service", () => {
                 totalChunkCount: 2,
             })
             expect(
-                videoSize -
-                    TIKTOK_MAX_CHUNK_BYTES * (plan!.totalChunkCount - 1)
+                videoSize - TIKTOK_MAX_CHUNK_BYTES * (plan!.totalChunkCount - 1)
             ).toBe(TIKTOK_MAX_CHUNK_BYTES + 1)
             expect(TIKTOK_MAX_CHUNK_BYTES + 1).toBeLessThanOrEqual(
                 TIKTOK_MAX_FINAL_CHUNK_BYTES
@@ -167,11 +166,15 @@ describe("TikTok publish service", () => {
                 .mockResolvedValueOnce({ status: 206 } as Response)
                 .mockResolvedValueOnce({ status: 201 } as Response)
 
-            await uploadTikTokVideo(video, "https://upload.example.test/video", {
-                videoSize,
-                chunkSize,
-                totalChunkCount: 2,
-            })
+            await uploadTikTokVideo(
+                video,
+                "https://upload.example.test/video",
+                {
+                    videoSize,
+                    chunkSize,
+                    totalChunkCount: 2,
+                }
+            )
 
             expect(fetchMock).toHaveBeenCalledTimes(2)
             const firstRequest = fetchMock.mock.calls[0][1]
@@ -407,9 +410,7 @@ describe("TikTok publish service", () => {
                     maxAttempts: 3,
                     intervalMs: 2000,
                 })
-            ).rejects.toThrow(
-                "Timed out waiting for TikTok publish completion"
-            )
+            ).rejects.toThrow("Timed out waiting for TikTok publish completion")
             expect(sleep).toHaveBeenCalledTimes(2)
         })
     })

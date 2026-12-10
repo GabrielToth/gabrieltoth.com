@@ -207,11 +207,7 @@ export async function uploadTikTokVideo(
         throw new Error("Invalid TikTok upload chunk plan")
     }
 
-    for (
-        let chunkIndex = 0;
-        chunkIndex < plan.totalChunkCount;
-        chunkIndex++
-    ) {
+    for (let chunkIndex = 0; chunkIndex < plan.totalChunkCount; chunkIndex++) {
         const start = chunkIndex * plan.chunkSize
         const isFinal = chunkIndex === plan.totalChunkCount - 1
         // The final request absorbs every trailing byte, even when that makes
@@ -256,8 +252,7 @@ export async function pollTikTokPublishStatus(
     const maxAttempts = options.maxAttempts ?? 120
     const intervalMs = options.intervalMs ?? 2000
     const sleep =
-        options.sleep ??
-        (ms => new Promise(resolve => setTimeout(resolve, ms)))
+        options.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms)))
 
     if (!publishId || maxAttempts < 1) {
         throw new Error("Timed out waiting for TikTok publish completion")
@@ -274,9 +269,7 @@ export async function pollTikTokPublishStatus(
         if (data.status === "PUBLISH_COMPLETE") {
             return {
                 postUrl:
-                    typeof data.postUrl === "string"
-                        ? data.postUrl
-                        : undefined,
+                    typeof data.postUrl === "string" ? data.postUrl : undefined,
             }
         }
         if (data.status === "FAILED") {
