@@ -268,13 +268,26 @@
             "allActions": "Alle Aktionen",
             "authentication": "Authentifizierung",
             "posts": "Beiträge & Veröffentlichungen",
+            "live": "Live-Aktivität",
             "channels": "Kanäle",
             "settings": "Einstellungen",
             "town": "Ortssuche",
             "less": "Weniger",
             "more": "Mehr",
             "detailedLogs": "Detaillierte Benutzeraktionsprotokolle ({count})",
-            "auditPolicy": "0-Client-Richtlinie aktiv • Standardaudit"
+            "auditPolicy": "0-Client-Richtlinie aktiv • Standardaudit",
+            "loading": "Aktivitätsdaten werden geladen...",
+            "retry": "Erneut versuchen",
+            "unauthorized": "Sie müssen angemeldet sein, um Aktivitätsdaten anzuzeigen.",
+            "loadError": "Aktivitätsdaten konnten nicht geladen werden.",
+            "noData": "Keine Aktivität in den letzten 7 Tagen aufgezeichnet.",
+            "noLogs": "Keine detaillierten Protokolle für den ausgewählten Filter verfügbar.",
+            "noIp": "Keine IP aufgezeichnet",
+            "cellTooltip": "Aktivitätsaufzeichnungen am {day}, um {time}: {count}",
+            "scheduledPost": "Beitrag geplant",
+            "publishedPost": "Beitrag veröffentlicht",
+            "failedPost": "Veröffentlichung fehlgeschlagen",
+            "liveActivity": "Live-Aktivität aufgezeichnet"
         }
     },
     "credits": {

@@ -268,13 +268,26 @@
             "allActions": "All Actions",
             "authentication": "Authentication",
             "posts": "Posts & Publishing",
+            "live": "Live Activity",
             "channels": "Channels",
             "settings": "Settings",
             "town": "Location Search",
             "less": "Less",
             "more": "More",
             "detailedLogs": "Detailed User Action Logs ({count})",
-            "auditPolicy": "0-client policy active • standard audit"
+            "auditPolicy": "0-client policy active • standard audit",
+            "loading": "Loading activity data...",
+            "retry": "Retry",
+            "unauthorized": "You must be logged in to view activity data.",
+            "loadError": "Failed to load activity data.",
+            "noData": "No activity recorded in the last 7 days.",
+            "noLogs": "No detailed logs available for the selected filter.",
+            "noIp": "No IP recorded",
+            "cellTooltip": "Activity records at {day}, {time}: {count}",
+            "scheduledPost": "Post scheduled",
+            "publishedPost": "Post published",
+            "failedPost": "Post publication failed",
+            "liveActivity": "Live activity recorded"
         }
     },
     "credits": {

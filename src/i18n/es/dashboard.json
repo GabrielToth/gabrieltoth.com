@@ -268,13 +268,26 @@
             "allActions": "Todas las acciones",
             "authentication": "Autenticación",
             "posts": "Posts y publicaciones",
+            "live": "Actividad en vivo",
             "channels": "Canales",
             "settings": "Ajustes",
             "town": "Búsqueda de ubicación",
             "less": "Menos",
             "more": "Más",
             "detailedLogs": "Registros detallados de acciones ({count})",
-            "auditPolicy": "Política 0-client activa • auditoría estándar"
+            "auditPolicy": "Política 0-client activa • auditoría estándar",
+            "loading": "Cargando datos de actividad...",
+            "retry": "Reintentar",
+            "unauthorized": "Debes iniciar sesión para ver los datos de actividad.",
+            "loadError": "Error al cargar los datos de actividad.",
+            "noData": "No hay actividad registrada en los últimos 7 días.",
+            "noLogs": "No hay registros detallados disponibles para el filtro seleccionado.",
+            "noIp": "Sin IP registrada",
+            "cellTooltip": "Registros de actividad en {day}, a las {time}: {count}",
+            "scheduledPost": "Post programado",
+            "publishedPost": "Post publicado",
+            "failedPost": "Error al publicar el post",
+            "liveActivity": "Actividad en vivo registrada"
         }
     },
     "credits": {
