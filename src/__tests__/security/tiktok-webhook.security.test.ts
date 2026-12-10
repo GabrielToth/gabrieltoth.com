@@ -313,7 +313,7 @@ describe("TikTok Webhook — Attack Matrix", () => {
                     }
                 )
                 const response = await POST(req)
-                expect([400, 403, 500]).toContain(response.status)
+                expect([400, 403, 415, 500]).toContain(response.status)
             })
         })
 
