@@ -7,12 +7,16 @@ import { NextRequest, NextResponse } from "next/server"
 
 const logger = createLogger("TikTokPublishStatusEndpoint")
 
+/**
+ * GET /api/platform/tiktok/publish/status
+ * Returns publish status for the authenticated user's TikTok account.
+ */
 export async function GET(request: NextRequest): Promise<NextResponse> {
     try {
         const session = await getServerSession(request)
         const userId = session?.user?.id
 
-        if (!userId) {
+        if (typeof userId !== "string" || !userId.trim()) {
             logger.warn("Missing user ID in TikTok publish status request")
             return NextResponse.json(
                 {
@@ -20,14 +24,20 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
                     error: "MISSING_USER_ID",
                     message: "User ID is required",
                 },
-                { status: 400 }
+                { status: 401 }
             )
         }
 
         const { searchParams } = new URL(request.url)
         const publishId = searchParams.get("publishId")
 
-        if (!publishId) {
+        if (
+            !publishId ||
+            !publishId.trim() ||
+            publishId.length > 128 ||
+            // eslint-disable-next-line no-control-regex -- TikTok IDs must not contain control characters.
+            /[\u0000-\u001F\u007F]/.test(publishId)
+        ) {
             return NextResponse.json(
                 {
                     success: false,
@@ -56,7 +66,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
             )
         }
 
-        logger.info("Checking TikTok publish status", { userId, publishId })
+        logger.info("Checking TikTok publish status", { userId })
 
         const status = await oauthService.getPublishStatus(
             accessToken,
@@ -80,7 +90,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
             {
                 success: false,
                 error: "STATUS_CHECK_FAILED",
-                message: err.message,
+                message: "Failed to check TikTok publish status",
             },
             { status: 500 }
         )

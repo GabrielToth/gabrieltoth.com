@@ -16,7 +16,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     try {
         const session = await getServerSession(request)
         const userId = session?.user?.id
-        if (!userId) {
+        if (typeof userId !== "string" || !userId.trim()) {
             return NextResponse.json(
                 { success: false, error: "MISSING_USER_ID" },
                 { status: 401 }
