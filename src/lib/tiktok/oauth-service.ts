@@ -1,5 +1,10 @@
 import { BaseService, ServiceError } from "../youtube/base-service"
 import { TikTokConfig } from "./config"
+import {
+    buildDirectPostBody,
+    planTikTokChunks,
+    type TikTokDirectPostInput,
+} from "./publish-service"
 
 export interface OAuthTokenResponse {
     accessToken: string
@@ -46,7 +51,13 @@ export interface TikTokVideo {
 }
 
 export interface CreatorInfo {
+    creatorAvatarUrl?: string
+    creatorUsername?: string
+    creatorNickname?: string
     privacyLevelOptions: string[]
+    commentDisabled: boolean
+    duetDisabled: boolean
+    stitchDisabled: boolean
     maxVideoPostDurationSec: number
 }
 
@@ -515,13 +526,32 @@ export class TikTokOAuthService extends BaseService {
         }
 
         const data = await response.json()
+        if (data.error?.code && data.error.code !== "ok") {
+            this.logger.warn("TikTok creator info rejected", {
+                code: data.error.code,
+            })
+            return null
+        }
+
+        const info = data.data
+        if (
+            !Array.isArray(info?.privacy_level_options) ||
+            info.privacy_level_options.length === 0 ||
+            typeof info?.max_video_post_duration_sec !== "number"
+        ) {
+            this.logger.warn("TikTok creator info missing required fields")
+            return null
+        }
 
         return {
-            privacyLevelOptions: data.data?.privacy_level_options || [
-                "SELF_ONLY",
-            ],
-            maxVideoPostDurationSec:
-                data.data?.max_video_post_duration_sec || 180,
+            creatorAvatarUrl: info.creator_avatar_url,
+            creatorUsername: info.creator_username,
+            creatorNickname: info.creator_nickname,
+            privacyLevelOptions: info.privacy_level_options,
+            commentDisabled: info.comment_disabled === true,
+            duetDisabled: info.duet_disabled === true,
+            stitchDisabled: info.stitch_disabled === true,
+            maxVideoPostDurationSec: info.max_video_post_duration_sec,
         }
     }
 
@@ -530,34 +560,47 @@ export class TikTokOAuthService extends BaseService {
         options: {
             source: "FILE_UPLOAD" | "PULL_FROM_URL"
             videoUrl?: string
+            videoSize?: number
             title: string
-            privacyLevel?: string
+            privacyLevel: string
             disableDuet?: boolean
             disableStitch?: boolean
             disableComment?: boolean
             brandContentToggle?: boolean
             brandOrganicToggle?: boolean
+            isAigc?: boolean
+            videoCoverTimestampMs?: number
         }
     ): Promise<VideoInitResponse> {
         this.assertReady()
 
-        const body: Record<string, unknown> = {
-            source: options.source,
+        const chunkPlan =
+            options.source === "FILE_UPLOAD"
+                ? planTikTokChunks(options.videoSize ?? 0)
+                : null
+        const body = buildDirectPostBody({
             title: options.title,
-            privacy_level: options.privacyLevel || "SELF_ONLY",
-            disable_duet: options.disableDuet || false,
-            disable_stitch: options.disableStitch || false,
-            disable_comment: options.disableComment || false,
-            brand_content_toggle: options.brandContentToggle || false,
-            brand_organic_toggle: options.brandOrganicToggle || false,
-        }
+            privacyLevel: options.privacyLevel,
+            disableDuet: options.disableDuet === true,
+            disableStitch: options.disableStitch === true,
+            disableComment: options.disableComment === true,
+            brandContentToggle: options.brandContentToggle === true,
+            brandOrganicToggle: options.brandOrganicToggle === true,
+            isAigc: options.isAigc === true,
+            videoCoverTimestampMs: options.videoCoverTimestampMs,
+            source: options.source,
+            videoUrl: options.videoUrl,
+            videoSize: chunkPlan?.videoSize,
+            chunkSize: chunkPlan?.chunkSize,
+            totalChunkCount: chunkPlan?.totalChunkCount,
+        } satisfies TikTokDirectPostInput)
 
-        if (options.source === "PULL_FROM_URL" && options.videoUrl) {
-            body.video_url = options.videoUrl
-        }
-
-        if (options.source === "FILE_UPLOAD") {
-            body.upload_method = "FILE_UPLOAD"
+        if (!body) {
+            throw new ServiceError(
+                "VIDEO_INIT_FAILED",
+                "Invalid Direct Post payload",
+                400
+            )
         }
 
         const response = await fetch(
@@ -566,7 +609,7 @@ export class TikTokOAuthService extends BaseService {
                 method: "POST",
                 headers: {
                     Authorization: `Bearer ${accessToken}`,
-                    "Content-Type": "application/json",
+                    "Content-Type": "application/json; charset=UTF-8",
                 },
                 body: JSON.stringify(body),
             }
@@ -574,7 +617,7 @@ export class TikTokOAuthService extends BaseService {
 
         const data = await response.json()
 
-        if (!response.ok) {
+        if (!response.ok || data.error?.code !== "ok") {
             throw new ServiceError(
                 "VIDEO_INIT_FAILED",
                 `Failed to initialize video publish: ${data.error?.message || data.error_description || "Unknown"}`,
@@ -596,15 +639,18 @@ export class TikTokOAuthService extends BaseService {
 
     async uploadVideoFile(
         uploadUrl: string,
-        videoBuffer: ArrayBuffer
+        videoBuffer: ArrayBuffer,
+        contentType = "video/mp4"
     ): Promise<boolean> {
         this.assertReady()
 
+        const total = videoBuffer.byteLength
         const response = await fetch(uploadUrl, {
             method: "PUT",
             headers: {
-                "Content-Type": "video/mp4",
-                "Content-Length": String(videoBuffer.byteLength),
+                "Content-Type": contentType,
+                "Content-Length": String(total),
+                "Content-Range": `bytes 0-${Math.max(total - 1, 0)}/${total}`,
             },
             body: videoBuffer,
         })

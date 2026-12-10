@@ -71,12 +71,13 @@ vi.mock("@/lib/logger", () => ({
     }),
 }))
 
-/** HMAC-SHA256 signature TikTok sends in X-Tiktok-Signature. */
-function sign(body: string): string {
-    return (
-        "sha256=" +
-        crypto.createHmac("sha256", WEBHOOK_SECRET).update(body).digest("hex")
-    )
+/** Official TikTok-Signature: t=<unix>,s=HMAC(timestamp + "." + body). */
+function sign(body: string, timestamp = "1700000000"): string {
+    const digest = crypto
+        .createHmac("sha256", WEBHOOK_SECRET)
+        .update(`${timestamp}.${body}`)
+        .digest("hex")
+    return `t=${timestamp},s=${digest}`
 }
 
 /** POST whose body is signed with the test secret. */
@@ -88,7 +89,7 @@ function signedRequest(
         method: "POST",
         headers: {
             "Content-Type": "application/json",
-            "X-Tiktok-Signature": sign(body),
+            "TikTok-Signature": sign(body),
             ...extraHeaders,
         },
         body,
@@ -98,6 +99,12 @@ function signedRequest(
 describe("TikTok Webhook — Attack Matrix", () => {
     beforeEach(() => {
         vi.clearAllMocks()
+        vi.useFakeTimers()
+        vi.setSystemTime(new Date("2023-11-14T22:13:20Z"))
+    })
+
+    afterEach(() => {
+        vi.useRealTimers()
     })
 
     afterEach(() => {
@@ -505,7 +512,7 @@ describe("TikTok Webhook — Attack Matrix", () => {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json",
-                            "X-Tiktok-Signature": "sha256=deadbeef",
+                            "TikTok-Signature": "t=1700000000,s=deadbeef",
                         },
                         body: validPayload,
                     }
@@ -516,10 +523,10 @@ describe("TikTok Webhook — Attack Matrix", () => {
 
             it("should reject a signature computed with the wrong secret", async () => {
                 const forged =
-                    "sha256=" +
+                    "t=1700000000,s=" +
                     crypto
                         .createHmac("sha256", "attacker-secret")
-                        .update(validPayload)
+                        .update(`1700000000.${validPayload}`)
                         .digest("hex")
                 const req = new NextRequest(
                     "http://localhost/api/webhooks/tiktok",
@@ -527,7 +534,7 @@ describe("TikTok Webhook — Attack Matrix", () => {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json",
-                            "X-Tiktok-Signature": forged,
+                            "TikTok-Signature": forged,
                         },
                         body: validPayload,
                     }

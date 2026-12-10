@@ -443,5 +443,28 @@
     "partialPublish": "Partial publication",
     "tagPlaceholder": "Type a tag and press Enter, or separate with commas",
     "clickToEdit": "Click to edit",
-    "removeFile": "Remove file"
+    "removeFile": "Remove file",
+    "tiktok": {
+        "settingsTitle": "TikTok post settings",
+        "creatorInfoFailed": "TikTok creator settings could not be loaded. Try again before posting.",
+        "privacy": "Who can view this video",
+        "privacyPlaceholder": "Select a privacy level",
+        "privateReviewNote": "Before app approval, TikTok only accepts private posts.",
+        "allowComment": "Allow comments",
+        "allowDuet": "Allow Duet",
+        "allowStitch": "Allow Stitch",
+        "brandOrganic": "Your brand",
+        "brandContent": "Branded content",
+        "aiGenerated": "AI-generated content",
+        "musicConsentBefore": "I agree to TikTok's",
+        "musicConsentLink": "Music Usage Confirmation",
+        "brandConsentBefore": "I agree to TikTok's",
+        "brandConsentLink": "Branded Content Policy",
+        "privacyLevels": {
+            "PUBLIC_TO_EVERYONE": "Everyone",
+            "MUTUAL_FOLLOW_FRIENDS": "Friends",
+            "FOLLOWER_OF_CREATOR": "Followers",
+            "SELF_ONLY": "Only me"
+        }
+    }
 }

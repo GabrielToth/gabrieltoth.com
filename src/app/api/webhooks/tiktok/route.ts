@@ -6,24 +6,41 @@ import { createLogger } from "@/lib/logger"
 
 const logger = createLogger("TikTokWebhook")
 
+const MAX_SIGNATURE_AGE_SECONDS = 5 * 60
+
 /**
- * TikTok signs webhook POSTs with HMAC-SHA256 of the raw body using the
- * app's Client Secret. The signature arrives in the `X-Tiktok-Signature`
- * header as `sha256=<hex>`. A missing or mismatched signature means the
- * request did not come from TikTok, so it is rejected before any parsing.
+ * Official header: `TikTok-Signature: t=<unix>,s=<hex>`.
+ * HMAC-SHA256 covers `"<timestamp>.<raw body>"` with the client secret.
+ * A stale timestamp is rejected even when the signature matches.
  */
-function verifySignature(rawBody: string, signature: string | null): boolean {
+function verifySignature(
+    rawBody: string,
+    header: string | null,
+    nowSeconds = Math.floor(Date.now() / 1000)
+): boolean {
     const secret = process.env.TIKTOK_CLIENT_SECRET
-    if (!secret || !signature) return false
+    if (!secret || !header) return false
 
-    const expected =
-        "sha256=" +
-        crypto.createHmac("sha256", secret).update(rawBody).digest("hex")
+    const parts = new Map<string, string>()
+    for (const element of header.split(",")) {
+        const separator = element.indexOf("=")
+        if (separator <= 0) return false
+        parts.set(element.slice(0, separator), element.slice(separator + 1))
+    }
+    const timestamp = parts.get("t")
+    const signature = parts.get("s")
+    if (!timestamp || !signature || !/^\d{10}$/.test(timestamp)) return false
+    if (!/^[0-9a-f]{64}$/i.test(signature)) return false
 
-    const provided = Buffer.from(signature)
-    const computed = Buffer.from(expected)
-    if (provided.length !== computed.length) return false
+    const age = Math.abs(nowSeconds - Number(timestamp))
+    if (age > MAX_SIGNATURE_AGE_SECONDS) return false
 
+    const expected = crypto
+        .createHmac("sha256", secret)
+        .update(`${timestamp}.${rawBody}`)
+        .digest("hex")
+    const provided = Buffer.from(signature, "hex")
+    const computed = Buffer.from(expected, "hex")
     return crypto.timingSafeEqual(provided, computed)
 }
 
@@ -43,7 +60,9 @@ export async function POST(req: NextRequest) {
     try {
         const rawBody = await req.text()
 
-        const signature = req.headers.get("x-tiktok-signature")
+        const signature =
+            req.headers.get("tiktok-signature") ||
+            req.headers.get("x-tiktok-signature")
         if (!verifySignature(rawBody, signature)) {
             logger.warn("Invalid or missing TikTok webhook signature")
             return new NextResponse("Forbidden", { status: 403 })

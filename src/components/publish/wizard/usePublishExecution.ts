@@ -10,8 +10,10 @@ import {
     type PublishWizardState,
     type PlatformResult,
     type YouTubeMetadata,
+    type TikTokMetadata,
     type MetaPublishMetadata,
     type WizardStep,
+    DEFAULT_TIKTOK_METADATA,
 } from "./types"
 
 export interface UsePublishExecutionProps {
@@ -61,6 +63,111 @@ export default function usePublishExecution({
                     success: false,
                     error: "Formato não suportado pela API oficial desta plataforma.",
                 })
+                continue
+            }
+
+            if (
+                platformId === "tiktok" &&
+                wizardState.contentType === "video"
+            ) {
+                const tiktokMeta =
+                    (wizardState.platformMetadata.tiktok as
+                        | TikTokMetadata
+                        | undefined) || DEFAULT_TIKTOK_METADATA
+                const videoFile = wizardState.content.videoFile
+                if (!videoFile) {
+                    results.push({
+                        platformId,
+                        success: false,
+                        error: "No video file selected",
+                    })
+                    continue
+                }
+                if (
+                    tiktokMeta.maxVideoPostDurationSec > 0 &&
+                    (wizardState.content.videoDurationSeconds ?? 0) >
+                        tiktokMeta.maxVideoPostDurationSec
+                ) {
+                    results.push({
+                        platformId,
+                        success: false,
+                        error: "TikTok video exceeds creator duration",
+                    })
+                    continue
+                }
+
+                try {
+                    const initResponse = await fetch(
+                        "/api/platform/tiktok/publish",
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                            },
+                            body: JSON.stringify({
+                                source: "FILE_UPLOAD",
+                                title: wizardState.content.text.slice(0, 2200),
+                                privacyLevel: tiktokMeta.privacyLevel,
+                                videoSize: videoFile.size,
+                                videoDurationSec:
+                                    wizardState.content.videoDurationSeconds,
+                                disableComment: tiktokMeta.disableComment,
+                                disableDuet: tiktokMeta.disableDuet,
+                                disableStitch: tiktokMeta.disableStitch,
+                                brandContentToggle:
+                                    tiktokMeta.brandContentToggle,
+                                brandOrganicToggle:
+                                    tiktokMeta.brandOrganicToggle,
+                                isAigc: tiktokMeta.isAigc,
+                                musicUsageConsent: tiktokMeta.musicUsageConsent,
+                                brandedContentConsent:
+                                    tiktokMeta.brandedContentConsent,
+                            }),
+                        }
+                    )
+                    const initData = await initResponse.json()
+                    if (!initResponse.ok || !initData.uploadUrl) {
+                        throw new Error(
+                            initData.message || "TikTok init failed"
+                        )
+                    }
+
+                    const chunkSize = initData.chunkSize as number
+                    const total = videoFile.size
+                    for (let offset = 0; offset < total; offset += chunkSize) {
+                        const end = Math.min(offset + chunkSize, total)
+                        const uploadResponse = await fetch(initData.uploadUrl, {
+                            method: "PUT",
+                            headers: {
+                                "Content-Type": videoFile.type || "video/mp4",
+                                "Content-Length": String(end - offset),
+                                "Content-Range": `bytes ${offset}-${end - 1}/${total}`,
+                            },
+                            body: videoFile.slice(offset, end),
+                        })
+                        if (
+                            !uploadResponse.ok &&
+                            uploadResponse.status !== 206
+                        ) {
+                            throw new Error("TikTok upload failed")
+                        }
+                    }
+
+                    results.push({
+                        platformId,
+                        success: true,
+                        videoId: initData.publishId,
+                    })
+                } catch (error) {
+                    results.push({
+                        platformId,
+                        success: false,
+                        error:
+                            error instanceof Error
+                                ? error.message
+                                : "TikTok publish failed",
+                    })
+                }
                 continue
             }
 
@@ -406,7 +513,7 @@ export default function usePublishExecution({
 
     const handleStartPublish = useCallback(() => {
         setCurrentStep(8)
-        handlePublish()
+        void handlePublish()
     }, [setCurrentStep, handlePublish])
 
     const handleRetry = useCallback(() => {

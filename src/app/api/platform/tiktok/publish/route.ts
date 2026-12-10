@@ -1,14 +1,49 @@
 import { getServerSession } from "@/lib/auth/get-server-session"
 import { createLogger } from "@/lib/logger"
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-import { getTokenStore } from "@/lib/token-store"
 import { getValidTikTokToken } from "@/lib/tiktok/get-valid-token"
 import { getTikTokConfig } from "@/lib/tiktok/config"
 import { getTikTokOAuthService } from "@/lib/tiktok/oauth-service"
+import { recordTikTokPublishJob } from "@/lib/tiktok/publish-jobs"
+import {
+    planTikTokChunks,
+    TIKTOK_PRIVACY_LEVELS,
+    captionUtf16Length,
+    TIKTOK_MAX_CAPTION_UTF16,
+} from "@/lib/tiktok/publish-service"
 import { NextRequest, NextResponse } from "next/server"
 
 const logger = createLogger("TikTokPublishEndpoint")
 
+const ALLOWED_KEYS = new Set([
+    "source",
+    "videoUrl",
+    "title",
+    "privacyLevel",
+    "disableDuet",
+    "disableStitch",
+    "disableComment",
+    "brandContentToggle",
+    "brandOrganicToggle",
+    "isAigc",
+    "videoSize",
+    "videoDurationSec",
+    "videoCoverTimestampMs",
+    "musicUsageConsent",
+    "brandedContentConsent",
+])
+
+function invalid(message: string): NextResponse {
+    return NextResponse.json(
+        { success: false, error: "VALIDATION_ERROR", message },
+        { status: 400 }
+    )
+}
+
+/**
+ * POST /api/platform/tiktok/publish
+ * Starts a TikTok Direct Post after creator info, explicit privacy selection,
+ * and Music Usage Confirmation. Does not transfer the video itself.
+ */
 export async function POST(request: NextRequest): Promise<NextResponse> {
     try {
         const session = await getServerSession(request)
@@ -58,119 +93,134 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
             )
         }
 
-        const allowedKeys = new Set([
-            "source",
-            "videoUrl",
-            "title",
-            "privacyLevel",
-            "disableDuet",
-            "disableStitch",
-            "disableComment",
-            "brandContentToggle",
-            "brandOrganicToggle",
-        ])
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+            return invalid("JSON object body is required")
+        }
+
         for (const key of Object.keys(body)) {
-            if (!allowedKeys.has(key)) {
-                return NextResponse.json(
-                    {
-                        success: false,
-                        error: "VALIDATION_ERROR",
-                        message: `Unexpected field: ${key}`,
-                    },
-                    { status: 400 }
-                )
+            if (!ALLOWED_KEYS.has(key)) {
+                return invalid(`Unexpected field: ${key}`)
             }
         }
 
-        const source = body.source as string | undefined
-        const videoUrl = body.videoUrl as string | undefined
-        const title = body.title as string | undefined
-
-        if (!source || typeof source !== "string") {
-            return NextResponse.json(
-                {
-                    success: false,
-                    error: "VALIDATION_ERROR",
-                    message:
-                        "source is required and must be FILE_UPLOAD or PULL_FROM_URL",
-                },
-                { status: 400 }
-            )
-        }
+        const source = body.source
+        const title = body.title
+        const privacyLevel = body.privacyLevel
 
         if (source !== "FILE_UPLOAD" && source !== "PULL_FROM_URL") {
-            return NextResponse.json(
-                {
-                    success: false,
-                    error: "VALIDATION_ERROR",
-                    message: "source must be FILE_UPLOAD or PULL_FROM_URL",
-                },
-                { status: 400 }
+            return invalid("source must be FILE_UPLOAD or PULL_FROM_URL")
+        }
+        if (typeof title !== "string" || !title.trim()) {
+            return invalid("title is required and must be a non-empty string")
+        }
+        if (captionUtf16Length(title) > TIKTOK_MAX_CAPTION_UTF16) {
+            return invalid("Title exceeds 2200 character limit")
+        }
+        if (
+            typeof privacyLevel !== "string" ||
+            !TIKTOK_PRIVACY_LEVELS.includes(
+                privacyLevel as (typeof TIKTOK_PRIVACY_LEVELS)[number]
             )
+        ) {
+            return invalid("privacyLevel must be one of the creator options")
+        }
+        if (body.musicUsageConsent !== true) {
+            return invalid("musicUsageConsent must be true")
         }
 
-        if (!title || typeof title !== "string" || !title.trim()) {
-            return NextResponse.json(
-                {
-                    success: false,
-                    error: "VALIDATION_ERROR",
-                    message: "title is required and must be a non-empty string",
-                },
-                { status: 400 }
+        const brandContent = body.brandContentToggle === true
+        const brandOrganic = body.brandOrganicToggle === true
+        if (brandContent && brandOrganic) {
+            return invalid("brand content and brand organic cannot both be set")
+        }
+        if (brandContent && body.brandedContentConsent !== true) {
+            return invalid(
+                "brandedContentConsent is required for brand content"
             )
         }
+        if (brandContent && privacyLevel === "SELF_ONLY") {
+            return invalid("brand content cannot be posted as SELF_ONLY")
+        }
 
-        if (title.length > 2200) {
+        for (const flag of [
+            "disableDuet",
+            "disableStitch",
+            "disableComment",
+            "isAigc",
+        ] as const) {
+            if (body[flag] !== undefined && typeof body[flag] !== "boolean") {
+                return invalid(`${flag} must be a boolean`)
+            }
+        }
+
+        const creatorInfo = await oauthService.queryCreatorInfo(accessToken)
+        if (!creatorInfo) {
             return NextResponse.json(
                 {
                     success: false,
-                    error: "VALIDATION_ERROR",
-                    message: "Title exceeds 2200 character limit",
+                    error: "CREATOR_INFO_FAILED",
+                    message: "TikTok creator info is unavailable",
                 },
-                { status: 400 }
+                { status: 502 }
             )
+        }
+        if (!creatorInfo.privacyLevelOptions.includes(privacyLevel)) {
+            return invalid("privacyLevel is not available for this creator")
+        }
+
+        let videoSize: number | undefined
+        let chunkSize: number | undefined
+        let totalChunkCount: number | undefined
+        if (source === "FILE_UPLOAD") {
+            if (typeof body.videoSize !== "number") {
+                return invalid("videoSize is required for FILE_UPLOAD")
+            }
+            const plan = planTikTokChunks(body.videoSize)
+            if (!plan) return invalid("videoSize cannot be transferred")
+            videoSize = plan.videoSize
+            chunkSize = plan.chunkSize
+            totalChunkCount = plan.totalChunkCount
+        } else if (typeof body.videoUrl !== "string" || !body.videoUrl) {
+            return invalid("videoUrl is required when source is PULL_FROM_URL")
         }
 
         if (
-            source === "PULL_FROM_URL" &&
-            (!videoUrl || typeof videoUrl !== "string")
+            typeof body.videoDurationSec === "number" &&
+            body.videoDurationSec > creatorInfo.maxVideoPostDurationSec
         ) {
-            return NextResponse.json(
-                {
-                    success: false,
-                    error: "VALIDATION_ERROR",
-                    message:
-                        "videoUrl is required when source is PULL_FROM_URL",
-                },
-                { status: 400 }
-            )
+            return invalid("video exceeds the creator duration limit")
         }
 
         logger.info("TikTok publish requested", { userId, source })
 
-        const creatorInfo = await oauthService.queryCreatorInfo(accessToken)
-
-        logger.info("TikTok creator info retrieved", {
-            userId,
-            maxDuration: creatorInfo?.maxVideoPostDurationSec,
-        })
-
         const initResult = await oauthService.initVideoPublish(accessToken, {
-            source: source as "FILE_UPLOAD" | "PULL_FROM_URL",
-            videoUrl,
-            title,
-            privacyLevel: (body.privacyLevel as string) || "SELF_ONLY",
-            disableDuet: body.disableDuet as boolean,
-            disableStitch: body.disableStitch as boolean,
-            disableComment: body.disableComment as boolean,
-            brandContentToggle: body.brandContentToggle as boolean,
-            brandOrganicToggle: body.brandOrganicToggle as boolean,
+            source,
+            videoUrl:
+                typeof body.videoUrl === "string" ? body.videoUrl : undefined,
+            videoSize,
+            title: title.trim(),
+            privacyLevel,
+            disableDuet: creatorInfo.duetDisabled || body.disableDuet === true,
+            disableStitch:
+                creatorInfo.stitchDisabled || body.disableStitch === true,
+            disableComment:
+                creatorInfo.commentDisabled || body.disableComment === true,
+            brandContentToggle: brandContent,
+            brandOrganicToggle: brandOrganic,
+            isAigc: body.isAigc === true,
+            videoCoverTimestampMs:
+                typeof body.videoCoverTimestampMs === "number"
+                    ? body.videoCoverTimestampMs
+                    : undefined,
         })
 
-        logger.info("TikTok video publish initialized", {
+        await recordTikTokPublishJob({
             userId,
             publishId: initResult.publishId,
-            uploadMethod: initResult.uploadMethod,
+            privacyLevel,
+            videoSize: videoSize ?? null,
+            chunkSize: chunkSize ?? null,
+            totalChunkCount: totalChunkCount ?? null,
         })
 
         return NextResponse.json(
@@ -179,9 +229,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
                 publishId: initResult.publishId,
                 uploadUrl: initResult.uploadUrl,
                 uploadMethod: initResult.uploadMethod,
+                chunkSize: chunkSize ?? null,
+                totalChunkCount: totalChunkCount ?? null,
                 message:
                     source === "FILE_UPLOAD"
-                        ? "Upload your video file to the uploadUrl via PUT, then poll /api/platform/tiktok/publish/status"
+                        ? "Upload the video to uploadUrl with Content-Range, then poll status"
                         : "TikTok will fetch the video from the provided URL",
             },
             { status: 201 }
@@ -194,7 +246,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
             {
                 success: false,
                 error: "PUBLISH_FAILED",
-                message: err.message,
+                message: "Failed to start TikTok publish",
             },
             { status: 500 }
         )

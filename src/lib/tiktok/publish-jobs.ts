@@ -1,0 +1,69 @@
+import { getAdminClient } from "@/lib/supabase/server"
+
+export interface TikTokPublishJobInsert {
+    userId: string
+    publishId: string
+    privacyLevel: string
+    videoSize: number | null
+    chunkSize: number | null
+    totalChunkCount: number | null
+}
+
+export async function recordTikTokPublishJob(
+    job: TikTokPublishJobInsert
+): Promise<void> {
+    const supabase = getAdminClient()
+    const { error } = await supabase.from("tiktok_publish_jobs").insert({
+        user_id: job.userId,
+        publish_id: job.publishId,
+        status: "initialized",
+        privacy_level: job.privacyLevel,
+        video_size: job.videoSize,
+        chunk_size: job.chunkSize,
+        total_chunk_count: job.totalChunkCount,
+    })
+    if (error) {
+        throw new Error(`Failed to record TikTok publish job: ${error.message}`)
+    }
+}
+
+export async function updateTikTokPublishJob(input: {
+    publishId: string
+    status: "uploading" | "processing" | "published" | "failed" | "revoked"
+    postUrl?: string | null
+    failReason?: string | null
+}): Promise<void> {
+    const supabase = getAdminClient()
+    const { error } = await supabase
+        .from("tiktok_publish_jobs")
+        .update({
+            status: input.status,
+            post_url: input.postUrl ?? null,
+            fail_reason: input.failReason ?? null,
+            updated_at: new Date().toISOString(),
+        })
+        .eq("publish_id", input.publishId)
+    if (error) {
+        throw new Error(`Failed to update TikTok publish job: ${error.message}`)
+    }
+}
+
+/**
+ * Record a webhook once. Returns false when the same event was already stored,
+ * so at-least-once delivery does not apply the side effect twice.
+ */
+export async function claimTikTokWebhookEvent(input: {
+    eventKey: string
+    eventType: string
+    publishId?: string | null
+}): Promise<boolean> {
+    const supabase = getAdminClient()
+    const { error } = await supabase.from("tiktok_webhook_events").insert({
+        event_key: input.eventKey,
+        event_type: input.eventType,
+        publish_id: input.publishId ?? null,
+    })
+    if (!error) return true
+    if (error.code === "23505") return false
+    throw new Error(`Failed to record TikTok webhook: ${error.message}`)
+}
