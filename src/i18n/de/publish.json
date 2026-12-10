@@ -355,6 +355,7 @@
         "scheduleNow": "Jetzt veröffentlichen",
         "scheduleLater": "Für später planen",
         "scheduleWarning": "Wenn du planst und den Browser schließt, wird das Video hochgeladen, wenn du zurückkommst und eingeloggt bist. Die Verarbeitung erfolgt lokal.",
+        "tiktokScheduleBlocked": "TikTok kann nicht geplant werden. Veröffentliche jetzt oder entferne TikTok, bevor du fortfährst.",
         "membersOnly": "Nur für Mitglieder",
         "membersOnlyHint": "Nur Kanalmitglieder können diesen Beitrag sehen"
     },

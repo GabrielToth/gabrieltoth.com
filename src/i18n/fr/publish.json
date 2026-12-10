@@ -355,6 +355,7 @@
         "scheduleNow": "Publier now",
         "scheduleLater": "Programmer for later",
         "scheduleWarning": "If you schedule and close the browser, the video will be uploaded when you return and are logged in. Processing is local. ",
+        "tiktokScheduleBlocked": "TikTok ne peut pas être programmé. Publiez maintenant ou retirez TikTok avant de continuer.",
         "membersOnly": "Réservé aux membres",
         "membersOnlyHint": "Seuls les membres de la chaîne pourront voir cette publication"
     },
