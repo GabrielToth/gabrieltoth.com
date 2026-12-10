@@ -32,12 +32,19 @@ export function resetRateLimiterForTests(): void {
 }
 
 function readRedisCredentials(): { url: string; token: string } | null {
-    const url =
-        process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL
-    const token =
-        process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN
-    if (!url || !token) return null
-    return { url, token }
+    const upstashUrl = process.env.UPSTASH_REDIS_REST_URL
+    const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN
+    if (upstashUrl && upstashToken) {
+        return { url: upstashUrl, token: upstashToken }
+    }
+
+    const vercelUrl = process.env.KV_REST_API_URL
+    const vercelToken = process.env.KV_REST_API_TOKEN
+    if (vercelUrl && vercelToken) {
+        return { url: vercelUrl, token: vercelToken }
+    }
+
+    return null
 }
 
 function getRatelimiter(): Ratelimit | null {

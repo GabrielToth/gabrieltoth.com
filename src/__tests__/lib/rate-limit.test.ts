@@ -103,6 +103,24 @@ describe("lib/rate-limit", () => {
         delete process.env.KV_REST_API_TOKEN
     })
 
+    it("does not mix partial credentials from different Upstash variable pairs", async () => {
+        vi.resetModules()
+        delete process.env.UPSTASH_REDIS_REST_TOKEN
+        delete process.env.KV_REST_API_URL
+        process.env.UPSTASH_REDIS_REST_URL = "https://upstash.example"
+        process.env.KV_REST_API_TOKEN = "vercel-token"
+
+        const rate = await import("@/lib/rate-limit")
+        rate.resetRateLimiterForTests()
+        const result = await rate.rateLimitByKey("partial-credentials")
+
+        expect(result.success).toBe(true)
+        expect(result.limit).toBe(9999)
+
+        delete process.env.UPSTASH_REDIS_REST_URL
+        delete process.env.KV_REST_API_TOKEN
+    })
+
     it("selects a named window without changing the default policy", async () => {
         vi.resetModules()
         process.env.UPSTASH_REDIS_REST_URL = "https://example.upstash.io"
