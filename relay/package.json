@@ -12,16 +12,16 @@
         "dotenv": "18.0.10",
         "googleapis": "191.0.0",
         "jsonwebtoken": "9.0.3",
-        "ws": "8.23.1"
+        "ws": "8.23.2"
     },
     "devDependencies": {
         "@types/jsonwebtoken": "9.0.10",
-        "@types/node": "26.6.11",
+        "@types/node": "26.6.12",
         "@types/ws": "8.18.2",
-        "tsx": "4.23.15",
-        "typescript": "7.2.0-dev.20261208.1"
+        "tsx": "4.23.16",
+        "typescript": "7.2.0-dev.20261212.1"
     },
     "allowScripts": {
-        "esbuild@0.28.1": true
+        "esbuild@0.28.2": true
     }
 }
