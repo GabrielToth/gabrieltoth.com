@@ -7,6 +7,21 @@ import { logger } from "@/lib/logger"
 import { cn } from "@/lib/utils"
 import { useTranslations } from "next-intl"
 import React, { useEffect, useState } from "react"
+import {
+    Activity,
+    BarChart3,
+    Camera,
+    Compass,
+    Link2,
+    LockKeyhole,
+    LogOut,
+    MessageSquare,
+    Play,
+    Radio,
+    Repeat2,
+    Settings,
+    Video,
+} from "lucide-react"
 import { NotificationBell } from "./NotificationBell"
 
 export type DashboardTab =
@@ -146,24 +161,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
 
     const navItems = [
-        { id: "discover", label: t("discover"), icon: "🌐" },
-        { id: "publish", label: t("publish"), icon: "📝" },
-        { id: "live", label: t("live"), icon: "📡" },
-        { id: "chat-commands", label: t("chatCommands"), icon: "💬" },
-        { id: "insights", label: t("insights"), icon: "📊" },
-        { id: "repost", label: t("repost"), icon: "🔄" },
-        { id: "channels", label: t("channels"), icon: "🔗" },
-        { id: "settings", label: t("settings"), icon: "⚙️" },
-        { id: "privacy", label: t("privacy"), icon: "🔒" },
+        { id: "discover", label: t("discover"), icon: Compass },
+        { id: "publish", label: t("publish"), icon: Video },
+        { id: "live", label: t("live"), icon: Radio },
+        { id: "chat-commands", label: t("chatCommands"), icon: MessageSquare },
+        { id: "insights", label: t("insights"), icon: BarChart3 },
+        { id: "repost", label: t("repost"), icon: Repeat2 },
+        { id: "channels", label: t("channels"), icon: Link2 },
+        { id: "settings", label: t("settings"), icon: Settings },
+        { id: "privacy", label: t("privacy"), icon: LockKeyhole },
     ] as const
 
     const channels = [
-        { id: "youtube", name: "YouTube", icon: "▶️" },
-        { id: "facebook", name: "Facebook", icon: "f" },
-        { id: "instagram", name: "Instagram", icon: "📷" },
-        { id: "twitter", name: "Twitter/X", icon: "𝕏" },
-        { id: "tiktok", name: "TikTok", icon: "♪" },
-        { id: "linkedin", name: "LinkedIn", icon: "in" },
+        { id: "youtube", name: "YouTube", icon: Play },
+        { id: "facebook", name: "Facebook", icon: Activity },
+        { id: "instagram", name: "Instagram", icon: Camera },
+        { id: "twitter", name: "Twitter/X", icon: Activity },
+        { id: "tiktok", name: "TikTok", icon: Activity },
+        { id: "linkedin", name: "LinkedIn", icon: Activity },
     ] as const
 
     const STATUS_DOT: Record<ChannelStatus, { color: string; label: string }> =
@@ -214,7 +229,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                 activeTab === item.id ? "page" : undefined
                             }
                         >
-                            <span className="mr-3">{item.icon}</span>
+                            <item.icon className="mr-3 inline-block h-4 w-4 align-text-bottom" aria-hidden="true" />
                             {item.label}
                         </button>
                     ))}
@@ -242,7 +257,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                 })}
                                 disabled={connectingChannel === channel.id}
                             >
-                                {channel.icon}
+                                <channel.icon className="h-4 w-4" aria-hidden="true" />
                             </button>
                         ))}
                     </div>
@@ -270,7 +285,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         variant="ghost"
                         className="w-full justify-start text-foreground hover:bg-muted hover:text-foreground min-h-11 dark:text-foreground dark:hover:bg-accent dark:hover:text-foreground"
                     >
-                        <span className="mr-2">🚪</span>
+                        <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
                         {t("logout")}
                     </Button>
                 </div>
@@ -333,7 +348,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                 activeTab === item.id ? "page" : undefined
                             }
                         >
-                            <span className="mr-3">{item.icon}</span>
+                            <item.icon className="mr-3 inline-block h-4 w-4 align-text-bottom" aria-hidden="true" />
                             {item.label}
                         </button>
                     ))}
@@ -379,7 +394,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                             connectingChannel === channel.id
                                         }
                                     >
-                                        {channel.icon}
+                                        <channel.icon className="h-4 w-4" aria-hidden="true" />
                                     </button>
                                     {dot && (
                                         <span
@@ -418,7 +433,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         variant="ghost"
                         className="w-full justify-start text-foreground hover:bg-muted hover:text-foreground min-h-11 dark:text-foreground dark:hover:bg-accent dark:hover:text-foreground"
                     >
-                        <span className="mr-2">🚪</span>
+                        <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
                         {t("logout")}
                     </Button>
                 </div>

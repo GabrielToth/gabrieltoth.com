@@ -8,16 +8,12 @@ import { TutorialLauncher } from "@/components/tutorial/tutorial-launcher"
 
 export default function InsightsPage() {
     const t = useTranslations("dashboard.insights")
-    const [viewerHistory, setViewerHistory] = useState<
-        Array<{ timestamp: number; count: number }>
-    >([])
-    const [chatHistory, setChatHistory] = useState<
-        Array<{
-            timestamp: number
-            chattersCount: number
-            repeatChattersCount: number
-        }>
-    >([])
+    const [viewerMetrics, setViewerMetrics] = useState<{
+        currentViewers: number
+        peakViewers: number
+        avgViewers: number
+        totalSnapshots: number
+    } | null>(null)
 
     useEffect(() => {
         async function loadLiveMetrics() {
@@ -26,54 +22,7 @@ export default function InsightsPage() {
                 if (res.ok) {
                     const json = await res.json()
                     if (json.success && json.data) {
-                        const now = Date.now()
-                        setViewerHistory([
-                            {
-                                timestamp: now - 1800000,
-                                count: Math.round(
-                                    json.data.currentViewers * 0.5
-                                ),
-                            },
-                            {
-                                timestamp: now - 1200000,
-                                count: Math.round(
-                                    json.data.currentViewers * 0.8
-                                ),
-                            },
-                            {
-                                timestamp: now - 600000,
-                                count:
-                                    json.data.peakViewers ||
-                                    json.data.currentViewers,
-                            },
-                            { timestamp: now, count: json.data.currentViewers },
-                        ])
-                        setChatHistory([
-                            {
-                                timestamp: now - 1800000,
-                                chattersCount: 10,
-                                repeatChattersCount: 4,
-                            },
-                            {
-                                timestamp: now - 1200000,
-                                chattersCount: 20,
-                                repeatChattersCount: 10,
-                            },
-                            {
-                                timestamp: now - 600000,
-                                chattersCount: Math.round(
-                                    json.data.chatVelocityPerMinute * 1.5
-                                ),
-                                repeatChattersCount: 8,
-                            },
-                            {
-                                timestamp: now,
-                                chattersCount: Math.round(
-                                    json.data.chatVelocityPerMinute
-                                ),
-                                repeatChattersCount: 5,
-                            },
-                        ])
+                        setViewerMetrics(json.data)
                     }
                 }
             } catch (err) {
@@ -101,12 +50,7 @@ export default function InsightsPage() {
             </div>
 
             {/* Viewer Analytics (Viewer Retention & Chat Retention) */}
-            <div className="space-y-6">
-                <ViewerAnalyticsCard
-                    history={viewerHistory}
-                    chatHistory={chatHistory}
-                />
-            </div>
+            <ViewerAnalyticsCard metrics={viewerMetrics} />
 
             {/* General Insights */}
             <InsightsContainer />

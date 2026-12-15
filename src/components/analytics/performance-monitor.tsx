@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl"
 import { useEffect, useState } from "react"
 import { type Metric } from "web-vitals"
+import { BarChart3 } from "lucide-react"
 
 interface PerformanceMetrics {
     lcp?: number
@@ -104,7 +105,7 @@ const PerformanceMonitor = ({
                 className="fixed bottom-4 right-4 z-50 bg-primary text-primary-foreground p-3 rounded-full shadow-lg hover:bg-primary transition-colors"
                 title={t("toggleTitle")}
             >
-                📊
+                <BarChart3 className="h-5 w-5" aria-hidden="true" />
             </button>
 
             {/* Performance Panel */}
