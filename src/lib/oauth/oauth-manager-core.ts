@@ -109,28 +109,12 @@ export class OAuthManager {
             })
         }
 
-        // Twitter
-        if (
-            process.env.TWITTER_CLIENT_ID &&
-            process.env.TWITTER_CLIENT_SECRET
-        ) {
-            this.configs.set("twitter", {
-                clientId: process.env.TWITTER_CLIENT_ID,
-                clientSecret: process.env.TWITTER_CLIENT_SECRET,
-                redirectUri:
-                    process.env.TWITTER_REDIRECT_URI ||
-                    `${defaultBaseUrl}/api/oauth/callback/twitter`,
-                scopes: [
-                    "tweet.write",
-                    "tweet.read",
-                    "users.read",
-                    "offline.access",
-                ],
-                authorizationUrl: "https://twitter.com/i/oauth2/authorize",
-                tokenUrl: "https://api.twitter.com/2/oauth2/token",
-                revokeUrl: "https://api.twitter.com/2/oauth2/revoke",
-            })
-        }
+        // NOTE: Twitter/X is intentionally not configured here.
+        // New X Developer Console apps use OAuth 1.0a (3-legged), which has
+        // its own endpoints:
+        //   GET/POST /api/oauth/authorize/twitter
+        //   GET      /api/oauth/callback/twitter
+        // See src/lib/twitter/oauth1-service.ts.
 
         // LinkedIn
         if (
@@ -283,9 +267,6 @@ export class OAuthManager {
                 params.append("prompt", "consent")
             } else if (platform === "facebook") {
                 params.append("display", "popup")
-            } else if (platform === "twitter") {
-                params.append("code_challenge_method", "plain")
-                params.append("code_challenge", state)
             }
 
             const authorizationUrl = `${config.authorizationUrl}?${params.toString()}`

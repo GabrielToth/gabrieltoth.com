@@ -1,17 +1,13 @@
 import {
     GET as authorizeGET,
     POST as authorizePOST,
-} from "../../authorize/[platform]/route"
+} from "../../authorize/twitter/route"
 import { NextRequest, NextResponse } from "next/server"
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
-    return authorizeGET(request, {
-        params: Promise.resolve({ platform: "twitter" }),
-    })
+    return authorizeGET(request)
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-    return authorizePOST(request, {
-        params: Promise.resolve({ platform: "twitter" }),
-    })
+    return authorizePOST(request)
 }

@@ -8,6 +8,7 @@
 import { getServerSession } from "@/lib/auth/get-server-session"
 import { createLogger } from "@/lib/logger"
 import { getOAuthManager } from "@/lib/oauth"
+import { isTwitterConfigured } from "@/lib/twitter"
 import { getTokenStore } from "@/lib/token-store"
 import { NextRequest, NextResponse } from "next/server"
 
@@ -41,8 +42,12 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         const oauthManager = getOAuthManager()
         const tokenStore = getTokenStore()
 
-        // Get all supported platforms
-        const platforms = oauthManager.getSupportedPlatforms()
+        // Get all supported platforms. Twitter/X uses OAuth 1.0a and is not
+        // part of the OAuth 2.0 manager, so add it explicitly when configured.
+        const platforms = [...oauthManager.getSupportedPlatforms()]
+        if (isTwitterConfigured() && !platforms.includes("twitter")) {
+            platforms.push("twitter")
+        }
 
         // Get status for each platform
         const statuses: OAuthStatusResponse[] = []

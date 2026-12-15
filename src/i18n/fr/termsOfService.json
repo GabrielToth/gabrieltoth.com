@@ -1,6 +1,6 @@
 {
     "title": "Terms of Service ",
-    "lastUpdated": "Last updated: July 23, 2026 ",
+    "lastUpdated": "Last updated: December 15, 2026 ",
     "breadcrumbs": [
         {
             "name": "Home ",
@@ -42,7 +42,7 @@
         },
         "modifications": {
             "title": "8. Modifications to Terms ",
-            "text": "We reserve the right to modify, amend, or update these Terms at any time, in our sole discretion, to reflect changes in our services, business practices, legal or regulatory requirements, or for any other reason.\n\nNotification of Changes: We will notify you of material changes to these Terms through one or more of the following methods:\n- Posting the updated Terms on our website with a revised \"Last updated\" date at the top of this document\n- Sending an email notification to the address associated with your account (if applicable)\n- Displaying a prominent notice on our website requiring your acknowledgment\n\nEffective Date and Acceptance: Changes to these Terms become effective on the date they are posted on our website, unless otherwise specified. Your continued use of our website or services after the effective date of any changes constitutes your acceptance of the revised Terms. If you do not agree to the modified Terms, you must stop using our services immediately.\n\nPrior to any material change, we will provide notice at least 30 days in advance, giving you the opportunity to review the changes before they take effect.\n\nThese Terms were last modified on July 23, 2026. "
+            "text": "We reserve the right to modify, amend, or update these Terms at any time, in our sole discretion, to reflect changes in our services, business practices, legal or regulatory requirements, or for any other reason.\n\nNotification of Changes: We will notify you of material changes to these Terms through one or more of the following methods:\n- Posting the updated Terms on our website with a revised \"Last updated\" date at the top of this document\n- Sending an email notification to the address associated with your account (if applicable)\n- Displaying a prominent notice on our website requiring your acknowledgment\n\nEffective Date and Acceptance: Changes to these Terms become effective on the date they are posted on our website, unless otherwise specified. Your continued use of our website or services after the effective date of any changes constitutes your acceptance of the revised Terms. If you do not agree to the modified Terms, you must stop using our services immediately.\n\nPrior to any material change, we will provide notice at least 30 days in advance, giving you the opportunity to review the changes before they take effect.\n\nThese Terms were last modified on December 15, 2026. "
         },
         "termination": {
             "title": "9. Termination ",
@@ -59,6 +59,10 @@
         "youtubeApi": {
             "title": "12. Services API YouTube",
             "text": "Certaines parties de nos services utilisent YouTube API Services. En utilisant ces fonctionnalites, vous acceptez d'etre lie par les Conditions d'utilisation de YouTube (https://www.youtube.com/t/terms).\n\nVous acceptez egalement la Politique de confidentialite de Google (https://policies.google.com/privacy), qui explique comment Google traite les informations traitees par YouTube API Services.\n\nVous pouvez revoquer l'acces de cette application a votre compte Google a tout moment dans les parametres de securite Google : https://myaccount.google.com/permissions. Vous pouvez aussi deconnecter YouTube dans cette application. Apres la revocation, nous supprimons les donnees API YouTube associees a votre compte, sauf les identifiants que nous devons conserver pour des obligations comptables ou legales.\n\nNous ne telechargeons pas, ne copions pas, n'extrayons pas et ne republions pas de videos YouTube de tiers. Vous ne pouvez mettre en ligne que du contenu dont vous etes titulaire ou que vous etes autorise a publier."
+        },
+        "xApi": {
+            "title": "13. X (Twitter) API Services",
+            "text": "Certaines parties de nos services utilisent l'API X (Twitter/X) pour connecter votre compte X et publier le contenu que vous autorisez. En utilisant ces fonctionnalités, vous acceptez les Conditions d'utilisation de X (https://x.com/fr/tos) et l'X Developer Agreement and Policy (https://developer.x.com/en/developer-terms/agreement-and-policy).\n\nNous demandons uniquement les autorisations nécessaires pour lire votre profil de base et publier des posts en votre nom via OAuth 1.0a. Nous ne publions pas sans votre action, ne lisons pas vos messages privés et ne vendons pas les données X. Vous pouvez déconnecter X dans cette application à tout moment, ce qui supprime les jetons OAuth stockés ; vous pouvez également révoquer l'accès de l'application dans les paramètres de votre compte X à https://x.com/settings/connected_apps. La publication via l'API X est soumise aux limites de débit et aux crédits Pay Per Use de X, et la disponibilité n'est pas garantie."
         }
     },
     "bindingNote": "This document constitutes a legally binding agreement between you and Gabriel Toth Goncalves. By using our services, you acknowledge that you have read, understood, and agree to be bound by all of the terms and conditions set forth above. "

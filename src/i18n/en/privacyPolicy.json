@@ -10,7 +10,7 @@
         }
     ],
     "title": "Privacy Policy",
-    "lastUpdated": "Last updated: July 23, 2026",
+    "lastUpdated": "Last updated: December 15, 2026",
     "sections": [
         {
             "title": "1. Information We Collect",
@@ -63,6 +63,10 @@
         {
             "title": "13. Google and YouTube API Services",
             "content": "Some features use Google APIs and YouTube API Services, including sign-in, channel linking, video upload to channels you authorize, live chat, and analytics for those channels.\n\nBy using those features you agree to the YouTube Terms of Service: https://www.youtube.com/t/terms\n\nGoogle's handling of information received through YouTube API Services is also described in the Google Privacy Policy: https://policies.google.com/privacy\n\nRevoking access: You can revoke this application's access to your Google account at any time on the Google security settings page: https://myaccount.google.com/permissions\nYou can also disconnect YouTube from the channel settings in this application. Revocation deletes stored OAuth tokens and YouTube API data linked to your account.\n\nWhat we access: Depending on the permissions you grant, we may receive your Google account email and profile, YouTube channel identity, video metadata you upload, live broadcast status, and YouTube Analytics for channels you connect. We use this data only to provide the features you request (linking, publishing, live status, and analytics).\n\nRetention and deletion:\n- YouTube API data (channel statistics, video metadata returned by the API, analytics) is refreshed when you use the feature and is not kept as a stale cache for more than 30 days.\n- When you disconnect YouTube, revoke access at Google, or ask us to delete your account, we delete API-derived YouTube data and tokens. We may keep numeric identifiers only when required for accounting, fraud prevention, or legal obligations.\n- We do not sell YouTube API data. We do not use it for advertising. We do not download or reupload third-party YouTube videos."
+        },
+        {
+            "title": "14. X (Twitter) API Services",
+            "content": "Some features use the X (Twitter/X) API to connect your X account and publish posts you explicitly authorize. By using those features you agree to the X Terms of Service (https://x.com/en/tos) and the X Developer Agreement and Policy (https://developer.x.com/en/developer-terms/agreement-and-policy).\n\nWhat we access: Through OAuth 1.0a we receive your X user ID, username, display name, profile image URL, and the access token pair needed to sign API requests on your behalf. We use this data only to link your channel, show your account identity in the dashboard, and publish posts or replies you request.\n\nStorage and retention: OAuth tokens are encrypted at rest in our database. We keep a record of published post IDs and status. Tokens and X-derived profile data are deleted when you disconnect X in this application, revoke the app at https://x.com/settings/connected_apps, or delete your account.\n\nWe do not sell X API data, use it for advertising, read your direct messages, or post without your action. Posting is subject to X rate limits and Pay Per Use credits."
         }
     ],
     "complianceNote": "This policy complies with the Brazilian General Data Protection Law (LGPD - Lei No. 13.709/2018), the European General Data Protection Regulation (GDPR - Regulation EU 2016/679), and other applicable data protection regulations."

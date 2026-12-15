@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog"
 import { logger } from "@/lib/logger"
 import { useTranslations } from "next-intl"
-import { useParams } from "next/navigation"
+import { useParams, useSearchParams } from "next/navigation"
 import React, { useCallback, useEffect, useState } from "react"
 import { TutorialLauncher } from "@/components/tutorial/tutorial-launcher"
 import ByoTokenChannelFinder from "@/components/dashboard/channels/byo-token-channel-finder"
@@ -91,6 +91,30 @@ export default function ChannelsPage() {
     const [byoAccessToken, setByoAccessToken] = useState("")
     const [byoSubmitting, setByoSubmitting] = useState(false)
     const [byoError, setByoError] = useState<string | null>(null)
+    const searchParams = useSearchParams()
+    const [oauthNotice, setOAuthNotice] = useState<{
+        type: "success" | "error"
+        platform?: string
+    } | null>(null)
+
+    useEffect(() => {
+        const successPlatform = searchParams?.get("oauth_success")
+        const oauthError = searchParams?.get("oauth_error")
+        if (!successPlatform && !oauthError) return
+
+        if (successPlatform) {
+            setOAuthNotice({ type: "success", platform: successPlatform })
+        } else {
+            setOAuthNotice({ type: "error" })
+        }
+
+        // Remove OAuth result params so a refresh doesn't repeat the banner
+        const url = new URL(window.location.href)
+        url.searchParams.delete("oauth_success")
+        url.searchParams.delete("oauth_error")
+        url.searchParams.delete("oauth_error_description")
+        window.history.replaceState({}, "", url.toString())
+    }, [searchParams])
 
     const fetchChannels = useCallback(async () => {
         try {
@@ -292,6 +316,23 @@ export default function ChannelsPage() {
             {error && (
                 <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
                     {error}
+                </div>
+            )}
+
+            {oauthNotice && (
+                <div
+                    role="status"
+                    className={
+                        oauthNotice.type === "success"
+                            ? "rounded-md bg-emerald-500/15 p-3 text-sm text-emerald-700 dark:text-emerald-400"
+                            : "rounded-md bg-destructive/15 p-3 text-sm text-destructive"
+                    }
+                >
+                    {oauthNotice.type === "success"
+                        ? t("channels.oauthSuccess", {
+                              platform: oauthNotice.platform || "",
+                          })
+                        : t("channels.oauthError")}
                 </div>
             )}
 

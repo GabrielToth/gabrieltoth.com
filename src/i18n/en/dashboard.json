@@ -670,6 +670,8 @@
         "byoAccessTokenPlaceholderKwai": "Token or stream key (optional)",
         "byoErrorRequired": "Fill in the channel identifier and name.",
         "byoErrorConnect": "Failed to connect channel",
+        "oauthSuccess": "Connected to {platform} successfully.",
+        "oauthError": "Could not connect the account. Please try again.",
         "byoFinder": {
             "open": "Use my own token (BYO)",
             "title": "List channels with your own token",

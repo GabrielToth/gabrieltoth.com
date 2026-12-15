@@ -160,6 +160,18 @@ export function getTwitterConfig(env?: EnvironmentConfig): TwitterConfig {
     return configInstance
 }
 
+/**
+ * Whether the Twitter/X credentials required for OAuth 1.0a are present.
+ * Never throws (unlike getTwitterConfig).
+ */
+export function isTwitterConfigured(): boolean {
+    return Boolean(
+        process.env.TWITTER_CLIENT_ID &&
+        process.env.TWITTER_CLIENT_SECRET &&
+        process.env.TWITTER_REDIRECT_URI
+    )
+}
+
 export function resetTwitterConfig(): void {
     configInstance = null
 }
