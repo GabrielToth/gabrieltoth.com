@@ -357,19 +357,19 @@ export default function NetworkSelectStep({
 /** Map feature key to short label for badges */
 function feat_label(feat: string): string {
     const labels: Record<string, string> = {
-        text: "📝 Texto",
-        images: "🖼️ Imagens",
-        video: "🎬 Vídeo",
-        title: "🏷️ Título",
+        text: "Texto",
+        images: "Imagens",
+        video: "Vídeo",
+        title: "Título",
         tags: "# Tags",
-        audience_kids: "👶 Público",
-        ai_generated: "🤖 IA",
-        paid_promotion: "💰 Promoção",
-        monetization: "💵 Monetização",
-        content_restrictions: "⚠️ Diretrizes",
-        cards_end_screens: "🔗 Cards",
-        privacy_schedule: "🔒 Privacidade",
-        channel_selection: "📺 Canais",
+        audience_kids: "Público",
+        ai_generated: "IA",
+        paid_promotion: "Promoção paga",
+        monetization: "Monetização",
+        content_restrictions: "Diretrizes",
+        cards_end_screens: "Cards",
+        privacy_schedule: "Privacidade",
+        channel_selection: "Canais",
     }
     return labels[feat] || feat
 }

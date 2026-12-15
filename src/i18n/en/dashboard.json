@@ -207,6 +207,7 @@
         "date": "Date",
         "metrics": {
             "followers": "Followers",
+            "views": "Video Views",
             "engagement": "Engagement",
             "reach": "Reach",
             "impressions": "Impressions",
@@ -225,6 +226,8 @@
             "duration": "Duration",
             "peakViewers": "Peak Viewers",
             "averageViewers": "Average Viewers",
+            "currentViewers": "Current Viewers",
+            "samples": "Recorded Samples",
             "viewerRetention": "Viewer Retention",
             "chatRetention": "Chat Retention"
         },

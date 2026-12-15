@@ -3,6 +3,7 @@
 import { useTranslations, useLocale } from "next-intl"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
+import { GraduationCap } from "lucide-react"
 import { useTutorial } from "@/components/tutorial/tutorial-provider"
 import {
     getDocForCategory,
@@ -66,7 +67,8 @@ export function DocsPage({ category }: DocsPageProps) {
                         size="sm"
                         onClick={() => start(doc.category)}
                     >
-                        🎓 {tt("startTutorial")}
+                        <GraduationCap className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                        {tt("startTutorial")}
                     </Button>
                     <Button
                         variant="outline"

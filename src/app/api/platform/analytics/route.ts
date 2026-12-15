@@ -9,16 +9,13 @@
  * - YouTube: Data API channels?part=statistics&mine=true (1 unit, 1h cache)
  * - Historical deltas: platform_stats_snapshots table (per-day snapshots)
  *
- * Platforms without stored tokens or failing APIs contribute zero values —
- * the UI shows honest "no data" numbers instead of placeholders.
+ * Metrics without a live source or persisted snapshot are omitted from the UI.
  */
 
 import { getServerSession } from "@/lib/auth/get-server-session"
 import { createLogger } from "@/lib/logger"
 import { getRealPlatformStats } from "@/lib/analytics/real-platform-stats"
 import {
-    buildAdvancedMetrics,
-    buildNormalizedGraphData,
     buildNormalizedMetrics,
 } from "@/lib/analytics/normalized-analytics-service"
 import { createClient } from "@supabase/supabase-js"
@@ -174,25 +171,20 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         // ------------------------------------------------------------------
         // Current totals (real numbers; nulls count as 0)
         // ------------------------------------------------------------------
-        let totalFollowers = 0
-        let totalViews = 0
-        const realPlatforms: string[] = []
-
+        let totalFollowers: number | null = null
+        let totalViews: number | null = null
         for (const platform of breakdownPlatforms) {
             const stats = statsByPlatform.get(platform)
             if (!stats) continue
-            if (stats.followers !== null || stats.views !== null) {
-                realPlatforms.push(platform)
-            }
-            if (stats.followers !== null) totalFollowers += stats.followers
-            if (stats.views !== null) totalViews += stats.views
+            if (stats.followers !== null) totalFollowers = (totalFollowers ?? 0) + stats.followers
+            if (stats.views !== null) totalViews = (totalViews ?? 0) + stats.views
         }
 
         // ------------------------------------------------------------------
         // Historical deltas from persisted snapshots (period window)
         // ------------------------------------------------------------------
-        let previousFollowers = 0
-        let previousViews = 0
+        let previousFollowers: number | null = null
+        let previousViews: number | null = null
 
         try {
             const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
@@ -207,19 +199,21 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
                 // Baseline: earliest snapshot per platform in the window
                 const earliestPerPlatform = new Map<
                     string,
-                    { followers: number; views: number }
+                    { followers: number; views: number | null }
                 >()
                 for (const snap of snapshots) {
                     if (!earliestPerPlatform.has(snap.platform)) {
                         earliestPerPlatform.set(snap.platform, {
                             followers: snap.followers || 0,
-                            views: snap.views || 0,
+                            views: snap.views,
                         })
                     }
                 }
                 for (const [, v] of earliestPerPlatform) {
-                    previousFollowers += v.followers
-                    previousViews += v.views
+                    previousFollowers = (previousFollowers ?? 0) + v.followers
+                    if (v.views !== null) {
+                        previousViews = (previousViews ?? 0) + v.views
+                    }
                 }
             }
         } catch (err) {
@@ -228,34 +222,17 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
             })
         }
 
-        // Derived engagement/reach views are honest zeros when we have no
-        // per-platform engagement API wired — NOT fabricated numbers.
-        const totalEngagement = 0
-        const totalReach = totalViews
-        const totalImpressions = totalViews
-        const previousEngagement = 0
-        const previousReach = previousViews
-        const previousImpressions = previousViews
-
         const effectivePlatforms =
             breakdownPlatforms.length > 0 ? breakdownPlatforms : []
 
         const simpleMetrics = buildNormalizedMetrics({
             totalFollowers,
             previousFollowers,
-            totalEngagement,
-            previousEngagement,
-            totalReach,
-            previousReach,
-            totalImpressions,
-            previousImpressions,
+            totalViews,
+            previousViews,
         })
 
-        const advancedMetrics = buildAdvancedMetrics(
-            simpleMetrics,
-            effectivePlatforms,
-            true // real data mode: honest zeros instead of placeholders
-        )
+        const advancedMetrics = []
 
         // Graph data: REAL follower snapshots over the period window
         const graphData = await buildGraphFromSnapshots(
@@ -307,9 +284,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 }
 
 /**
- * Builds graph data from real persisted snapshots. When there is no history
- * yet (first call), returns a single point with the current totals so the
- * chart is not empty — clearly marked as day-0 data.
+ * Builds graph data only from real persisted snapshots.
  */
 async function buildGraphFromSnapshots(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -318,14 +293,7 @@ async function buildGraphFromSnapshots(
     days: number,
     platformFilter: string
 ): Promise<
-    Array<{
-        date: string
-        followers: number
-        engagement: number
-        reach: number
-        impressions: number
-        channel: string
-    }>
+    Array<{ date: string; followers: number; views: number; channel: string }>
 > {
     const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
 
@@ -344,23 +312,13 @@ async function buildGraphFromSnapshots(
         const { data: snapshots } = await query
 
         if (!snapshots || snapshots.length === 0) {
-            // No history yet — synthesize a single current point
-            return buildNormalizedGraphData(
-                days,
-                {
-                    followers: 0,
-                    engagement: 0,
-                    reach: 0,
-                    impressions: 0,
-                },
-                platformFilter
-            )
+            return []
         }
 
         // Group snapshots by day (YYYY-MM-DD), latest snapshot wins per day
         const byDay = new Map<
             string,
-            { followers: number; views: number; platforms: Set<string> }
+            { followers: number; views: number | null; platforms: Set<string> }
         >()
         for (const snap of snapshots) {
             const day = (snap.captured_at as string).slice(0, 10)
@@ -368,12 +326,14 @@ async function buildGraphFromSnapshots(
             if (existing) {
                 // platform-level latest handling: add per-platform followers
                 existing.followers += snap.followers || 0
-                existing.views += snap.views || 0
+                if (snap.views !== null) {
+                    existing.views = (existing.views ?? 0) + snap.views
+                }
                 existing.platforms.add(snap.platform)
             } else {
                 byDay.set(day, {
                     followers: snap.followers || 0,
-                    views: snap.views || 0,
+                    views: snap.views,
                     platforms: new Set([snap.platform]),
                 })
             }
@@ -384,39 +344,15 @@ async function buildGraphFromSnapshots(
             .map(([date, v]) => ({
                 date,
                 followers: v.followers,
-                engagement: 0, // real engagement APIs not wired yet
-                reach: v.views,
-                impressions: v.views,
+                views: v.views,
                 channel: Array.from(v.platforms).join("+") || "all",
             }))
-
-        // If only one day exists, duplicate the point as start/end so the
-        // chart renders a flat real line instead of nothing.
-        if (points.length === 1) {
-            const [p] = points
-            return [{ ...p, date: shiftDay(p.date, -1) }, p]
-        }
 
         return points
     } catch (err) {
         logger.debug("Graph snapshot read failed", {
             error: err instanceof Error ? err.message : String(err),
         })
-        return buildNormalizedGraphData(
-            days,
-            {
-                followers: 0,
-                engagement: 0,
-                reach: 0,
-                impressions: 0,
-            },
-            platformFilter
-        )
+        return []
     }
-}
-
-function shiftDay(date: string, offset: number): string {
-    const d = new Date(date + "T00:00:00Z")
-    d.setUTCDate(d.getUTCDate() + offset)
-    return d.toISOString().slice(0, 10)
 }
