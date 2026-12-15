@@ -1,9 +1,15 @@
 {
     "title": "Termos de Serviço",
-    "lastUpdated": "Última atualização: 23 de julho de 2026",
+    "lastUpdated": "Última atualização: 15 de dezembro de 2026",
     "breadcrumbs": [
-        { "name": "Início", "href": "/ " },
-        { "name": "Termos de Serviço", "href": "/terms-of-service " }
+        {
+            "name": "Início",
+            "href": "/ "
+        },
+        {
+            "name": "Termos de Serviço",
+            "href": "/terms-of-service "
+        }
     ],
     "sections": {
         "acceptance": {
@@ -53,6 +59,10 @@
         "youtubeApi": {
             "title": "12. Serviços de API do YouTube",
             "text": "Partes dos nossos serviços usam os YouTube API Services. Ao usar esses recursos, você concorda em cumprir os Termos de Serviço do YouTube (https://www.youtube.com/t/terms).\n\nvocê também concorda com a Política de Privacidade do Google (https://policies.google.com/privacy), que descreve como o Google trata informações processadas pelos YouTube API Services.\n\nvocê pode revogar o acesso deste aplicativo a sua conta Google a qualquer momento nas configurações de segurança do Google: https://myaccount.google.com/permissions. Também pode desconectar o YouTube dentro deste aplicativo. Depois da revogação, excluimos os dados obtidos via API do YouTube associados a sua conta, exceto identificadores que precisamos manter por obrigação contábil ou legal.\n\nNão fazemos download, cópia, scraping nem reenvio de vídeos de terceiros no YouTube. Você só pode enviar conteúdo de que seja titular ou que esteja autorizado a publicar."
+        },
+        "xApi": {
+            "title": "13. X (Twitter) API Services",
+            "text": "Partes dos nossos serviços usam a API do X (Twitter/X) para conectar sua conta do X e publicar conteúdo que você autoriza. Ao usar esses recursos, você concorda com os Termos de Serviço do X (https://x.com/pt/tos) e com o X Developer Agreement and Policy (https://developer.x.com/en/developer-terms/agreement-and-policy).\n\nSolicitamos apenas as permissões necessárias para ler seu perfil básico e publicar posts em seu nome via OAuth 1.0a. Não publicamos sem sua ação, não lemos suas mensagens privadas e não vendemos dados do X. Você pode desconectar o X neste aplicativo a qualquer momento, o que exclui os tokens OAuth armazenados; você também pode revogar o acesso do aplicativo nas configurações da sua conta do X em https://x.com/settings/connected_apps. A publicação via API do X está sujeita a limites de taxa e créditos Pay Per Use do X, e a disponibilidade não é garantida."
         }
     },
     "bindingNote": "Este documento constitui um acordo legalmente vinculante entre você e Gabriel Toth Gonçalves. Ao utilizar nossos serviços, você reconhece que leu, compreendeu e aceita estar sujeito a todos os termos e condições estabelecidos anteriormente."

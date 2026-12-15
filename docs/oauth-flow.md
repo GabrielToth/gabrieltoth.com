@@ -254,16 +254,20 @@ Each integrated platform has specific OAuth implementation details.
 |----------|-------|
 | OAuth version | 1.0a (NOT OAuth 2.0) |
 | Rationale | New X Developer Console does not support OAuth 2.0 PKCE for the required scopes |
-| Request token | `POST` to get request token + secret |
-| OAuth session | Request token/secret stored in `oauth_sessions` Supabase table |
-| Authorization | Redirect with `oauth_token` |
-| Callback | Parameters: `oauth_token` + `oauth_verifier` |
-| Token exchange | OAuth 1.0a access token exchange |
-| Token lifetime | Non-expiring (sets 1-year expiry in stored token) |
-| State | No HMAC state — OAuth 1.0a callback URL is fixed at app registration |
-| Replay protection | OAuth session entry is deleted immediately after use |
-| Scopes (v1) | `tweet.write`, `tweet.read` |
-| Source | `src/app/api/oauth/authorize/twitter/route.ts` |
+| Authorize endpoint | `GET/POST /api/oauth/authorize/twitter` (also via `/api/oauth/connect/twitter`) |
+| Request token | `POST https://api.twitter.com/oauth/request_token` (HMAC-SHA1 signed) |
+| OAuth session | Request token secret + user binding + locale stored in an AES-256-GCM encrypted, HttpOnly cookie (`twitter_oauth_pending`, 10-minute lifetime) |
+| Authorization | Redirect to `https://api.twitter.com/oauth/authenticate?oauth_token=...` |
+| Callback | Parameters: `oauth_token` + `oauth_verifier`; cookie must match the token and the authenticated session user |
+| Token exchange | `POST https://api.twitter.com/oauth/access_token` (OAuth 1.0a, verifier signed) |
+| Token lifetime | Non-expiring (no synthetic expiry stored) |
+| State | No `state` query parameter (OAuth 1.0a callback URL is fixed at app registration); CSRF protection comes from the encrypted, user-bound pending-session cookie |
+| Replay protection | Pending cookie is cleared on every callback outcome and expires after 10 minutes; request tokens are single-use at X |
+| Posting | `POST https://api.twitter.com/2/tweets` signed with OAuth 1.0a HMAC-SHA1 |
+| Scopes | OAuth 1.0a app permission: Read and write |
+| Source | `src/lib/twitter/oauth1-service.ts`, `src/lib/twitter/oauth-session.ts`, `src/app/api/oauth/authorize/twitter/route.ts`, `src/app/api/oauth/callback/twitter/route.ts` |
+
+> Twitter/X is intentionally **not** registered in `OAuthManager` (which handles OAuth 2.0 platforms). Generic `/api/oauth/authorize/[platform]` and `/api/oauth/callback/[platform]` routes do not apply to Twitter/X.
 
 ### 5.5 LinkedIn
 
@@ -463,8 +467,9 @@ connection is established. Source: `src/lib/audit/discord-user-audit.ts`.
   obtain new access tokens.
 - **Refresh tokens:** Long-lived, stored encrypted. Rotation should be
   implemented for providers that support it.
-- **Twitter/X:** OAuth 1.0a tokens are non-expiring by nature; stored with
-  1-year synthetic expiry.
+- **Twitter/X:** OAuth 1.0a tokens are non-expiring by nature; stored without
+  an expiry timestamp. The `oauth_token_secret` is kept in the refresh-token
+  column and is required to sign API requests.
 
 ### State Token Security
 
@@ -483,8 +488,14 @@ connection is established. Source: `src/lib/audit/discord-user-audit.ts`.
 
 ### Replay Protection (Twitter/OAuth 1.0a)
 
-- The `oauth_sessions` entry is deleted immediately after the callback is
-  processed, preventing the same `oauth_token` from being reused
+- The pending request-token secret is sealed in an AES-256-GCM HttpOnly cookie
+  bound to the authenticated user, with a 10-minute lifetime and a random nonce
+- The callback requires the cookie's `oauth_token` to equal the `oauth_token`
+  query parameter and the session user to equal the user who started the flow
+- The cookie is cleared on every callback outcome (success, denial or error),
+  and X request tokens are single-use
+- The OAuth callback URL cannot carry a dynamic `state` param, so CSRF is
+  prevented by the encrypted cookie + session binding rather than a URL state
 
 ---
 
@@ -581,6 +592,7 @@ integration and currently returns HTTP 501 (Not Implemented).
 | `src/app/api/oauth/disconnect/kick/route.ts` | Kick |
 | `src/app/api/oauth/disconnect/instagram/route.ts` | Instagram |
 | `src/app/api/oauth/disconnect/facebook/route.ts` | Facebook |
+| `src/app/api/oauth/disconnect/twitter/route.ts` | Twitter/X (deletes local OAuth 1.0a token pair) |
 
 ### Auth OAuth (Login flows)
 
@@ -601,6 +613,8 @@ integration and currently returns HTTP 501 (Not Implemented).
 | `src/lib/oauth/oauth-types.ts` | Shared types (`OAuthPlatform`, `OAuthConfig`, etc.) |
 | `src/lib/oauth/scope-versions.ts` | Scope version tracking per platform |
 | `src/lib/youtube/token-encryption.ts` | AES-256-GCM token encryption |
+| `src/lib/twitter/oauth-session.ts` | AES-256-GCM encrypted pending-session cookie for OAuth 1.0a |
+| `src/lib/oauth/redirect-safety.ts` | Locale allowlist and same-origin redirect sanitization |
 | `src/lib/token-store/token-store.ts` | Token persistence in `oauth_tokens` table |
 | `src/lib/auth/get-server-session.ts` | Session extraction from cookie |
 | `src/lib/auth/session.ts` | Full session management |

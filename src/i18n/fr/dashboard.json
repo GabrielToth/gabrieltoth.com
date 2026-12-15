@@ -670,6 +670,8 @@
         "byoAccessTokenPlaceholderKwai": "Token ou clé de diffusion (facultatif)",
         "byoErrorRequired": "Renseignez l'identifiant et le nom de la chaîne.",
         "byoErrorConnect": "Échec de la connexion de la chaîne",
+        "oauthSuccess": "Connexion à {platform} réussie.",
+        "oauthError": "Impossible de connecter le compte. Veuillez réessayer.",
         "byoFinder": {
             "open": "Utiliser mon propre token (BYO)",
             "title": "Lister les chaînes avec votre propre token",

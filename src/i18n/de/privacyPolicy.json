@@ -10,7 +10,7 @@
         }
     ],
     "title": "Datenschutzrichtlinie",
-    "lastUpdated": "Letzte Aktualisierung: 23. Juli 2026",
+    "lastUpdated": "Letzte Aktualisierung: 15. Dezember 2026",
     "sections": [
         {
             "title": "1. Informationen die Wir Sammeln",
@@ -63,6 +63,10 @@
         {
             "title": "13. Google- und YouTube-API-Dienste",
             "content": "Einige Funktionen nutzen Google-APIs und YouTube API Services, einschliesslich Anmeldung, Kanalverknuepfung, Video-Upload auf von Ihnen autorisierte Kanaele, Live-Chat und Analytics fuer diese Kanaele.\n\nDurch die Nutzung dieser Funktionen stimmen Sie den YouTube-Nutzungsbedingungen zu: https://www.youtube.com/t/terms\n\nDer Umgang von Google mit Informationen, die ueber YouTube API Services empfangen werden, ist auch in der Datenschutzerklaerung von Google beschrieben: https://policies.google.com/privacy\n\nZugriff widerrufen: Sie koennen den Zugriff dieser Anwendung auf Ihr Google-Konto jederzeit auf der Seite fuer Google-Sicherheitseinstellungen widerrufen: https://myaccount.google.com/permissions\nSie koennen YouTube auch in den Kanaleinstellungen dieser Anwendung trennen. Der Widerruf loescht gespeicherte OAuth-Tokens und mit Ihrem Konto verknuepfte YouTube-API-Daten.\n\nWorauf wir zugreifen: Je nach den von Ihnen erteilten Berechtigungen koennen wir E-Mail und Profil Ihres Google-Kontos, die YouTube-Kanalidentitaet, Metadaten von Videos, die Sie hochladen, den Livestream-Status und YouTube Analytics fuer verbundene Kanaele erhalten. Wir verwenden diese Daten nur, um die von Ihnen angeforderten Funktionen bereitzustellen.\n\nSpeicherung und Loeschung:\n- YouTube-API-Daten werden aktualisiert, wenn Sie die Funktion nutzen, und nicht laenger als 30 Tage als veralteter Cache gespeichert.\n- Wenn Sie YouTube trennen, den Zugriff bei Google widerrufen oder die Loeschung Ihres Kontos verlangen, loeschen wir von der API abgeleitete YouTube-Daten und Tokens.\n- Wir verkaufen keine YouTube-API-Daten. Wir verwenden sie nicht fuer Werbung. Wir laden keine YouTube-Videos Dritter herunter."
+        },
+        {
+            "title": "14. X (Twitter) API Services",
+            "content": "Einige Funktionen nutzen die X-API (Twitter/X), um Ihr X-Konto zu verbinden und ausdrücklich von Ihnen autorisierte Posts zu veröffentlichen. Durch die Nutzung dieser Funktionen akzeptieren Sie die X-Nutzungsbedingungen (https://x.com/de/tos) und die X Developer Agreement and Policy (https://developer.x.com/en/developer-terms/agreement-and-policy).\n\nWas wir abrufen: Über OAuth 1.0a erhalten wir Ihre X-Benutzer-ID, Ihren Benutzernamen, Anzeigenamen, die URL Ihres Profilbilds und das Zugriffstoken-Paar, das zum Signieren von API-Anfragen in Ihrem Namen erforderlich ist. Wir verwenden diese Daten nur, um Ihren Kanal zu verknüpfen, die Kontenidentität im Dashboard anzuzeigen und von Ihnen angeforderte Posts oder Antworten zu veröffentlichen.\n\nSpeicherung und Aufbewahrung: OAuth-Tokens werden in unserer Datenbank verschlüsselt gespeichert. Wir führen ein Verzeichnis der veröffentlichten Post-IDs und Status. Tokens und von X abgeleitete Profildaten werden gelöscht, wenn Sie X in dieser Anwendung trennen, die App unter https://x.com/settings/connected_apps widerrufen oder Ihr Konto löschen.\n\nWir verkaufen keine X-API-Daten, nutzen sie nicht für Werbung, lesen keine Direktnachrichten und veröffentlichen nicht ohne Ihre Aktion. Das Veröffentlichen unterliegt den Rate Limits und Pay-Per-Use-Guthaben von X."
         }
     ],
     "complianceNote": "Diese Richtlinie entspricht dem brasilianischen Allgemeinen Datenschutzgesetz (LGPD - Gesetz Nr. 13.709/2018), der europaeischen Datenschutz-Grundverordnung (DSGVO - Verordnung EU 2016/679) und anderen geltenden Datenschutzbestimmungen."

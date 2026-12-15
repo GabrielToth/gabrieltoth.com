@@ -15,6 +15,7 @@ import { createLogger } from "@/lib/logger"
 import { getOAuthManager } from "@/lib/oauth"
 import type { OAuthPlatform } from "@/lib/oauth/oauth-types"
 import { getScopeVersion } from "@/lib/oauth/scope-versions"
+import { sanitizeRedirectPath } from "@/lib/oauth/redirect-safety"
 import { getTokenStore } from "@/lib/token-store"
 import { createClient } from "@supabase/supabase-js"
 import { NextRequest, NextResponse } from "next/server"
@@ -317,7 +318,8 @@ export async function GET(
         // Redirect back to original page (or fall back to channels page)
         const locale = stateResult.locale || "en"
         const redirectPath =
-            stateResult.redirectTo || `/${locale}/dashboard/channels`
+            sanitizeRedirectPath(stateResult.redirectTo) ||
+            `/${locale}/dashboard/channels`
         const redirectUrl = new URL(redirectPath, request.nextUrl.origin)
         redirectUrl.searchParams.set("oauth_success", normalizedPlatform)
         return NextResponse.redirect(redirectUrl)

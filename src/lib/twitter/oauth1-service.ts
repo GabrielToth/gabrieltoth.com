@@ -113,8 +113,6 @@ export class TwitterOAuth1Service extends BaseService {
             oauthParams.oauth_token = oauthToken
         }
 
-        const _allParams = { ...oauthParams, ...extraParams }
-
         // For signature, we need to parse URL params too
         const urlObj = new URL(url)
         const queryParams: Record<string, string> = {}
@@ -143,11 +141,14 @@ export class TwitterOAuth1Service extends BaseService {
 
     /**
      * Step 1: Get request token.
+     *
+     * @param callbackUrl Optional callback override. Must match a Callback URL
+     * registered in the X Developer Console.
      */
-    async getRequestToken(): Promise<OAuth1RequestToken> {
+    async getRequestToken(callbackUrl?: string): Promise<OAuth1RequestToken> {
         this.assertReady()
 
-        const callbackUrl = this.config.oauth.redirectUri
+        const resolvedCallbackUrl = callbackUrl || this.config.oauth.redirectUri
         const consumerKey = this.config.oauth.clientId // Using clientId as consumerKey
         const consumerSecret = this.config.oauth.clientSecret // Using clientSecret as consumerSecret
 
@@ -158,7 +159,7 @@ export class TwitterOAuth1Service extends BaseService {
             consumerSecret,
             "", // no token yet
             "",
-            { oauth_callback: callbackUrl }
+            { oauth_callback: resolvedCallbackUrl }
         )
 
         const response = await fetch(this.requestTokenUrl, {
@@ -166,6 +167,7 @@ export class TwitterOAuth1Service extends BaseService {
             headers: {
                 Authorization: authHeader,
             },
+            signal: AbortSignal.timeout(15000),
         })
 
         const text = await response.text()
@@ -179,11 +181,24 @@ export class TwitterOAuth1Service extends BaseService {
 
         const params = new URLSearchParams(text)
 
+        const oauthToken = params.get("oauth_token") || ""
+        const oauthTokenSecret = params.get("oauth_token_secret") || ""
+        const oauthCallbackConfirmed =
+            params.get("oauth_callback_confirmed") === "true"
+
+        if (!oauthToken || !oauthTokenSecret || !oauthCallbackConfirmed) {
+            throw new ServiceError(
+                "REQUEST_TOKEN_INVALID",
+                "X did not return a usable request token. Check that the Callback URL is registered and the app has Read and write permissions.",
+                response.status,
+                { oauthCallbackConfirmed }
+            )
+        }
+
         return {
-            oauthToken: params.get("oauth_token") || "",
-            oauthTokenSecret: params.get("oauth_token_secret") || "",
-            oauthCallbackConfirmed:
-                params.get("oauth_callback_confirmed") === "true",
+            oauthToken,
+            oauthTokenSecret,
+            oauthCallbackConfirmed,
         }
     }
 
@@ -222,6 +237,7 @@ export class TwitterOAuth1Service extends BaseService {
             headers: {
                 Authorization: authHeader,
             },
+            signal: AbortSignal.timeout(15000),
         })
 
         const text = await response.text()
@@ -235,9 +251,20 @@ export class TwitterOAuth1Service extends BaseService {
 
         const params = new URLSearchParams(text)
 
+        const accessToken = params.get("oauth_token") || ""
+        const tokenSecret = params.get("oauth_token_secret") || ""
+
+        if (!accessToken || !tokenSecret) {
+            throw new ServiceError(
+                "ACCESS_TOKEN_INVALID",
+                "X did not return a complete access token pair.",
+                response.status
+            )
+        }
+
         return {
-            oauthToken: params.get("oauth_token") || "",
-            oauthTokenSecret: params.get("oauth_token_secret") || "",
+            oauthToken: accessToken,
+            oauthTokenSecret: tokenSecret,
             userId: params.get("user_id") || "",
             screenName: params.get("screen_name") || "",
         }
@@ -284,7 +311,10 @@ export class TwitterOAuth1Service extends BaseService {
             Authorization: authHeader,
         }
 
-        const response = await fetch(url, fetchOptions)
+        const response = await fetch(url, {
+            ...fetchOptions,
+            signal: AbortSignal.timeout(15000),
+        })
         const text = await response.text()
 
         if (!response.ok) {
@@ -294,9 +324,15 @@ export class TwitterOAuth1Service extends BaseService {
             } catch {
                 /* ignore */
             }
+            const detail =
+                (errorData.detail as string) ||
+                (errorData.title as string) ||
+                (errorData.error_description as string) ||
+                (errorData.error as string) ||
+                text.slice(0, 300)
             throw new ServiceError(
                 "API_REQUEST_FAILED",
-                `X API request failed (${response.status}): ${text.slice(0, 500)}`,
+                `X API request failed (${response.status}): ${detail}`,
                 response.status,
                 { error: errorData, path }
             )

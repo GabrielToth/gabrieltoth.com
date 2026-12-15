@@ -1,121 +1,141 @@
 /**
- * Twitter OAuth Callback Endpoint
+ * Twitter/X OAuth 1.0a Callback Endpoint
  * GET /api/oauth/callback/twitter
- * Handles OAuth 1.0a callback and token exchange for Twitter/X
  *
- * OAuth 1.0a parameters (from X):
- *   - oauth_token: The request token
- *   - oauth_verifier: The verification code
+ * Query parameters from X:
+ *   - oauth_token: request token issued by /oauth/request_token
+ *   - oauth_verifier: verification PIN
+ *   - denied: present when the user rejected the authorization
  *
- * State management: In OAuth 1.0a, the callback URL is registered during
- * the request token step and cannot include dynamic query params (unlike
- * OAuth 2.0's state parameter). Instead, we store the OAuth session
- * (oauthToken -> userId + oauthTokenSecret) in Supabase during the
- * authorize step and look it up by oauth_token on callback.
- *
- * NOTE: OAuth 2.0 PKCE is not available for apps created in the new
- * X Developer Console (console.x.com). OAuth 1.0a is used instead.
+ * Replay/CSRF protection: the request-token secret and user binding are read
+ * from the encrypted, HttpOnly pending-session cookie set by the authorize
+ * endpoint. The cookie has a 10-minute lifetime and is cleared on every
+ * callback outcome. The authenticated session user must match the user that
+ * started the flow.
  */
 
+import {
+    getAuditEnvironment,
+    notifyUserAuditDiscord,
+} from "@/lib/audit/discord-user-audit"
+import { getServerSession } from "@/lib/auth/get-server-session"
+import { getUserById } from "@/lib/auth/user"
 import { createLogger } from "@/lib/logger"
-import { getTwitterConfig } from "@/lib/twitter"
-import { TwitterOAuth1Service } from "@/lib/twitter/oauth1-service"
-import { getTokenStore } from "@/lib/token-store"
+import {
+    resolveOAuthLocale,
+    sanitizeRedirectPath,
+} from "@/lib/oauth/redirect-safety"
 import { getScopeVersion } from "@/lib/oauth/scope-versions"
+import { getTokenStore } from "@/lib/token-store"
+import { getTwitterConfig } from "@/lib/twitter"
+import {
+    TWITTER_OAUTH_COOKIE,
+    unsealTwitterOAuthSession,
+} from "@/lib/twitter/oauth-session"
+import { TwitterOAuth1Service } from "@/lib/twitter/oauth1-service"
 import { createClient } from "@supabase/supabase-js"
 import { NextRequest, NextResponse } from "next/server"
 
 const logger = createLogger("TwitterCallbackEndpoint")
 
+function clearPendingCookie(response: NextResponse): NextResponse {
+    response.cookies.set({
+        name: TWITTER_OAUTH_COOKIE,
+        value: "",
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 0,
+    })
+    return response
+}
+
+function redirectWithError(
+    request: NextRequest,
+    locale: string,
+    code: string,
+    redirectTo?: string
+): NextResponse {
+    const safeRedirect = sanitizeRedirectPath(redirectTo)
+    const target =
+        safeRedirect || `/${resolveOAuthLocale(locale)}/dashboard/channels`
+    const url = new URL(target, request.nextUrl.origin)
+    url.searchParams.set("oauth_error", code)
+    return clearPendingCookie(NextResponse.redirect(url))
+}
+
 export async function GET(request: NextRequest): Promise<NextResponse> {
+    const pending = unsealTwitterOAuthSession(
+        request.cookies.get(TWITTER_OAUTH_COOKIE)?.value
+    )
+    const locale = resolveOAuthLocale(pending?.locale)
+
     try {
         const { searchParams } = new URL(request.url)
-        const oauthToken = searchParams.get("oauth_token")
-        const oauthVerifier = searchParams.get("oauth_verifier")
+        const oauthToken = searchParams.get("oauth_token")?.trim()
+        const oauthVerifier = searchParams.get("oauth_verifier")?.trim()
         const denied = searchParams.get("denied")
 
-        // If user denied authorization
+        // User rejected authorization on X
         if (denied) {
             logger.info("User denied Twitter authorization", { denied })
-            return NextResponse.redirect(
-                new URL("/dashboard?twitter=error&reason=denied", request.url)
+            return redirectWithError(
+                request,
+                locale,
+                "denied",
+                pending?.redirectTo
             )
         }
 
         if (!oauthToken || !oauthVerifier) {
             logger.warn("Missing OAuth 1.0a parameters in Twitter callback", {
-                hasToken: !!oauthToken,
-                hasVerifier: !!oauthVerifier,
+                hasToken: Boolean(oauthToken),
+                hasVerifier: Boolean(oauthVerifier),
             })
-            return NextResponse.redirect(
-                new URL(
-                    "/dashboard?twitter=error&reason=missing_params",
-                    request.url
-                )
+            return redirectWithError(
+                request,
+                locale,
+                "missing_params",
+                pending?.redirectTo
             )
         }
 
-        // Look up OAuth session from Supabase by oauth_token
-        // During authorize step, we stored { oauthToken, oauthTokenSecret, userId }
-        const supabase = createClient(
-            process.env.NEXT_PUBLIC_SUPABASE_URL || "",
-            process.env.SUPABASE_SERVICE_ROLE_KEY || ""
-        )
-
-        const { data: sessionData, error: sessionError } = await supabase
-            .from("oauth_sessions")
-            .select("oauth_token_secret, user_id")
-            .eq("oauth_token", oauthToken)
-            .eq("platform", "twitter")
-            .single()
-
-        if (sessionError || !sessionData) {
-            logger.warn("OAuth session not found in callback", {
-                oauthToken: oauthToken.substring(0, 10),
-                error: sessionError?.message || "No session found",
+        // Validate the pending cookie (signature, expiry, token binding)
+        if (!pending || pending.oauthToken !== oauthToken) {
+            logger.warn("Twitter OAuth session cookie missing or invalid", {
+                hasCookie: Boolean(pending),
+                tokenMatches: pending?.oauthToken === oauthToken,
             })
-            return NextResponse.redirect(
-                new URL(
-                    "/dashboard?twitter=error&reason=session_not_found",
-                    request.url
-                )
+            return redirectWithError(request, locale, "invalid_session")
+        }
+
+        // The user completing the flow must be the one who started it
+        const session = await getServerSession(request)
+        if (!session?.user?.id || session.user.id !== pending.userId) {
+            logger.warn("Twitter OAuth callback user mismatch", {
+                hasSession: Boolean(session?.user?.id),
+                userMatches: session?.user?.id === pending.userId,
+            })
+            return redirectWithError(
+                request,
+                locale,
+                "unauthorized",
+                pending.redirectTo
             )
         }
 
-        const { oauth_token_secret: oauthTokenSecret, user_id: userId } =
-            sessionData
-
-        if (!oauthTokenSecret || !userId) {
-            logger.warn("Incomplete OAuth session data", {
-                oauthToken: oauthToken.substring(0, 10),
-                hasSecret: !!oauthTokenSecret,
-                hasUserId: !!userId,
-            })
-            return NextResponse.redirect(
-                new URL(
-                    "/dashboard?twitter=error&reason=invalid_session",
-                    request.url
-                )
-            )
-        }
-
-        // Clean up the session immediately to prevent replay attacks
-        await supabase
-            .from("oauth_sessions")
-            .delete()
-            .eq("oauth_token", oauthToken)
-
-        logger.info("Twitter OAuth 1.0a session validated", { userId })
+        const userId = pending.userId
 
         const config = getTwitterConfig()
         const oauthService = new TwitterOAuth1Service(config)
         await oauthService.initialize()
 
-        // Exchange request token + verifier for access token
+        // Exchange request token + verifier for a permanent access token pair
         const accessToken = await oauthService.getAccessToken(
             oauthToken,
             oauthVerifier,
-            oauthTokenSecret
+            pending.oauthTokenSecret
         )
 
         logger.info("Twitter OAuth 1.0a access token obtained", {
@@ -124,14 +144,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
             twitterUserId: accessToken.userId,
         })
 
-        // Attempt to get extended Twitter user info (display name, profile image).
-        // This may fail with 403 for apps created in the new X Developer Console
-        // (OAuth 1.0a + /2/users/me requires OAuth 2.0 scopes that aren't available).
-        // The access token exchange already gives us user_id and screen_name,
-        // so this is non-fatal.
+        // Extended profile info is best-effort: the token exchange already
+        // provides user_id and screen_name, so a /2/users/me failure (e.g.
+        // missing read scope) must not block linking.
         let displayName = accessToken.screenName
         let profileImageUrl: string | undefined
         let twitterId = accessToken.userId
+        let username = accessToken.screenName
 
         try {
             const twitterUser = await oauthService.getUserInfo(
@@ -139,17 +158,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
                 accessToken.oauthTokenSecret
             )
             if (twitterUser) {
-                displayName = twitterUser.name || twitterUser.username
+                displayName =
+                    twitterUser.name || twitterUser.username || displayName
+                username = twitterUser.username || username
                 profileImageUrl = twitterUser.profileImageUrl
-                twitterId = twitterUser.id || accessToken.userId
-                logger.info("Extended Twitter user info retrieved", {
-                    userId,
-                    twitterId,
-                    displayName,
-                })
+                twitterId = twitterUser.id || twitterId
             }
         } catch (userInfoErr) {
-            // Non-fatal: use access token data as fallback
             logger.warn("Could not retrieve extended Twitter user info", {
                 userId,
                 error:
@@ -163,24 +178,36 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
             })
         }
 
-        // Store tokens securely
-        // OAuth 1.0a tokens:
-        //   accessToken = oauth_token (permanent, doesn't expire)
-        //   refreshToken = oauth_token_secret (needed to sign requests)
+        if (!twitterId) {
+            logger.error("Twitter token exchange returned no user id", {
+                userId,
+            })
+            return redirectWithError(
+                request,
+                locale,
+                "missing_user_id",
+                pending.redirectTo
+            )
+        }
+
+        // Store tokens encrypted via the token store.
+        // OAuth 1.0a mapping:
+        //   accessToken  = oauth_token (permanent, does not expire)
+        //   refreshToken = oauth_token_secret (HMAC signing secret)
         const tokenStore = getTokenStore()
         await tokenStore.storeToken({
             accessToken: accessToken.oauthToken,
             refreshToken: accessToken.oauthTokenSecret,
             platform: "twitter",
             userId,
-            // OAuth 1.0a tokens don't expire, but we set a far-future expiry
-            // to keep the token store happy (it checks expiresAt for validity)
-            expiresAt: Date.now() + 365 * 24 * 60 * 60 * 1000, // 1 year
         })
 
-        logger.info("Twitter user token stored successfully", { userId })
+        // Upsert social_networks so the channel appears in the dashboard
+        const supabase = createClient(
+            process.env.NEXT_PUBLIC_SUPABASE_URL || "",
+            process.env.SUPABASE_SERVICE_ROLE_KEY || ""
+        )
 
-        // Save to social_networks so channel appears in dashboard
         const { error: socialError } = await supabase
             .from("social_networks")
             .upsert(
@@ -188,15 +215,18 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
                     user_id: userId,
                     platform: "twitter",
                     platform_user_id: twitterId,
-                    platform_username: `@${accessToken.screenName}`,
+                    platform_username: username
+                        ? `@${username.replace(/^@/, "")}`
+                        : `@${twitterId}`,
                     status: "connected",
                     linked_at: new Date().toISOString(),
                     metadata: {
                         twitterId,
                         name: displayName,
-                        username: accessToken.screenName,
+                        username,
                         profileImageUrl: profileImageUrl || null,
                         scopeVersion: getScopeVersion("twitter"),
+                        authMethod: "oauth1a",
                     },
                     updated_at: new Date().toISOString(),
                 },
@@ -212,25 +242,45 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
             })
         }
 
+        try {
+            const user = await getUserById(userId)
+            void notifyUserAuditDiscord("platform_linked", {
+                email: user?.google_email,
+                userId,
+                platform: "twitter",
+                environment: getAuditEnvironment(),
+            })
+        } catch (auditError) {
+            logger.warn("Twitter link audit notification failed", {
+                userId,
+                error:
+                    auditError instanceof Error
+                        ? auditError.message
+                        : String(auditError),
+            })
+        }
+
         logger.info("Twitter/X account linked successfully", {
             userId,
             twitterId,
         })
 
-        return NextResponse.redirect(
-            new URL("/dashboard?twitter=success", request.url)
-        )
+        const safeRedirect =
+            sanitizeRedirectPath(pending.redirectTo) ||
+            `/${locale}/dashboard/channels`
+        const successUrl = new URL(safeRedirect, request.nextUrl.origin)
+        successUrl.searchParams.set("oauth_success", "twitter")
+        return clearPendingCookie(NextResponse.redirect(successUrl))
     } catch (error) {
         const err = error instanceof Error ? error : new Error(String(error))
         logger.error("Failed to complete Twitter linking", {
             error: err.message,
-            stack: err.stack?.slice(0, 500),
         })
-
-        const errorMsg = encodeURIComponent(err.message.slice(0, 100))
-
-        return NextResponse.redirect(
-            new URL(`/dashboard?twitter=error&reason=${errorMsg}`, request.url)
+        return redirectWithError(
+            request,
+            locale,
+            "twitter_callback_failed",
+            pending?.redirectTo
         )
     }
 }
