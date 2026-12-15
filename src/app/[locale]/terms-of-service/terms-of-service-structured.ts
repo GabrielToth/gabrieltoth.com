@@ -57,6 +57,7 @@ export async function buildTermsOfServiceStructured(locale: Locale): Promise<{
         governing: s.governing,
         contact: s.contact,
         youtubeApi: s.youtubeApi,
+        xApi: s.xApi,
     }
 
     return { breadcrumbs, webPageStructuredData, content }
