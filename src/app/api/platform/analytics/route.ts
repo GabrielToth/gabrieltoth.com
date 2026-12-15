@@ -199,19 +199,21 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
                 // Baseline: earliest snapshot per platform in the window
                 const earliestPerPlatform = new Map<
                     string,
-                    { followers: number; views: number }
+                    { followers: number; views: number | null }
                 >()
                 for (const snap of snapshots) {
                     if (!earliestPerPlatform.has(snap.platform)) {
                         earliestPerPlatform.set(snap.platform, {
                             followers: snap.followers || 0,
-                            views: snap.views || 0,
+                            views: snap.views,
                         })
                     }
                 }
                 for (const [, v] of earliestPerPlatform) {
                     previousFollowers = (previousFollowers ?? 0) + v.followers
-                    previousViews = (previousViews ?? 0) + v.views
+                    if (v.views !== null) {
+                        previousViews = (previousViews ?? 0) + v.views
+                    }
                 }
             }
         } catch (err) {
@@ -316,7 +318,7 @@ async function buildGraphFromSnapshots(
         // Group snapshots by day (YYYY-MM-DD), latest snapshot wins per day
         const byDay = new Map<
             string,
-            { followers: number; views: number; platforms: Set<string> }
+            { followers: number; views: number | null; platforms: Set<string> }
         >()
         for (const snap of snapshots) {
             const day = (snap.captured_at as string).slice(0, 10)
@@ -324,12 +326,14 @@ async function buildGraphFromSnapshots(
             if (existing) {
                 // platform-level latest handling: add per-platform followers
                 existing.followers += snap.followers || 0
-                existing.views += snap.views || 0
+                if (snap.views !== null) {
+                    existing.views = (existing.views ?? 0) + snap.views
+                }
                 existing.platforms.add(snap.platform)
             } else {
                 byDay.set(day, {
                     followers: snap.followers || 0,
-                    views: snap.views || 0,
+                    views: snap.views,
                     platforms: new Set([snap.platform]),
                 })
             }
