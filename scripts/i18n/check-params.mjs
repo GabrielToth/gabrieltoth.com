@@ -108,8 +108,127 @@ function getAllFiles(dir, locale) {
 
 function extractParameters(str) {
     if (typeof str !== "string") return []
-    const matches = str.match(/\{[^}]+\}/g)
-    return matches ? matches.sort() : []
+
+    const params = new Set()
+
+    const skipQuoted = (text, index) => {
+        if (text[index] !== "'") return index
+        if (text[index + 1] === "'") return index + 2
+        if (["{", "}", "#"].includes(text[index + 1])) {
+            const closing = text.indexOf("'", index + 1)
+            return closing === -1 ? index + 1 : closing + 1
+        }
+        return index + 1
+    }
+
+    const findMatchingBrace = (text, openIndex) => {
+        let depth = 0
+        for (let i = openIndex; i < text.length; i++) {
+            if (text[i] === "'") {
+                i = skipQuoted(text, i) - 1
+                continue
+            }
+            if (text[i] === "{") {
+                depth++
+            } else if (text[i] === "}") {
+                depth--
+                if (depth === 0) return i
+            }
+        }
+        return -1
+    }
+
+    const findTopLevelComma = text => {
+        let depth = 0
+        for (let i = 0; i < text.length; i++) {
+            if (text[i] === "'") {
+                i = skipQuoted(text, i) - 1
+                continue
+            }
+            if (text[i] === "{") {
+                depth++
+            } else if (text[i] === "}") {
+                depth--
+            } else if (text[i] === "," && depth === 0) {
+                return i
+            }
+        }
+        return -1
+    }
+
+    const addVariable = name => {
+        if (/^[A-Za-z0-9_.-]+$/.test(name)) {
+            params.add(`{${name}}`)
+        }
+    }
+
+    const parseBranches = text => {
+        let i = 0
+        while (i < text.length) {
+            while (i < text.length && /[\s,]/.test(text[i])) i++
+            if (i >= text.length) break
+
+            if (text[i] === "{") {
+                const end = findMatchingBrace(text, i)
+                if (end === -1) break
+                parseMessage(text.slice(i + 1, end))
+                i = end + 1
+                continue
+            }
+
+            // Skip selector labels (one, other, =0, etc.) and offset:N
+            while (
+                i < text.length &&
+                !/\s/.test(text[i]) &&
+                text[i] !== "{" &&
+                text[i] !== ","
+            ) {
+                i++
+            }
+        }
+    }
+
+    const parseExpression = expression => {
+        const firstComma = findTopLevelComma(expression)
+        if (firstComma === -1) {
+            addVariable(expression.trim())
+            return
+        }
+
+        const argument = expression.slice(0, firstComma).trim()
+        addVariable(argument)
+
+        const rest = expression.slice(firstComma + 1)
+        const secondComma = findTopLevelComma(rest)
+        if (secondComma === -1) return
+
+        const type = rest.slice(0, secondComma).trim().toLowerCase()
+        const branches = rest.slice(secondComma + 1)
+        if (["plural", "select", "selectordinal"].includes(type)) {
+            parseBranches(branches)
+        }
+    }
+
+    const parseMessage = text => {
+        let i = 0
+        while (i < text.length) {
+            if (text[i] === "'") {
+                i = skipQuoted(text, i)
+                continue
+            }
+            if (text[i] === "{") {
+                const end = findMatchingBrace(text, i)
+                if (end === -1) break
+                parseExpression(text.slice(i + 1, end))
+                i = end + 1
+                continue
+            }
+            i++
+        }
+    }
+
+    parseMessage(str)
+    return Array.from(params).sort()
 }
 
 function collectAllParameters(obj, params = new Set()) {

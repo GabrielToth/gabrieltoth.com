@@ -71,7 +71,7 @@
         "connectedSince": "Conectado desde",
         "connectYouTube": "Conecte seu canal do YouTube para gerenciar vídeos, ver análises e publicar conteúdo diretamente do painel.",
         "noChannel": "Nenhum canal conectado",
-        "googleRevokeNotice": "Você tambem pode revogar o acesso deste aplicativo a sua Conta do Google a qualquer momento: https://myaccount.google.com/permissions. Desconectar aqui exclui os tokens do YouTube e os dados da API vinculados a sua conta."
+        "googleRevokeNotice": "Você também pode revogar o acesso deste aplicativo à sua Conta do Google a qualquer momento: https://myaccount.google.com/permissions. Desconectar aqui exclui os tokens do YouTube e os dados da API vinculados à sua conta."
     },
     "common": {
         "loading": "Carregando painel...",
@@ -493,7 +493,7 @@
             "title": "APIs Locais",
             "description": "Adicione suas próprias chaves de API para usar localmente no navegador. Nenhuma dessas informações é enviada para nossos servidores. Escolha o modo de fallback para cada serviço.",
             "collapse": "Recolher",
-            "variableCount": "{count} variável(is)",
+            "variableCount": "{count, plural, one {# variável} other {# variáveis}}",
             "remove": "Remover {label}",
             "clearAll": "Limpar todas as chaves locais"
         },
@@ -541,7 +541,7 @@
         "droppedFrames": "Quadros Descartados",
         "issuesDetected": "Problemas Detectados:",
         "streamHealthStatus": "Status da Saúde da Transmissão",
-        "bitrate": "Bitrate",
+        "bitrate": "Taxa de bits",
         "latency": "Latência",
         "uptime": "Tempo no Ar",
         "encoderAndRes": "Encoder & Resolução",
@@ -564,13 +564,13 @@
         "healthCritical": "Crítica",
         "healthScore": "{level} ({score}/100)",
         "resolutionValue": "Resolução: {value}",
-        "bitrateValue": "Bitrate: {value} Kbps",
+        "bitrateValue": "Taxa de bits: {value} Kbps",
         "fpsValue": "FPS: {value}",
         "latencyValue": "Latência: {value}ms",
         "viewers": "Espectadores",
         "game": "Jogo",
         "checking": "Verificando...",
-        "bitrateForPlatform": "Taxa de Bits ({platform})",
+        "bitrateForPlatform": "Taxa de bits ({platform})",
         "searchingCategories": "Buscando categorias ({platform})...",
         "streamKey": "Chave da Transmissão",
         "loadingStreamKey": "Carregando chave da transmissão...",
@@ -773,7 +773,7 @@
             "data": "Descobrir. Perfil do usuário, tokens de plataformas conectadas, metadados de conteúdo publicado (plataforma, status, timestamps).",
             "sections": {
                 "two": "Descobrir — Workflows comuns",
-                "twoBody": "Workflows comuns passo a passo para/en/für/pour Descobrir.",
+                "twoBody": "Guia passo a passo para as tarefas mais comuns desta seção.",
                 "three": "Formato de dados",
                 "threeBody": "O formato exato de dados usado, incluindo um payload JSON mínimo que você pode copiar e adaptar. (Descobrir)."
             },
@@ -796,7 +796,7 @@
             "data": "Publicar. Perfil do usuário, tokens de plataformas conectadas, metadados de conteúdo publicado (plataforma, status, timestamps).",
             "sections": {
                 "two": "Publicar — Workflows comuns",
-                "twoBody": "Workflows comuns passo a passo para/en/für/pour Publicar.",
+                "twoBody": "Guia passo a passo para as tarefas mais comuns desta seção.",
                 "three": "Formato de dados",
                 "threeBody": "O formato exato de dados usado, incluindo um payload JSON mínimo que você pode copiar e adaptar. (Publicar)."
             },
@@ -819,7 +819,7 @@
             "data": "Canais. Perfil do usuário, tokens de plataformas conectadas, metadados de conteúdo publicado (plataforma, status, timestamps).",
             "sections": {
                 "two": "Canais — Workflows comuns",
-                "twoBody": "Workflows comuns passo a passo para/en/für/pour Canais.",
+                "twoBody": "Guia passo a passo para as tarefas mais comuns desta seção.",
                 "three": "Formato de dados",
                 "threeBody": "O formato exato de dados usado, incluindo um payload JSON mínimo que você pode copiar e adaptar. (Canais)."
             },
@@ -842,7 +842,7 @@
             "data": "Ao vivo. Perfil do usuário, tokens de plataformas conectadas, metadados de conteúdo publicado (plataforma, status, timestamps).",
             "sections": {
                 "two": "Ao vivo — Workflows comuns",
-                "twoBody": "Workflows comuns passo a passo para/en/für/pour Ao vivo.",
+                "twoBody": "Guia passo a passo para as tarefas mais comuns desta seção.",
                 "three": "Formato de dados",
                 "threeBody": "O formato exato de dados usado, incluindo um payload JSON mínimo que você pode copiar e adaptar. (Ao vivo)."
             },
@@ -865,7 +865,7 @@
             "data": "Insights. Perfil do usuário, tokens de plataformas conectadas, metadados de conteúdo publicado (plataforma, status, timestamps).",
             "sections": {
                 "two": "Insights — Workflows comuns",
-                "twoBody": "Workflows comuns passo a passo para/en/für/pour Insights.",
+                "twoBody": "Guia passo a passo para as tarefas mais comuns desta seção.",
                 "three": "Formato de dados",
                 "threeBody": "O formato exato de dados usado, incluindo um payload JSON mínimo que você pode copiar e adaptar. (Insights)."
             },
@@ -888,7 +888,7 @@
             "data": "Repostar. Perfil do usuário, tokens de plataformas conectadas, metadados de conteúdo publicado (plataforma, status, timestamps).",
             "sections": {
                 "two": "Repostar — Workflows comuns",
-                "twoBody": "Workflows comuns passo a passo para/en/für/pour Repostar.",
+                "twoBody": "Guia passo a passo para as tarefas mais comuns desta seção.",
                 "three": "Formato de dados",
                 "threeBody": "O formato exato de dados usado, incluindo um payload JSON mínimo que você pode copiar e adaptar. (Repostar)."
             },
@@ -911,7 +911,7 @@
             "data": "Configurações. Perfil do usuário, tokens de plataformas conectadas, metadados de conteúdo publicado (plataforma, status, timestamps).",
             "sections": {
                 "two": "Configurações — Workflows comuns",
-                "twoBody": "Workflows comuns passo a passo para/en/für/pour Configurações.",
+                "twoBody": "Guia passo a passo para as tarefas mais comuns desta seção.",
                 "three": "Formato de dados",
                 "threeBody": "O formato exato de dados usado, incluindo um payload JSON mínimo que você pode copiar e adaptar. (Configurações)."
             },
@@ -1040,7 +1040,7 @@
     "performanceMonitor": {
         "toggleTitle": "Monitor de Desempenho",
         "title": "Métricas de Desempenho",
-        "coreWebVitals": "Core Web Vitals",
+        "coreWebVitals": "Principais métricas da Web (Core Web Vitals)",
         "good": "Bom",
         "needsImprovement": "Precisa Melhorar",
         "poor": "Ruim"
