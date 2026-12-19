@@ -119,7 +119,10 @@ export default function ChannelsPage() {
     const fetchChannels = useCallback(async () => {
         try {
             setIsLoading(true)
-            const response = await fetch("/api/user/channels")
+            // Use the canonical trailing-slash URL (trailingSlash: true): a
+            // 308 redirect on a fetch is upgraded by the page's CSP
+            // upgrade-insecure-requests on plain-HTTP localhost and fails.
+            const response = await fetch("/api/user/channels/")
             if (!response.ok) {
                 throw new Error(`Failed to fetch channels: ${response.status}`)
             }
@@ -257,7 +260,7 @@ export default function ChannelsPage() {
                 setConfirmDialog(null)
                 setDisconnectingId(channel.id)
                 try {
-                    const response = await fetch("/api/channels/disconnect", {
+                    const response = await fetch("/api/channels/disconnect/", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
@@ -345,7 +348,9 @@ export default function ChannelsPage() {
                     {/* Connected Channels List */}
                     <section>
                         <h2 className="text-sm font-semibold mb-2">
-                            {t("channels.connected")}
+                            {t("channels.connected", {
+                                count: channels.length,
+                            })}
                         </h2>
                         {channels.length === 0 ? (
                             <p className="text-sm text-muted-foreground py-4">
