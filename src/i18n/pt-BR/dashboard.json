@@ -71,7 +71,7 @@
         "connectedSince": "Conectado desde",
         "connectYouTube": "Conecte seu canal do YouTube para gerenciar vídeos, ver análises e publicar conteúdo diretamente do painel.",
         "noChannel": "Nenhum canal conectado",
-        "googleRevokeNotice": "Você tambem pode revogar o acesso deste aplicativo a sua Conta do Google a qualquer momento: https://myaccount.google.com/permissions. Desconectar aqui exclui os tokens do YouTube e os dados da API vinculados a sua conta."
+        "googleRevokeNotice": "Você também pode revogar o acesso deste aplicativo à sua Conta do Google a qualquer momento: https://myaccount.google.com/permissions. Desconectar aqui exclui os tokens do YouTube e os dados da API vinculados à sua conta."
     },
     "common": {
         "loading": "Carregando painel...",

@@ -71,7 +71,7 @@
         "connectedSince": "Verbunden seit",
         "connectYouTube": "Verbinden Sie Ihren YouTube-Kanal, um Videos zu verwalten, Analysen anzuzeigen und Inhalte direkt aus dem Dashboard zu veröffentlichen.",
         "noChannel": "Kein Kanal verbunden",
-        "googleRevokeNotice": "Sie koennen den Zugriff dieser App auf Ihr Google-Konto auch jederzeit widerrufen: https://myaccount.google.com/permissions. Das Trennen hier loescht gespeicherte YouTube-Tokens und mit Ihrem Konto verknuepfte API-Daten."
+        "googleRevokeNotice": "Sie können den Zugriff dieser App auf Ihr Google-Konto ebenfalls jederzeit widerrufen: https://myaccount.google.com/permissions. Wenn Sie hier trennen, werden gespeicherte YouTube-Tokens sowie die mit Ihrem Konto verknüpften API-Daten gelöscht."
     },
     "common": {
         "loading": "Dashboard wird geladen...",
