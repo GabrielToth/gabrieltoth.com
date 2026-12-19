@@ -2,700 +2,700 @@
     {
         "id": "wh-001",
         "category": "world_history",
-        "prompt": "1066 — Hastings: ano?",
+        "prompt": "1066 — Hastings : quelle année ?",
         "choices": ["1066", "1215", "1492", "1914"],
         "answerIndex": 0
     },
     {
         "id": "wh-002",
         "category": "world_history",
-        "prompt": "1215 — Magna Carta: ano?",
+        "prompt": "1215 — Magna Carta : quelle année ?",
         "choices": ["1215", "1066", "1492", "1789"],
         "answerIndex": 0
     },
     {
         "id": "wh-003",
         "category": "world_history",
-        "prompt": "1492 — Colombo chega às Américas: ano?",
+        "prompt": "1492 — Colomb arrive en Amérique : quelle année ?",
         "choices": ["1492", "1517", "1776", "1917"],
         "answerIndex": 0
     },
     {
         "id": "wh-004",
         "category": "world_history",
-        "prompt": "1517 — Reforma Protestante: ano?",
+        "prompt": "1517 — Réforme protestante : quelle année ?",
         "choices": ["1517", "1492", "1588", "1648"],
         "answerIndex": 0
     },
     {
         "id": "wh-005",
         "category": "world_history",
-        "prompt": "1588 — Derrota da Armada Espanhola: ano?",
+        "prompt": "1588 — Défaite de l'Armada espagnole : quelle année ?",
         "choices": ["1588", "1517", "1648", "1688"],
         "answerIndex": 0
     },
     {
         "id": "wh-006",
         "category": "world_history",
-        "prompt": "1648 — Paz de Vestfália: ano?",
+        "prompt": "1648 — Paix de Westphalie : quelle année ?",
         "choices": ["1648", "1688", "1776", "1815"],
         "answerIndex": 0
     },
     {
         "id": "wh-007",
         "category": "world_history",
-        "prompt": "1688 — Revolução Gloriosa: ano?",
+        "prompt": "1688 — Glorieuse Révolution : quelle année ?",
         "choices": ["1688", "1715", "1789", "1848"],
         "answerIndex": 0
     },
     {
         "id": "wh-008",
         "category": "world_history",
-        "prompt": "1715 — Morte de Luís XIV: ano?",
+        "prompt": "1715 — Mort de Louis XIV : quelle année ?",
         "choices": ["1715", "1688", "1756", "1789"],
         "answerIndex": 0
     },
     {
         "id": "wh-009",
         "category": "world_history",
-        "prompt": "1756 — Início da Guerra dos Sete Anos: ano?",
+        "prompt": "1756 — Début de la guerre de Sept Ans : quelle année ?",
         "choices": ["1756", "1776", "1789", "1815"],
         "answerIndex": 0
     },
     {
         "id": "wh-010",
         "category": "world_history",
-        "prompt": "1776 — Independência dos EUA: ano?",
+        "prompt": "1776 — Indépendance des États-Unis : quelle année ?",
         "choices": ["1776", "1789", "1812", "1865"],
         "answerIndex": 0
     },
     {
         "id": "wh-011",
         "category": "world_history",
-        "prompt": "1789 — Revolução Francesa: ano?",
+        "prompt": "1789 — Révolution française : quelle année ?",
         "choices": ["1789", "1776", "1799", "1815"],
         "answerIndex": 0
     },
     {
         "id": "wh-012",
         "category": "world_history",
-        "prompt": "1799 — Golpe do 18 de Brumário: ano?",
+        "prompt": "1799 — Coup d'État du 18 Brumaire : quelle année ?",
         "choices": ["1799", "1789", "1804", "1812"],
         "answerIndex": 0
     },
     {
         "id": "wh-013",
         "category": "world_history",
-        "prompt": "1804 — Coroação de Napoleão: ano?",
+        "prompt": "1804 — Couronnement de Napoléon : quelle année ?",
         "choices": ["1804", "1799", "1812", "1815"],
         "answerIndex": 0
     },
     {
         "id": "wh-014",
         "category": "world_history",
-        "prompt": "1812 — Campanha da Rússia (Napoleão): ano?",
+        "prompt": "1812 — Campagne de Russie (Napoléon) : quelle année ?",
         "choices": ["1812", "1804", "1815", "1821"],
         "answerIndex": 0
     },
     {
         "id": "wh-015",
         "category": "world_history",
-        "prompt": "1815 — Congresso de Viena: ano?",
+        "prompt": "1815 — Congrès de Vienne : quelle année ?",
         "choices": ["1815", "1812", "1830", "1848"],
         "answerIndex": 0
     },
     {
         "id": "wh-016",
         "category": "world_history",
-        "prompt": "1830 — Revoluções Liberais: ano?",
+        "prompt": "1830 — Révolutions libérales : quelle année ?",
         "choices": ["1830", "1815", "1848", "1871"],
         "answerIndex": 0
     },
     {
         "id": "wh-017",
         "category": "world_history",
-        "prompt": "1848 — Primavera dos Povos: ano?",
+        "prompt": "1848 — Printemps des peuples : quelle année ?",
         "choices": ["1848", "1830", "1861", "1871"],
         "answerIndex": 0
     },
     {
         "id": "wh-018",
         "category": "world_history",
-        "prompt": "1861 — Unificação Italiana (início): ano?",
+        "prompt": "1861 — Unification italienne (début) : quelle année ?",
         "choices": ["1861", "1848", "1871", "1914"],
         "answerIndex": 0
     },
     {
         "id": "wh-019",
         "category": "world_history",
-        "prompt": "1871 — Unificação Alemã: ano?",
+        "prompt": "1871 — Unification allemande : quelle année ?",
         "choices": ["1871", "1861", "1884", "1914"],
         "answerIndex": 0
     },
     {
         "id": "wh-020",
         "category": "world_history",
-        "prompt": "1884 — Conferência de Berlim: ano?",
+        "prompt": "1884 — Conférence de Berlin : quelle année ?",
         "choices": ["1884", "1871", "1898", "1914"],
         "answerIndex": 0
     },
     {
         "id": "wh-021",
         "category": "world_history",
-        "prompt": "1898 — Guerra Hispano-Americana: ano?",
+        "prompt": "1898 — Guerre hispano-américaine : quelle année ?",
         "choices": ["1898", "1884", "1905", "1914"],
         "answerIndex": 0
     },
     {
         "id": "wh-022",
         "category": "world_history",
-        "prompt": "1905 — Domingo Sangrento (Rússia): ano?",
+        "prompt": "1905 — Dimanche rouge (Russie) : quelle année ?",
         "choices": ["1905", "1898", "1914", "1917"],
         "answerIndex": 0
     },
     {
         "id": "wh-023",
         "category": "world_history",
-        "prompt": "1914 — Início da Primeira Guerra Mundial: ano?",
+        "prompt": "1914 — Début de la Première Guerre mondiale : quelle année ?",
         "choices": ["1914", "1917", "1918", "1939"],
         "answerIndex": 0
     },
     {
         "id": "wh-024",
         "category": "world_history",
-        "prompt": "1917 — Revolução Russa: ano?",
+        "prompt": "1917 — Révolution russe : quelle année ?",
         "choices": ["1917", "1914", "1918", "1922"],
         "answerIndex": 0
     },
     {
         "id": "wh-025",
         "category": "world_history",
-        "prompt": "1918 — Fim da Primeira Guerra Mundial: ano?",
+        "prompt": "1918 — Fin de la Première Guerre mondiale : quelle année ?",
         "choices": ["1918", "1917", "1922", "1939"],
         "answerIndex": 0
     },
     {
         "id": "wh-026",
         "category": "world_history",
-        "prompt": "1922 — Fundação da URSS: ano?",
+        "prompt": "1922 — Fondation de l'URSS : quelle année ?",
         "choices": ["1922", "1918", "1929", "1933"],
         "answerIndex": 0
     },
     {
         "id": "wh-027",
         "category": "world_history",
-        "prompt": "1929 — Quebra da Bolsa de Nova York: ano?",
+        "prompt": "1929 — Krach boursier de New York : quelle année ?",
         "choices": ["1929", "1922", "1933", "1939"],
         "answerIndex": 0
     },
     {
         "id": "wh-028",
         "category": "world_history",
-        "prompt": "1933 — Ascensão de Hitler ao poder: ano?",
+        "prompt": "1933 — Ascension d'Hitler au pouvoir : quelle année ?",
         "choices": ["1933", "1929", "1939", "1941"],
         "answerIndex": 0
     },
     {
         "id": "wh-029",
         "category": "world_history",
-        "prompt": "1939 — Início da Segunda Guerra Mundial: ano?",
+        "prompt": "1939 — Début de la Seconde Guerre mondiale : quelle année ?",
         "choices": ["1939", "1941", "1945", "1950"],
         "answerIndex": 0
     },
     {
         "id": "wh-030",
         "category": "world_history",
-        "prompt": "1941 — Ataque a Pearl Harbor: ano?",
+        "prompt": "1941 — Attaque de Pearl Harbor : quelle année ?",
         "choices": ["1941", "1939", "1944", "1945"],
         "answerIndex": 0
     },
     {
         "id": "wh-031",
         "category": "world_history",
-        "prompt": "1944 — Dia D (Normandia): ano?",
+        "prompt": "1944 — Jour J (Normandie) : quelle année ?",
         "choices": ["1944", "1941", "1945", "1948"],
         "answerIndex": 0
     },
     {
         "id": "wh-032",
         "category": "world_history",
-        "prompt": "1945 — Fim da Segunda Guerra Mundial: ano?",
+        "prompt": "1945 — Fin de la Seconde Guerre mondiale : quelle année ?",
         "choices": ["1945", "1944", "1948", "1955"],
         "answerIndex": 0
     },
     {
         "id": "wh-033",
         "category": "world_history",
-        "prompt": "1947 — Independência da Índia: ano?",
+        "prompt": "1947 — Indépendance de l'Inde : quelle année ?",
         "choices": ["1947", "1945", "1948", "1950"],
         "answerIndex": 0
     },
     {
         "id": "wh-034",
         "category": "world_history",
-        "prompt": "1948 — Criação do Estado de Israel: ano?",
+        "prompt": "1948 — Création de l'État d'Israël : quelle année ?",
         "choices": ["1948", "1947", "1956", "1967"],
         "answerIndex": 0
     },
     {
         "id": "wh-035",
         "category": "world_history",
-        "prompt": "1950 — Início da Guerra da Coreia: ano?",
+        "prompt": "1950 — Début de la guerre de Corée : quelle année ?",
         "choices": ["1950", "1953", "1956", "1962"],
         "answerIndex": 0
     },
     {
         "id": "wh-036",
         "category": "world_history",
-        "prompt": "1953 — Fim da Guerra da Coreia: ano?",
+        "prompt": "1953 — Fin de la guerre de Corée : quelle année ?",
         "choices": ["1953", "1950", "1956", "1962"],
         "answerIndex": 0
     },
     {
         "id": "wh-037",
         "category": "world_history",
-        "prompt": "1956 — Crise de Suez: ano?",
+        "prompt": "1956 — Crise de Suez : quelle année ?",
         "choices": ["1956", "1962", "1967", "1973"],
         "answerIndex": 0
     },
     {
         "id": "wh-038",
         "category": "world_history",
-        "prompt": "1962 — Crise dos Mísseis em Cuba: ano?",
+        "prompt": "1962 — Crise des missiles de Cuba : quelle année ?",
         "choices": ["1962", "1956", "1967", "1979"],
         "answerIndex": 0
     },
     {
         "id": "wh-039",
         "category": "world_history",
-        "prompt": "1963 — Marcha sobre Washington (MLK): ano?",
+        "prompt": "1963 — Marche sur Washington (MLK) : quelle année ?",
         "choices": ["1963", "1962", "1968", "1971"],
         "answerIndex": 0
     },
     {
         "id": "wh-040",
         "category": "world_history",
-        "prompt": "1967 — Guerra dos Seis Dias: ano?",
+        "prompt": "1967 — Guerre des Six Jours : quelle année ?",
         "choices": ["1967", "1956", "1973", "1979"],
         "answerIndex": 0
     },
     {
         "id": "wh-041",
         "category": "world_history",
-        "prompt": "1968 — Primavera de Praga: ano?",
+        "prompt": "1968 — Printemps de Prague : quelle année ?",
         "choices": ["1968", "1963", "1967", "1971"],
         "answerIndex": 0
     },
     {
         "id": "wh-042",
         "category": "world_history",
-        "prompt": "1969 — Homem na Lua (Apollo 11): ano?",
+        "prompt": "1969 — Homme sur la Lune (Apollo 11) : quelle année ?",
         "choices": ["1969", "1967", "1971", "1973"],
         "answerIndex": 0
     },
     {
         "id": "wh-043",
         "category": "world_history",
-        "prompt": "1971 — Independência de Bangladesh: ano?",
+        "prompt": "1971 — Indépendance du Bangladesh : quelle année ?",
         "choices": ["1971", "1969", "1973", "1979"],
         "answerIndex": 0
     },
     {
         "id": "wh-044",
         "category": "world_history",
-        "prompt": "1973 — Crise do Petróleo (OPEP): ano?",
+        "prompt": "1973 — Crise pétrolière (OPEP) : quelle année ?",
         "choices": ["1973", "1971", "1979", "1989"],
         "answerIndex": 0
     },
     {
         "id": "wh-045",
         "category": "world_history",
-        "prompt": "1975 — Fim da Guerra do Vietnã: ano?",
+        "prompt": "1975 — Fin de la guerre du Viêt Nam : quelle année ?",
         "choices": ["1975", "1973", "1979", "1989"],
         "answerIndex": 0
     },
     {
         "id": "wh-046",
         "category": "world_history",
-        "prompt": "1979 — Revolução Iraniana: ano?",
+        "prompt": "1979 — Révolution iranienne : quelle année ?",
         "choices": ["1979", "1973", "1989", "1991"],
         "answerIndex": 0
     },
     {
         "id": "wh-047",
         "category": "world_history",
-        "prompt": "1980 — Solidariedade na Polônia (ascensão): ano?",
+        "prompt": "1980 — Solidarité en Pologne (essor) : quelle année ?",
         "choices": ["1980", "1979", "1981", "1989"],
         "answerIndex": 0
     },
     {
         "id": "wh-048",
         "category": "world_history",
-        "prompt": "1981 — Assassinato de Anwar Sadat: ano?",
+        "prompt": "1981 — Assassinat d'Anouar el-Sadate : quelle année ?",
         "choices": ["1981", "1979", "1989", "1991"],
         "answerIndex": 0
     },
     {
         "id": "wh-049",
         "category": "world_history",
-        "prompt": "1986 — Acidente de Chernobyl: ano?",
+        "prompt": "1986 — Catastrophe de Tchernobyl : quelle année ?",
         "choices": ["1986", "1981", "1989", "1991"],
         "answerIndex": 0
     },
     {
         "id": "wh-050",
         "category": "world_history",
-        "prompt": "1989 — Queda do Muro de Berlim: ano?",
+        "prompt": "1989 — Chute du mur de Berlin : quelle année ?",
         "choices": ["1989", "1986", "1991", "1994"],
         "answerIndex": 0
     },
     {
         "id": "wh-051",
         "category": "world_history",
-        "prompt": "1991 — Dissolução da URSS: ano?",
+        "prompt": "1991 — Dissolution de l'URSS : quelle année ?",
         "choices": ["1991", "1989", "1994", "1999"],
         "answerIndex": 0
     },
     {
         "id": "wh-052",
         "category": "world_history",
-        "prompt": "1994 — Genocídio em Ruanda: ano?",
+        "prompt": "1994 — Génocide au Rwanda : quelle année ?",
         "choices": ["1994", "1991", "1999", "2001"],
         "answerIndex": 0
     },
     {
         "id": "wh-053",
         "category": "world_history",
-        "prompt": "1999 — Euro (introdução financeira): ano?",
+        "prompt": "1999 — Euro (introduction financière) : quelle année ?",
         "choices": ["1999", "1994", "2002", "2008"],
         "answerIndex": 0
     },
     {
         "id": "wh-054",
         "category": "world_history",
-        "prompt": "2001 — Atentados de 11 de setembro: ano?",
+        "prompt": "2001 — Attentats du 11 septembre : quelle année ?",
         "choices": ["2001", "1999", "2003", "2008"],
         "answerIndex": 0
     },
     {
         "id": "wh-055",
         "category": "world_history",
-        "prompt": "2003 — Invasão do Iraque: ano?",
+        "prompt": "2003 — Invasion de l'Irak : quelle année ?",
         "choices": ["2003", "2001", "2008", "2011"],
         "answerIndex": 0
     },
     {
         "id": "wh-056",
         "category": "world_history",
-        "prompt": "2004 — Ampliação da UE (10 países): ano?",
+        "prompt": "2004 — Élargissement de l'UE (10 pays) : quelle année ?",
         "choices": ["2004", "2003", "2008", "2011"],
         "answerIndex": 0
     },
     {
         "id": "wh-057",
         "category": "world_history",
-        "prompt": "2008 — Crise Financeira Global: ano?",
+        "prompt": "2008 — Crise financière mondiale : quelle année ?",
         "choices": ["2008", "2004", "2011", "2014"],
         "answerIndex": 0
     },
     {
         "id": "wh-058",
         "category": "world_history",
-        "prompt": "2011 — Primavera Árabe (pico): ano?",
+        "prompt": "2011 — Printemps arabe (apogée) : quelle année ?",
         "choices": ["2011", "2008", "2014", "2016"],
         "answerIndex": 0
     },
     {
         "id": "wh-059",
         "category": "world_history",
-        "prompt": "2014 — Anexação da Crimeia: ano?",
+        "prompt": "2014 — Annexion de la Crimée : quelle année ?",
         "choices": ["2014", "2011", "2016", "2020"],
         "answerIndex": 0
     },
     {
         "id": "wh-060",
         "category": "world_history",
-        "prompt": "2016 — Brexit (referendo): ano?",
+        "prompt": "2016 — Brexit (référendum) : quelle année ?",
         "choices": ["2016", "2014", "2019", "2020"],
         "answerIndex": 0
     },
     {
         "id": "wh-061",
         "category": "world_history",
-        "prompt": "2020 — Pandemia de COVID-19 (declaração OMS): ano?",
+        "prompt": "2020 — Pandémie de COVID-19 (déclaration de l'OMS) : quelle année ?",
         "choices": ["2020", "2019", "2021", "2022"],
         "answerIndex": 0
     },
     {
         "id": "wh-062",
         "category": "world_history",
-        "prompt": "1912 — Afundamento do Titanic: ano?",
+        "prompt": "1912 — Naufrage du Titanic : quelle année ?",
         "choices": ["1912", "1905", "1914", "1917"],
         "answerIndex": 0
     },
     {
         "id": "wh-063",
         "category": "world_history",
-        "prompt": "1865 — Fim da Guerra Civil Americana: ano?",
+        "prompt": "1865 — Fin de la guerre de Sécession : quelle année ?",
         "choices": ["1865", "1861", "1871", "1898"],
         "answerIndex": 0
     },
     {
         "id": "wh-064",
         "category": "world_history",
-        "prompt": "1919 — Tratado de Versalhes: ano?",
+        "prompt": "1919 — Traité de Versailles : quelle année ?",
         "choices": ["1919", "1918", "1922", "1933"],
         "answerIndex": 0
     },
     {
         "id": "wh-065",
         "category": "world_history",
-        "prompt": "1957 — Tratado de Roma (CEE): ano?",
+        "prompt": "1957 — Traité de Rome (CEE) : quelle année ?",
         "choices": ["1957", "1948", "1962", "1973"],
         "answerIndex": 0
     },
     {
         "id": "wh-066",
         "category": "world_history",
-        "prompt": "1961 — Muro de Berlim (construção): ano?",
+        "prompt": "1961 — Mur de Berlin (construction) : quelle année ?",
         "choices": ["1961", "1957", "1968", "1971"],
         "answerIndex": 0
     },
     {
         "id": "wh-067",
         "category": "world_history",
-        "prompt": "1990 — Reunificação da Alemanha: ano?",
+        "prompt": "1990 — Réunification de l'Allemagne : quelle année ?",
         "choices": ["1990", "1989", "1991", "1994"],
         "answerIndex": 0
     },
     {
         "id": "wh-068",
         "category": "world_history",
-        "prompt": "1972 — Acordos de SALT I: ano?",
+        "prompt": "1972 — Accords SALT I : quelle année ?",
         "choices": ["1972", "1968", "1979", "1989"],
         "answerIndex": 0
     },
     {
         "id": "wh-069",
         "category": "world_history",
-        "prompt": "1979 — Invasão do Afeganistão (URSS): ano?",
+        "prompt": "1979 — Invasion de l'Afghanistan (URSS) : quelle année ?",
         "choices": ["1979", "1975", "1989", "1991"],
         "answerIndex": 0
     },
     {
         "id": "wh-070",
         "category": "world_history",
-        "prompt": "1982 — Guerra das Malvinas: ano?",
+        "prompt": "1982 — Guerre des Malouines : quelle année ?",
         "choices": ["1982", "1979", "1986", "1989"],
         "answerIndex": 0
     },
     {
         "id": "wh-071",
         "category": "world_history",
-        "prompt": "1992 — Tratado de Maastricht: ano?",
+        "prompt": "1992 — Traité de Maastricht : quelle année ?",
         "choices": ["1992", "1989", "1994", "1999"],
         "answerIndex": 0
     },
     {
         "id": "wh-072",
         "category": "world_history",
-        "prompt": "1995 — Genocídio de Srebrenica: ano?",
+        "prompt": "1995 — Génocide de Srebrenica : quelle année ?",
         "choices": ["1995", "1992", "1999", "2001"],
         "answerIndex": 0
     },
     {
         "id": "wh-073",
         "category": "world_history",
-        "prompt": "2002 — Euro (moedas/notas): ano?",
+        "prompt": "2002 — Euro (pièces/billets) : quelle année ?",
         "choices": ["2002", "1999", "2004", "2008"],
         "answerIndex": 0
     },
     {
         "id": "wh-074",
         "category": "world_history",
-        "prompt": "2005 — Protocolo de Kyoto (entrada em vigor): ano?",
+        "prompt": "2005 — Protocole de Kyoto (entrée en vigueur) : quelle année ?",
         "choices": ["2005", "2002", "2008", "2015"],
         "answerIndex": 0
     },
     {
         "id": "wh-075",
         "category": "world_history",
-        "prompt": "2015 — Acordo de Paris (clima): ano?",
+        "prompt": "2015 — Accord de Paris (climat) : quelle année ?",
         "choices": ["2015", "2005", "2016", "2020"],
         "answerIndex": 0
     },
     {
         "id": "wh-076",
         "category": "world_history",
-        "prompt": "2018 — GDPR (UE) aplicável: ano?",
+        "prompt": "2018 — RGPD (UE) applicable : quelle année ?",
         "choices": ["2018", "2015", "2016", "2020"],
         "answerIndex": 0
     },
     {
         "id": "wh-077",
         "category": "world_history",
-        "prompt": "2019 — Protestos em Hong Kong (pico): ano?",
+        "prompt": "2019 — Manifestations à Hong Kong (apogée) : quelle année ?",
         "choices": ["2019", "2018", "2020", "2022"],
         "answerIndex": 0
     },
     {
         "id": "wh-078",
         "category": "world_history",
-        "prompt": "2007 — iPhone (lançamento): ano?",
+        "prompt": "2007 — iPhone (lancement) : quelle année ?",
         "choices": ["2007", "2001", "2011", "2014"],
         "answerIndex": 0
     },
     {
         "id": "wh-079",
         "category": "world_history",
-        "prompt": "1955 — Conferência de Bandung: ano?",
+        "prompt": "1955 — Conférence de Bandung : quelle année ?",
         "choices": ["1955", "1948", "1961", "1967"],
         "answerIndex": 0
     },
     {
         "id": "wh-080",
         "category": "world_history",
-        "prompt": "1960 — Ano da África (independências): ano?",
+        "prompt": "1960 — Année de l'Afrique (indépendances) : quelle année ?",
         "choices": ["1960", "1957", "1961", "1963"],
         "answerIndex": 0
     },
     {
         "id": "wh-081",
         "category": "world_history",
-        "prompt": "1966 — Revolução Cultural Chinesa (início): ano?",
+        "prompt": "1966 — Révolution culturelle chinoise (début) : quelle année ?",
         "choices": ["1966", "1962", "1969", "1971"],
         "answerIndex": 0
     },
     {
         "id": "wh-082",
         "category": "world_history",
-        "prompt": "1971 — ONU reconhece RPC (China): ano?",
+        "prompt": "1971 — L'ONU reconnaît la RPC (Chine) : quelle année ?",
         "choices": ["1971", "1966", "1979", "1989"],
         "answerIndex": 0
     },
     {
         "id": "wh-083",
         "category": "world_history",
-        "prompt": "1979 — Reforma e Abertura (China): ano?",
+        "prompt": "1979 — Réforme et Ouverture (Chine) : quelle année ?",
         "choices": ["1979", "1971", "1989", "1992"],
         "answerIndex": 0
     },
     {
         "id": "wh-084",
         "category": "world_history",
-        "prompt": "1989 — Praça da Paz Celestial: ano?",
+        "prompt": "1989 — Place Tian'anmen : quelle année ?",
         "choices": ["1989", "1979", "1992", "1999"],
         "answerIndex": 0
     },
     {
         "id": "wh-085",
         "category": "world_history",
-        "prompt": "1997 — Devolução de Hong Kong: ano?",
+        "prompt": "1997 — Rétrocession de Hong Kong : quelle année ?",
         "choices": ["1997", "1992", "1999", "2001"],
         "answerIndex": 0
     },
     {
         "id": "wh-086",
         "category": "world_history",
-        "prompt": "2001 — Adesão da China à OMC: ano?",
+        "prompt": "2001 — Adhésion de la Chine à l'OMC : quelle année ?",
         "choices": ["2001", "1999", "2004", "2008"],
         "answerIndex": 0
     },
     {
         "id": "wh-087",
         "category": "world_history",
-        "prompt": "2010 — Primavera Árabe (início): ano?",
+        "prompt": "2010 — Printemps arabe (début) : quelle année ?",
         "choices": ["2010", "2008", "2011", "2014"],
         "answerIndex": 0
     },
     {
         "id": "wh-088",
         "category": "world_history",
-        "prompt": "2008 — Jogos Olímpicos de Pequim: ano?",
+        "prompt": "2008 — Jeux olympiques de Pékin : quelle année ?",
         "choices": ["2008", "2004", "2012", "2016"],
         "answerIndex": 0
     },
     {
         "id": "wh-089",
         "category": "world_history",
-        "prompt": "2012 — Jogos Olímpicos de Londres: ano?",
+        "prompt": "2012 — Jeux olympiques de Londres : quelle année ?",
         "choices": ["2012", "2008", "2016", "2020"],
         "answerIndex": 0
     },
     {
         "id": "wh-090",
         "category": "world_history",
-        "prompt": "2016 — Jogos Olímpicos do Rio: ano?",
+        "prompt": "2016 — Jeux olympiques de Rio : quelle année ?",
         "choices": ["2016", "2012", "2020", "2024"],
         "answerIndex": 0
     },
     {
         "id": "wh-091",
         "category": "world_history",
-        "prompt": "2021 — Jogos Olímpicos de Tóquio (adiados): ano?",
+        "prompt": "2021 — Jeux olympiques de Tokyo (reportés) : quelle année ?",
         "choices": ["2021", "2020", "2016", "2024"],
         "answerIndex": 0
     },
     {
         "id": "wh-092",
         "category": "world_history",
-        "prompt": "2009 — Bitcoin (Gênese): ano?",
+        "prompt": "2009 — Bitcoin (genèse) : quelle année ?",
         "choices": ["2009", "2008", "2011", "2014"],
         "answerIndex": 0
     },
     {
         "id": "wh-093",
         "category": "world_history",
-        "prompt": "2014 — Ebola na África Ocidental (surto): ano?",
+        "prompt": "2014 — Ébola en Afrique de l'Ouest (épidémie) : quelle année ?",
         "choices": ["2014", "2011", "2016", "2020"],
         "answerIndex": 0
     },
     {
         "id": "wh-094",
         "category": "world_history",
-        "prompt": "2005 — Furacão Katrina: ano?",
+        "prompt": "2005 — Ouragan Katrina : quelle année ?",
         "choices": ["2005", "2004", "2008", "2012"],
         "answerIndex": 0
     },
     {
         "id": "wh-095",
         "category": "world_history",
-        "prompt": "2011 — Terremoto/Tsunami no Japão: ano?",
+        "prompt": "2011 — Séisme/tsunami au Japon : quelle année ?",
         "choices": ["2011", "2008", "2014", "2016"],
         "answerIndex": 0
     },
     {
         "id": "wh-096",
         "category": "world_history",
-        "prompt": "2001 — Guerra no Afeganistão (OTAN): ano?",
+        "prompt": "2001 — Guerre d'Afghanistan (OTAN) : quelle année ?",
         "choices": ["2001", "2003", "2008", "2014"],
         "answerIndex": 0
     },
     {
         "id": "wh-097",
         "category": "world_history",
-        "prompt": "2011 — Primavera Árabe (Egito — Mubarak cai): ano?",
+        "prompt": "2011 — Printemps arabe (Égypte — chute de Moubarak) : quelle année ?",
         "choices": ["2011", "2010", "2014", "2016"],
         "answerIndex": 0
     },
     {
         "id": "wh-098",
         "category": "world_history",
-        "prompt": "1991 — Guerra do Golfo (Tempestade no Deserto): ano?",
+        "prompt": "1991 — Guerre du Golfe (Tempête du désert) : quelle année ?",
         "choices": ["1991", "1989", "1994", "1999"],
         "answerIndex": 0
     },
     {
         "id": "wh-099",
         "category": "world_history",
-        "prompt": "2016 — Acordo de Paz na Colômbia (FARC): ano?",
+        "prompt": "2016 — Accord de paix en Colombie (FARC) : quelle année ?",
         "choices": ["2016", "2012", "2019", "2020"],
         "answerIndex": 0
     },
     {
         "id": "wh-100",
         "category": "world_history",
-        "prompt": "2007 — Tratado de Lisboa (UE): ano?",
+        "prompt": "2007 — Traité de Lisbonne (UE) : quelle année ?",
         "choices": ["2007", "2001", "2011", "2014"],
         "answerIndex": 0
     }

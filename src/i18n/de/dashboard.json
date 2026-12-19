@@ -493,7 +493,7 @@
             "title": "Lokale APIs",
             "description": "Füge eigene API-Schlüssel hinzu, die lokal im Browser verwendet werden. Keine dieser Informationen wird an unsere Server gesendet. Wähle den Fallback-Modus für jeden Dienst.",
             "collapse": "Einklappen",
-            "variableCount": "{count} Variable(n)",
+            "variableCount": "{count, plural, one {# Variable} other {# Variablen}}",
             "remove": "{label} entfernen",
             "clearAll": "Alle lokalen Schlüssel löschen"
         },
@@ -773,7 +773,7 @@
             "data": "Entdecken. Benutzerprofil, Tokens verbundener Plattformen, Metadaten veröffentlichter Inhalte (Plattform, Status, Zeitstempel).",
             "sections": {
                 "two": "Entdecken — Häufige Workflows",
-                "twoBody": "Häufige Workflows Schritt für Schritt para/en/für/pour Entdecken.",
+                "twoBody": "Schritt-für-Schritt-Anleitungen zu den häufigsten Aufgaben in diesem Bereich.",
                 "three": "Datenformat",
                 "threeBody": "Das genaue Datenformat, einschließlich eines minimalen JSON-Payloads zum Kopieren und Anpassen. (Entdecken)."
             },
@@ -796,7 +796,7 @@
             "data": "Veröffentlichen. Benutzerprofil, Tokens verbundener Plattformen, Metadaten veröffentlichter Inhalte (Plattform, Status, Zeitstempel).",
             "sections": {
                 "two": "Veröffentlichen — Häufige Workflows",
-                "twoBody": "Häufige Workflows Schritt für Schritt para/en/für/pour Veröffentlichen.",
+                "twoBody": "Schritt-für-Schritt-Anleitungen zu den häufigsten Aufgaben in diesem Bereich.",
                 "three": "Datenformat",
                 "threeBody": "Das genaue Datenformat, einschließlich eines minimalen JSON-Payloads zum Kopieren und Anpassen. (Veröffentlichen)."
             },
@@ -819,7 +819,7 @@
             "data": "Kanäle. Benutzerprofil, Tokens verbundener Plattformen, Metadaten veröffentlichter Inhalte (Plattform, Status, Zeitstempel).",
             "sections": {
                 "two": "Kanäle — Häufige Workflows",
-                "twoBody": "Häufige Workflows Schritt für Schritt para/en/für/pour Kanäle.",
+                "twoBody": "Schritt-für-Schritt-Anleitungen zu den häufigsten Aufgaben in diesem Bereich.",
                 "three": "Datenformat",
                 "threeBody": "Das genaue Datenformat, einschließlich eines minimalen JSON-Payloads zum Kopieren und Anpassen. (Kanäle)."
             },
@@ -842,7 +842,7 @@
             "data": "Live. Benutzerprofil, Tokens verbundener Plattformen, Metadaten veröffentlichter Inhalte (Plattform, Status, Zeitstempel).",
             "sections": {
                 "two": "Live — Häufige Workflows",
-                "twoBody": "Häufige Workflows Schritt für Schritt para/en/für/pour Live.",
+                "twoBody": "Schritt-für-Schritt-Anleitungen zu den häufigsten Aufgaben in diesem Bereich.",
                 "three": "Datenformat",
                 "threeBody": "Das genaue Datenformat, einschließlich eines minimalen JSON-Payloads zum Kopieren und Anpassen. (Live)."
             },
@@ -865,7 +865,7 @@
             "data": "Analysen. Benutzerprofil, Tokens verbundener Plattformen, Metadaten veröffentlichter Inhalte (Plattform, Status, Zeitstempel).",
             "sections": {
                 "two": "Analysen — Häufige Workflows",
-                "twoBody": "Häufige Workflows Schritt für Schritt para/en/für/pour Analysen.",
+                "twoBody": "Schritt-für-Schritt-Anleitungen zu den häufigsten Aufgaben in diesem Bereich.",
                 "three": "Datenformat",
                 "threeBody": "Das genaue Datenformat, einschließlich eines minimalen JSON-Payloads zum Kopieren und Anpassen. (Analysen)."
             },
@@ -888,7 +888,7 @@
             "data": "Reposten. Benutzerprofil, Tokens verbundener Plattformen, Metadaten veröffentlichter Inhalte (Plattform, Status, Zeitstempel).",
             "sections": {
                 "two": "Reposten — Häufige Workflows",
-                "twoBody": "Häufige Workflows Schritt für Schritt para/en/für/pour Reposten.",
+                "twoBody": "Schritt-für-Schritt-Anleitungen zu den häufigsten Aufgaben in diesem Bereich.",
                 "three": "Datenformat",
                 "threeBody": "Das genaue Datenformat, einschließlich eines minimalen JSON-Payloads zum Kopieren und Anpassen. (Reposten)."
             },
@@ -911,7 +911,7 @@
             "data": "Einstellungen. Benutzerprofil, Tokens verbundener Plattformen, Metadaten veröffentlichter Inhalte (Plattform, Status, Zeitstempel).",
             "sections": {
                 "two": "Einstellungen — Häufige Workflows",
-                "twoBody": "Häufige Workflows Schritt für Schritt para/en/für/pour Einstellungen.",
+                "twoBody": "Schritt-für-Schritt-Anleitungen zu den häufigsten Aufgaben in diesem Bereich.",
                 "three": "Datenformat",
                 "threeBody": "Das genaue Datenformat, einschließlich eines minimalen JSON-Payloads zum Kopieren und Anpassen. (Einstellungen)."
             },
@@ -1040,7 +1040,7 @@
     "performanceMonitor": {
         "toggleTitle": "Leistungsmonitor",
         "title": "Leistungskennzahlen",
-        "coreWebVitals": "Core Web Vitals",
+        "coreWebVitals": "Wichtige Webmetriken (Core Web Vitals)",
         "good": "Gut",
         "needsImprovement": "Verbesserungswürdig",
         "poor": "Schlecht"
