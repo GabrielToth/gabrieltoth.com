@@ -1,0 +1,15 @@
+{
+    "title": "Preferencias de privacidad y cookies",
+    "description": "Usamos cookies esenciales para autenticación e idioma. Con su consentimiento, también activamos métricas de rendimiento y visitas (Vercel Analytics y Speed Insights).",
+    "privacyLink": "Política de Privacidad",
+    "essentialTitle": "Cookies esenciales y almacenamiento local",
+    "essentialDescription": "Necesarias para el inicio de sesión, seguridad (CSRF), idioma y preferencias del panel.",
+    "alwaysActive": "Siempre activo",
+    "analyticsTitle": "Métricas y rendimiento (opcional)",
+    "analyticsDescription": "Vercel Analytics y Speed Insights para medir el rendimiento y el uso agregado del sitio.",
+    "customize": "Personalizar",
+    "hideDetails": "Ocultar detalles",
+    "rejectNonEssential": "Rechazar opcionales",
+    "acceptAll": "Aceptar todo",
+    "savePreferences": "Guardar preferencias"
+}

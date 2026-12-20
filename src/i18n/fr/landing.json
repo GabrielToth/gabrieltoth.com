@@ -20,6 +20,18 @@
             {
                 "title": "Chats unifiés",
                 "description": "Consultez et répondez aux commentaires de toutes les plateformes au même endroit"
+            },
+            {
+                "title": "Données consolidées",
+                "description": "Analyses détaillées et indicateurs unifiés de tous vos réseaux sociaux"
+            },
+            {
+                "title": "Téléversement de vidéos",
+                "description": "Téléversez des vidéos sur plusieurs plateformes avec des métadonnées personnalisées"
+            },
+            {
+                "title": "Gestion de contenu",
+                "description": "Organisez, modifiez et publiez efficacement du contenu sur toutes les plateformes"
             }
         ]
     },
