@@ -11,6 +11,7 @@ describe("MetricCard", () => {
         value: 12500,
         change: 250,
         changePercent: 2.04,
+        hasBaseline: true,
         icon: "users",
     }
 
@@ -67,5 +68,16 @@ describe("MetricCard", () => {
         // Check for large number (may be formatted differently based on locale)
         expect(screen.getByText(/1[.,]000[.,]000/)).toBeInTheDocument()
         expect(screen.getByText(/\+50[.,]000/)).toBeInTheDocument()
+    })
+
+    it("hides the change badge until a real baseline exists", () => {
+        const withoutBaseline: Metric = {
+            ...mockMetric,
+            hasBaseline: false,
+        }
+        renderInsights(<MetricCard metric={withoutBaseline} />)
+        expect(screen.getByText("Followers")).toBeInTheDocument()
+        expect(screen.queryByText(/2\.04/)).not.toBeInTheDocument()
+        expect(screen.queryByText(/\+250/)).not.toBeInTheDocument()
     })
 })
