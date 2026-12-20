@@ -1,8 +1,6 @@
+import { AnalyticsWithConsent } from "@/components/analytics/analytics-consent"
 import { BfcacheReload } from "@/components/bfcache-reload"
-import WebVitalsReport from "@/components/analytics/web-vitals"
 import { ThemeProvider } from "@/components/theme/theme-provider"
-import { Analytics } from "@vercel/analytics/react"
-import { SpeedInsights } from "@vercel/speed-insights/next"
 import { type Metadata } from "next"
 import { Inter } from "next/font/google"
 import "./globals.css"
@@ -38,13 +36,7 @@ export default function RootLayout({
                     <div className={`${inter.variable} antialiased font-sans`}>
                         {children}
                     </div>
-                    {isProd && (
-                        <>
-                            <WebVitalsReport />
-                            <Analytics />
-                            <SpeedInsights />
-                        </>
-                    )}
+                    <AnalyticsWithConsent isProd={isProd} />
                 </ThemeProvider>
             </body>
         </html>

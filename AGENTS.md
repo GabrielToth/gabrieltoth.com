@@ -114,6 +114,15 @@ The callback route (`src/app/api/oauth/callback/instagram/route.ts`) uses HMAC-s
 
 - **`stripe`**: Config existed at `src/lib/stripe/index.ts` (deleted), and `src/app/api/platform/webhooks/route.ts` was an empty shell (deleted). Stripe integration not yet implemented.
 
+## Mandatory: Issue, Branch, Push & Pull Request Workflow
+
+For ANY code, documentation, or configuration change in this repository (especially in T3 Code), you MUST complete and report the following steps before finishing:
+
+1. **Create or link an Issue**: Open a GitHub issue for the task (or link the existing issue) and reference it in your commits and PR (`Closes #NNN`).
+2. **Work on a dedicated branch**: Commit your changes with clear, English-only commit messages. Never leave finished work uncommitted.
+3. **Push and open a Pull Request (PR)**: Push the branch to `origin`, create a Pull Request against the default branch, and link the PR in your final response (include the full PR URL and issue URL).
+4. **Report explicitly**: In your final response, explicitly state the issue link, branch name, commit(s), and PR link.
+
 ## Existing instruction files
 
 - `.cursorrules` — Cursor IDE rules (updated to Next.js 16, 4 locales, Tailwind 4, no backend)
