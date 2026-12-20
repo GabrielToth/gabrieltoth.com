@@ -1,0 +1,15 @@
+{
+    "title": "Datenschutz- und Cookie-Einstellungen",
+    "description": "Wir verwenden notwendige Cookies für Anmeldung und Sprache. Mit Ihrer Einwilligung aktivieren wir zudem Leistungs- und Seitenaufruf-Metriken (Vercel Analytics und Speed Insights).",
+    "privacyLink": "Datenschutzrichtlinie",
+    "essentialTitle": "Notwendige Cookies und lokaler Speicher",
+    "essentialDescription": "Erforderlich für Anmeldung, Sicherheit (CSRF), Sprache und Dashboard-Einstellungen.",
+    "alwaysActive": "Immer aktiv",
+    "analyticsTitle": "Analyse und Leistung (optional)",
+    "analyticsDescription": "Vercel Analytics und Speed Insights zur Messung von Leistung und aggregierter Nutzung.",
+    "customize": "Anpassen",
+    "hideDetails": "Details ausblenden",
+    "rejectNonEssential": "Optionale ablehnen",
+    "acceptAll": "Alle akzeptieren",
+    "savePreferences": "Einstellungen speichern"
+}
