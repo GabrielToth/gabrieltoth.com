@@ -31,10 +31,10 @@ export default function ProjectsSection() {
     const displayedProjects = showAll ? projects : projects.slice(0, 3)
 
     return (
-        <section id="projects" className="py-24 bg-card dark:bg-background">
+        <section id="projects" className="py-16 bg-card dark:bg-background">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="text-center mb-16">
-                    <h2 className="text-3xl sm:text-4xl font-bold text-foreground dark:text-foreground mb-4">
+                <div className="text-center mb-10">
+                    <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-3">
                         {t("title")}
                     </h2>
                     <p className="text-lg text-muted-foreground dark:text-foreground max-w-2xl mx-auto">
@@ -42,18 +42,18 @@ export default function ProjectsSection() {
                     </p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 auto-rows-fr">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 auto-rows-fr">
                     {displayedProjects.map(project => (
                         <div
                             key={project.title}
-                            className="bg-muted dark:bg-card rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105"
+                            className="bg-muted dark:bg-card rounded-lg overflow-hidden border border-border shadow-sm hover:shadow-md transition-shadow"
                         >
                             <div className="w-full h-32 bg-primary/20 flex items-center justify-center text-foreground font-bold text-lg">
                                 {project.title}
                             </div>
 
-                            <div className="p-6">
-                                <h3 className="text-xl font-bold text-foreground dark:text-foreground mb-3">
+                            <div className="p-5">
+                                <h3 className="text-lg font-bold text-foreground mb-2">
                                     {project.title}
                                 </h3>
                                 <p className="text-muted-foreground dark:text-foreground mb-4 line-clamp-3">

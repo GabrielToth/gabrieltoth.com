@@ -14,6 +14,8 @@ import {
     Copy,
     Gift,
     Loader2,
+    LockKeyhole,
+    UnlockKeyhole,
     Terminal,
     TrendingDown,
     TrendingUp,
@@ -341,13 +343,12 @@ export default function CreditsPage() {
                                     {route.path}
                                 </code>
                                 <span className="text-muted-foreground/60 shrink-0 ml-auto">
-                                    {route.auth ? "🔒" : "🔓"}
+                                    {route.auth ? <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" /> : <UnlockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />}
                                 </span>
                             </div>
                         ))}
                         <p className="text-[10px] text-muted-foreground pt-1 border-t">
-                            🔒 {t("legendSessionRequired")} &nbsp;|&nbsp; 🔓{" "}
-                            {t("legendPublic")}
+                            <LockKeyhole className="mr-1 inline h-3 w-3" aria-hidden="true" /> {t("legendSessionRequired")} &nbsp;|&nbsp; <UnlockKeyhole className="mr-1 inline h-3 w-3" aria-hidden="true" /> {t("legendPublic")}
                         </p>
                     </CardContent>
                 </Card>

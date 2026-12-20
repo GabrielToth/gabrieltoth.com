@@ -1,7 +1,7 @@
 {
     "hero": {
-        "badge": "Confidentialité",
+        "badge": ":closed_lock_with_key: Votre vie privée compte",
         "title": "Politique de confidentialité",
-        "subtitle": "Transparence totale sur la collecte et l'utilisation de vos données."
+        "subtitle": "Découvrez comment nous collectons, utilisons, protégeons et traitons vos données personnelles conformément à la LGPD et au RGPD."
     }
 }

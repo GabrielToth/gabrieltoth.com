@@ -4,6 +4,7 @@ import Breadcrumbs from "@/components/ui/breadcrumbs"
 import { type Locale } from "@/lib/i18n"
 import { getTranslations } from "next-intl/server"
 import Link from "next/link"
+import { ClipboardList } from "lucide-react"
 
 interface PageProps {
     params: Promise<{ locale: Locale }>
@@ -130,7 +131,7 @@ export default async function PCOptimizationTermsPage({ params }: PageProps) {
                                                     className="flex items-start"
                                                 >
                                                     <span className="text-primary mr-2 mt-1">
-                                                        📋
+                                                        <ClipboardList className="mr-2 mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                                                     </span>
                                                     <p className="text-foreground dark:text-foreground">
                                                         {item}

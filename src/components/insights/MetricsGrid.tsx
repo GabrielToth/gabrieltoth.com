@@ -14,6 +14,7 @@ export interface Metric {
     value: number
     change: number
     changePercent: number
+    hasBaseline?: boolean
     icon: string
     channel?: string
 }

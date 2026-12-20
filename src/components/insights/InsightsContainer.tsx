@@ -3,12 +3,9 @@
 import { fetchChannels } from "@/lib/api"
 import { useTranslations } from "next-intl"
 import React, { useCallback, useEffect, useState } from "react"
-import { ChannelComparison } from "./ChannelComparison"
 import { ChannelGraphs } from "./ChannelGraphs"
 import { MetricsGrid } from "./MetricsGrid"
 import { TimePeriodSelector } from "./TimePeriodSelector"
-import { UserActivityHeatmap } from "./UserActivityHeatmap"
-import { AdvancedMetricDetail } from "@/lib/analytics/normalized-analytics-service"
 import { Filter, Layers, LayoutGrid, SlidersHorizontal } from "lucide-react"
 
 export interface SocialChannel {
@@ -32,6 +29,7 @@ export interface Metric {
     value: number
     change: number
     changePercent: number
+    hasBaseline?: boolean
     icon: string
     channel?: string
 }
@@ -53,9 +51,6 @@ export const InsightsContainer: React.FC<InsightsContainerProps> = ({
     children,
 }) => {
     const [metrics, setMetrics] = useState<Metric[]>([])
-    const [advancedMetrics, setAdvancedMetrics] = useState<
-        AdvancedMetricDetail[]
-    >([])
     const [graphData, setGraphData] = useState<GraphData[]>([])
     const [availableChannels, setAvailableChannels] = useState<SocialChannel[]>(
         []
@@ -68,21 +63,6 @@ export const InsightsContainer: React.FC<InsightsContainerProps> = ({
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const t = useTranslations("dashboard.insights")
-
-    const metricLabel = (id: string, fallback: string) => {
-        const key = (
-            {
-                followers: "followers",
-                engagement: "engagement",
-                reach: "reach",
-                impressions: "impressions",
-                viral_coefficient: "viralCoefficient",
-                avg_watch_time: "avgWatchTime",
-                click_through_rate: "clickThroughRate",
-            } as Record<string, string>
-        )[id]
-        return key ? t(`metrics.${key}`) : fallback
-    }
 
     const handleFetchChannelsAndGroups = useCallback(async () => {
         try {
@@ -122,11 +102,9 @@ export const InsightsContainer: React.FC<InsightsContainerProps> = ({
             const json = await res.json()
             if (json.success && json.data) {
                 setMetrics(json.data.simpleMetrics || [])
-                setAdvancedMetrics(json.data.advancedMetrics || [])
                 setGraphData(json.data.graphData || [])
             } else {
                 setMetrics([])
-                setAdvancedMetrics([])
                 setGraphData([])
             }
         } catch (err) {
@@ -272,81 +250,16 @@ export const InsightsContainer: React.FC<InsightsContainerProps> = ({
                         onRetry={handleRetry}
                     />
 
-                    <ChannelComparison
-                        channels={availableChannels}
-                        selectedChannels={availableChannels.map(c => c.id)}
-                        metrics={metrics}
-                        onChannelSelectionChange={() => {}}
-                        isLoading={isLoading}
-                    />
-
-                    <UserActivityHeatmap />
                 </>
             )}
 
             {/* Advanced View Rendering */}
             {viewMode === "advanced" && (
                 <div className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        {advancedMetrics.map(adv => (
-                            <div
-                                key={adv.id}
-                                className="p-4 rounded-xl border border-border bg-card shadow-xs space-y-3"
-                            >
-                                <div className="flex items-center justify-between">
-                                    <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                                        {t(`categories.${adv.category}`)}
-                                    </span>
-                                    <span
-                                        className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                                            adv.change >= 0
-                                                ? "bg-emerald-500/10 text-emerald-500"
-                                                : "bg-red-500/10 text-red-500"
-                                        }`}
-                                    >
-                                        {adv.change >= 0 ? "+" : ""}
-                                        {adv.changePercent}%
-                                    </span>
-                                </div>
+                    <p className="rounded-lg border border-border bg-muted p-8 text-center text-sm text-muted-foreground">
+                        {t("emptyState")}
+                    </p>
 
-                                <div>
-                                    <h4 className="text-sm font-medium text-muted-foreground">
-                                        {metricLabel(adv.id, adv.name)}
-                                    </h4>
-                                    <div className="text-2xl font-bold text-foreground mt-1">
-                                        {adv.value}
-                                    </div>
-                                </div>
-
-                                <div className="border-t border-border/40 pt-2 space-y-1.5 text-xs text-muted-foreground">
-                                    <div className="font-medium text-[11px] uppercase tracking-wide">
-                                        {t("platformBreakdown")}
-                                    </div>
-                                    {Object.entries(adv.platformBreakdown).map(
-                                        ([plat, val]) => (
-                                            <div
-                                                key={plat}
-                                                className="flex items-center justify-between capitalize"
-                                            >
-                                                <span>{plat}</span>
-                                                <span className="font-semibold text-foreground">
-                                                    {val}
-                                                </span>
-                                            </div>
-                                        )
-                                    )}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    <ChannelGraphs
-                        channels={availableChannels}
-                        data={graphData}
-                        isLoading={isLoading}
-                        error={error}
-                        onRetry={handleRetry}
-                    />
                 </div>
             )}
         </div>

@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useTranslations } from "next-intl"
-import React, { useMemo } from "react"
+import React from "react"
 
 /**
  * SocialChannel type definition
@@ -23,9 +23,7 @@ export interface SocialChannel {
 export interface GraphData {
     date: string
     followers?: number
-    engagement?: number
-    reach?: number
-    impressions?: number
+    views?: number | null
     channel: string
 }
 
@@ -55,27 +53,12 @@ export interface ChannelGraphsProps {
  * For advanced charting with Recharts, install: npm install recharts
  */
 export const ChannelGraphs: React.FC<ChannelGraphsProps> = ({
-    channels,
     data,
     isLoading = false,
     error = null,
     onRetry,
 }) => {
     const t = useTranslations("dashboard.insights")
-    // Group data by channel
-    const dataByChannel = useMemo(() => {
-        const grouped: Record<string, GraphData[]> = {}
-
-        data.forEach(item => {
-            if (!grouped[item.channel]) {
-                grouped[item.channel] = []
-            }
-            grouped[item.channel].push(item)
-        })
-
-        return grouped
-    }, [data])
-
     // Loading skeleton
     if (isLoading) {
         return (
@@ -110,7 +93,7 @@ export const ChannelGraphs: React.FC<ChannelGraphsProps> = ({
     }
 
     // Empty state
-    if (channels.length === 0 || data.length === 0) {
+    if (data.length === 0) {
         return (
             <div className="rounded-lg border border-border bg-muted p-8 text-center">
                 <p className="text-sm text-muted-foreground">
@@ -120,151 +103,52 @@ export const ChannelGraphs: React.FC<ChannelGraphsProps> = ({
         )
     }
 
-    // Render graphs for each channel
+    const latest = data[data.length - 1]
+
     return (
-        <div className="space-y-6">
-            {channels.map(channel => {
-                const channelData = dataByChannel[channel.id] || []
-
-                if (channelData.length === 0) {
-                    return null
-                }
-
-                // Calculate statistics
-                const followers = channelData.map(d => d.followers || 0)
-                const engagement = channelData.map(d => d.engagement || 0)
-                const reach = channelData.map(d => d.reach || 0)
-                const impressions = channelData.map(d => d.impressions || 0)
-
-                const avgFollowers =
-                    followers.reduce((a, b) => a + b, 0) / followers.length
-                const avgEngagement =
-                    engagement.reduce((a, b) => a + b, 0) / engagement.length
-                const avgReach = reach.reduce((a, b) => a + b, 0) / reach.length
-                const avgImpressions =
-                    impressions.reduce((a, b) => a + b, 0) / impressions.length
-
-                return (
-                    <Card key={channel.id}>
-                        <CardHeader>
-                            <CardTitle className="text-lg">
-                                {channel.accountName} ({channel.platform})
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="space-y-4">
-                                {/* Stats Summary */}
-                                <div className="grid grid-cols-2 gap-2 sm:gap-4 sm:grid-cols-4">
-                                    <div className="rounded-lg bg-primary/5 p-2 sm:p-3">
-                                        <p className="text-xs text-muted-foreground">
-                                            {t("avgFollowers")}
-                                        </p>
-                                        <p className="text-base sm:text-lg font-semibold text-foreground">
-                                            {Math.round(
-                                                avgFollowers
-                                            ).toLocaleString()}
-                                        </p>
-                                    </div>
-                                    <div className="rounded-lg bg-green-50 p-2 sm:p-3">
-                                        <p className="text-xs text-muted-foreground">
-                                            {t("avgEngagement")}
-                                        </p>
-                                        <p className="text-base sm:text-lg font-semibold text-foreground">
-                                            {Math.round(
-                                                avgEngagement
-                                            ).toLocaleString()}
-                                        </p>
-                                    </div>
-                                    <div className="rounded-lg bg-purple-50 p-2 sm:p-3">
-                                        <p className="text-xs text-muted-foreground">
-                                            {t("avgReach")}
-                                        </p>
-                                        <p className="text-base sm:text-lg font-semibold text-foreground">
-                                            {Math.round(
-                                                avgReach
-                                            ).toLocaleString()}
-                                        </p>
-                                    </div>
-                                    <div className="rounded-lg bg-orange-50 p-2 sm:p-3">
-                                        <p className="text-xs text-muted-foreground">
-                                            {t("avgImpressions")}
-                                        </p>
-                                        <p className="text-base sm:text-lg font-semibold text-foreground">
-                                            {Math.round(
-                                                avgImpressions
-                                            ).toLocaleString()}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                {/* Data Table */}
-                                <div className="overflow-x-auto -mx-4 sm:mx-0">
-                                    <table className="w-full text-xs sm:text-sm">
-                                        <thead>
-                                            <tr className="border-b border-border">
-                                                <th className="px-3 sm:px-4 py-2 text-left font-medium text-foreground">
-                                                    {t("date")}
-                                                </th>
-                                                <th className="px-3 sm:px-4 py-2 text-right font-medium text-foreground">
-                                                    {t("metrics.followers")}
-                                                </th>
-                                                <th className="px-3 sm:px-4 py-2 text-right font-medium text-foreground">
-                                                    {t("metrics.engagement")}
-                                                </th>
-                                                <th className="px-3 sm:px-4 py-2 text-right font-medium text-foreground">
-                                                    {t("metrics.reach")}
-                                                </th>
-                                                <th className="px-3 sm:px-4 py-2 text-right font-medium text-foreground">
-                                                    {t("metrics.impressions")}
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {channelData
-                                                .slice(-7)
-                                                .reverse()
-                                                .map((row, idx) => (
-                                                    <tr
-                                                        key={idx}
-                                                        className="border-b border-gray-100 hover:bg-muted"
-                                                    >
-                                                        <td className="px-3 sm:px-4 py-2 text-foreground">
-                                                            {row.date}
-                                                        </td>
-                                                        <td className="px-3 sm:px-4 py-2 text-right text-foreground">
-                                                            {(
-                                                                row.followers ||
-                                                                0
-                                                            ).toLocaleString()}
-                                                        </td>
-                                                        <td className="px-3 sm:px-4 py-2 text-right text-foreground">
-                                                            {(
-                                                                row.engagement ||
-                                                                0
-                                                            ).toLocaleString()}
-                                                        </td>
-                                                        <td className="px-3 sm:px-4 py-2 text-right text-foreground">
-                                                            {(
-                                                                row.reach || 0
-                                                            ).toLocaleString()}
-                                                        </td>
-                                                        <td className="px-3 sm:px-4 py-2 text-right text-foreground">
-                                                            {(
-                                                                row.impressions ||
-                                                                0
-                                                            ).toLocaleString()}
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-                )
-            })}
-        </div>
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-lg">{t("channelPerformance")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <dl className="mb-4 grid grid-cols-2 gap-3">
+                    <div className="rounded-lg bg-primary/5 p-3">
+                        <dt className="text-xs text-muted-foreground">{t("metrics.followers")}</dt>
+                        <dd className="mt-1 text-lg font-semibold text-foreground">{(latest.followers ?? 0).toLocaleString()}</dd>
+                    </div>
+                    {latest.views != null && (
+                        <div className="rounded-lg bg-primary/5 p-3">
+                            <dt className="text-xs text-muted-foreground">{t("metrics.views")}</dt>
+                            <dd className="mt-1 text-lg font-semibold text-foreground">{latest.views.toLocaleString()}</dd>
+                        </div>
+                    )}
+                </dl>
+                <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                        <thead>
+                            <tr className="border-b border-border">
+                                <th className="px-3 py-2 text-left font-medium text-foreground">{t("date")}</th>
+                                <th className="px-3 py-2 text-right font-medium text-foreground">{t("metrics.followers")}</th>
+                                {data.some(point => point.views != null) && (
+                                    <th className="px-3 py-2 text-right font-medium text-foreground">{t("metrics.views")}</th>
+                                )}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {data.slice(-7).reverse().map(row => (
+                                <tr key={`${row.date}-${row.channel}`} className="border-b border-border/60">
+                                    <td className="px-3 py-2 text-foreground">{row.date}</td>
+                                    <td className="px-3 py-2 text-right text-foreground">{(row.followers ?? 0).toLocaleString()}</td>
+                                    {data.some(point => point.views != null) && (
+                                        <td className="px-3 py-2 text-right text-foreground">{row.views?.toLocaleString() ?? "—"}</td>
+                                    )}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </CardContent>
+        </Card>
     )
 }
 
