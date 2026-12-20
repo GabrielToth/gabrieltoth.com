@@ -207,6 +207,7 @@
         "date": "Data",
         "metrics": {
             "followers": "Seguidores",
+            "views": "Visualizações de vídeos",
             "engagement": "Engajamento",
             "reach": "Alcance",
             "impressions": "Impressões",
@@ -225,6 +226,8 @@
             "duration": "Duração",
             "peakViewers": "Pico de Espectadores",
             "averageViewers": "Média de Espectadores",
+            "currentViewers": "Espectadores atuais",
+            "samples": "Registros",
             "viewerRetention": "Retenção de Espectadores",
             "chatRetention": "Retenção do Chat"
         },

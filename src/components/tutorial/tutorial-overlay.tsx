@@ -33,6 +33,7 @@ function computePlacement(
 
 export function TutorialOverlay() {
     const t = useTranslations("dashboard.tutorials")
+    const stepTitles = t.raw("stepTitles") as Record<string, string>
     const { active, step, total, progressLabel, next, back, skip, close } =
         useTutorial()
     const [mounted, setMounted] = useState(false)
@@ -196,14 +197,11 @@ export function TutorialOverlay() {
                 </div>
 
                 <h3 className="mt-2 text-sm font-semibold text-foreground">
-                    {t(`stepTitles.${currentStep.title}`, {
-                        defaultValue: currentStep.title,
-                    })}
+                    {stepTitles[currentStep.title] ?? currentStep.title}
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                    {t(`stepDescriptions.${currentStep.description}`, {
-                        defaultValue: currentStep.description,
-                    })}
+                    {stepTitles[currentStep.description] ??
+                        currentStep.description}
                 </p>
 
                 <div className="mt-3 flex items-center justify-between">

@@ -35,7 +35,7 @@ function DashboardRedirect() {
             if (tiktokParam === "success") {
                 console.log("TikTok OAuth success")
                 setOauthMsg({
-                    text: "✅ TikTok connected successfully!",
+                    text: "TikTok connected successfully",
                     isError: false,
                 })
                 setTimeout(
@@ -45,7 +45,7 @@ function DashboardRedirect() {
             } else {
                 console.log("TikTok OAuth error:", msg)
                 setOauthMsg({
-                    text: `❌ TikTok: ${decodeURIComponent(msg)}`,
+                    text: `TikTok: ${decodeURIComponent(msg)}`,
                     isError: true,
                 })
                 setTimeout(
@@ -60,14 +60,14 @@ function DashboardRedirect() {
         if (twitchParam) {
             if (twitchParam === "success") {
                 setOauthMsg({
-                    text: "✅ Twitch connected successfully!",
+                    text: "Twitch connected successfully",
                     isError: false,
                 })
                 setTimeout(() => router.push(`/${locale}/dashboard/live`), 1500)
             } else {
                 const msg = searchParams.get("error") || "unknown"
                 setOauthMsg({
-                    text: `❌ Twitch: ${decodeURIComponent(msg)}`,
+                    text: `Twitch: ${decodeURIComponent(msg)}`,
                     isError: true,
                 })
                 setTimeout(() => router.push(`/${locale}/dashboard/live`), 5000)
@@ -79,7 +79,7 @@ function DashboardRedirect() {
         if (kickParam) {
             if (kickParam === "success") {
                 setOauthMsg({
-                    text: "✅ Kick connected successfully!",
+                    text: "Kick connected successfully",
                     isError: false,
                 })
                 setTimeout(() => router.push(`/${locale}/dashboard/live`), 1500)
@@ -89,7 +89,7 @@ function DashboardRedirect() {
                     searchParams.get("error") ||
                     "unknown"
                 setOauthMsg({
-                    text: `❌ Kick: ${decodeURIComponent(msg)}`,
+                    text: `Kick: ${decodeURIComponent(msg)}`,
                     isError: true,
                 })
                 setTimeout(

@@ -33,15 +33,6 @@ const TYPE_STYLES = {
     },
 }
 
-const PLATFORM_ICONS: Record<string, string> = {
-    youtube: "🔴",
-    facebook: "🔵",
-    instagram: "📸",
-    tiktok: "🎵",
-    kick: "🟢",
-    twitch: "💜",
-}
-
 export function NotificationBell() {
     const t = useTranslations("dashboard.notifications")
     const [notifications, setNotifications] = useState<SystemNotification[]>([])
@@ -171,14 +162,6 @@ export function NotificationBell() {
                                             />
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2">
-                                                    {notification.platform && (
-                                                        <span className="text-xs">
-                                                            {PLATFORM_ICONS[
-                                                                notification
-                                                                    .platform
-                                                            ] || ""}
-                                                        </span>
-                                                    )}
                                                     <p className="text-sm font-medium text-foreground truncate">
                                                         {notification.title}
                                                     </p>

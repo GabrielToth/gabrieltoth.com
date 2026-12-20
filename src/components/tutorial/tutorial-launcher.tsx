@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useTutorial } from "./tutorial-provider"
 import { getTutorialsForCategory } from "@/lib/tutorials/definitions"
 import type { DashboardCategory } from "@/lib/tutorials/types"
+import { BookOpen, GraduationCap } from "lucide-react"
 
 interface TutorialLauncherProps {
     category: DashboardCategory | "onboarding"
@@ -49,7 +50,8 @@ export function TutorialLauncher({
                     }`}
                     title={t("startTutorial")}
                 >
-                    🎓 {t("startTutorial")}
+                    <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t("startTutorial")}
                 </button>
             )}
             {showDocs && (
@@ -61,7 +63,8 @@ export function TutorialLauncher({
                     }`}
                     title={t("openDocs")}
                 >
-                    📖 {t("openDocs")}
+                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t("openDocs")}
                 </button>
             )}
         </div>

@@ -207,6 +207,7 @@
         "date": "Datum",
         "metrics": {
             "followers": "Follower",
+            "views": "Videoaufrufe",
             "engagement": "Engagement ",
             "reach": "Reichweite",
             "impressions": "Impressionen",
@@ -225,6 +226,8 @@
             "duration": "Dauer",
             "peakViewers": "Spitzenzuschauer",
             "averageViewers": "Durchschn. Zuschauer",
+            "currentViewers": "Aktuelle Zuschauer",
+            "samples": "Messpunkte",
             "viewerRetention": "Zuschauer-Retention",
             "chatRetention": "Chat-Retention"
         },
