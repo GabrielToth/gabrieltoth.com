@@ -133,7 +133,7 @@ async function fetchKickStats(
     const data = await res.json()
     return {
         followers: data?.user?.followersCount ?? data?.followersCount ?? null,
-        views: data?.user?.livestream?.viewers ?? null,
+        views: null,
         channelName: data?.user?.username || username,
     }
 }

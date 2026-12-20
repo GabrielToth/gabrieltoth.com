@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl"
 import Link from "next/link"
+import { Check } from "lucide-react"
 
 interface LandingPricingSectionProps {
     locale: string
@@ -20,22 +21,22 @@ export default function LandingPricingSection({
     }>
 
     return (
-        <section className="py-20 px-4 bg-muted dark:bg-card">
+        <section className="py-14 px-4 bg-muted dark:bg-card">
             <div className="max-w-6xl mx-auto">
-                <h2 className="text-4xl font-bold text-center text-foreground dark:text-foreground mb-4">
+                <h2 className="text-3xl sm:text-4xl font-bold text-center text-foreground mb-3">
                     {t("pricing.title")}
                 </h2>
-                <p className="text-center text-muted-foreground dark:text-muted-foreground mb-16 text-lg">
+                <p className="text-center text-muted-foreground mb-10 text-base sm:text-lg">
                     {t("pricing.description")}
                 </p>
 
-                <div className="grid md:grid-cols-3 gap-8">
+                <div className="grid md:grid-cols-3 gap-4">
                     {plans.map((plan, index) => (
                         <div
                             key={index}
-                            className={`rounded-lg overflow-hidden transition-transform hover:scale-105 ${
+                            className={`rounded-lg overflow-hidden transition-shadow hover:shadow-md ${
                                 plan.popular
-                                    ? "ring-2 ring-ring transform scale-105"
+                                    ? "ring-2 ring-ring"
                                     : "border border-border dark:border-border"
                             } ${
                                 plan.popular
@@ -48,29 +49,25 @@ export default function LandingPricingSection({
                                     {t("pricing.popularTag")}
                                 </div>
                             )}
-                            <div className="p-8">
-                                <h3 className="text-2xl font-bold text-foreground dark:text-foreground mb-2">
+                            <div className="p-5 sm:p-6">
+                                <h3 className="text-xl font-bold text-foreground mb-2">
                                     {plan.name}
                                 </h3>
-                                <p className="text-muted-foreground dark:text-muted-foreground mb-4">
+                                <p className="text-muted-foreground mb-3">
                                     {plan.description}
                                 </p>
-                                <div className="mb-6">
-                                    <span className="text-4xl font-bold text-foreground dark:text-foreground">
+                                <div className="mb-4">
+                                    <span className="text-3xl font-bold text-foreground">
                                         {plan.price}
                                     </span>
                                 </div>
-                                <ul className="space-y-3 mb-8">
+                                <ul className="space-y-2 mb-6">
                                     {plan.features.map((feature, fIndex) => (
                                         <li
                                             key={fIndex}
-                                            className="flex items-center text-muted-foreground dark:text-muted-foreground"
+                                            className="flex items-start text-sm text-muted-foreground"
                                         >
-                                            <span className="w-5 h-5 bg-primary rounded-full flex items-center justify-center mr-3 flex-shrink-0">
-                                                <span className="text-primary-foreground text-sm">
-                                                    ✓
-                                                </span>
-                                            </span>
+                                            <Check className="mt-0.5 mr-2 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                                             {feature}
                                         </li>
                                     ))}

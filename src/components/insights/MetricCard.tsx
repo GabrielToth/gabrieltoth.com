@@ -14,6 +14,7 @@ export interface Metric {
     value: number
     change: number
     changePercent: number
+    hasBaseline?: boolean
     icon: string
     channel?: string
 }
@@ -58,6 +59,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({ metric }) => {
     const metricKey = (
         {
             followers: "followers",
+            views: "views",
             engagement: "engagement",
             reach: "reach",
             impressions: "impressions",
@@ -89,7 +91,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({ metric }) => {
                     </div>
 
                     {/* Change */}
-                    <div
+                    {metric.hasBaseline && <div
                         className={`flex items-center gap-1 ${changeBgColor} rounded px-2 py-1 w-fit`}
                     >
                         <span
@@ -101,7 +103,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({ metric }) => {
                         <span className={`text-xs font-medium ${changeColor}`}>
                             ({metric.changePercent.toFixed(2)}%)
                         </span>
-                    </div>
+                    </div>}
                 </div>
             </CardContent>
         </Card>

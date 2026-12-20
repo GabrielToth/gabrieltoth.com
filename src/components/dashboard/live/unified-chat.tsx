@@ -527,7 +527,7 @@ export function UnifiedChat({
                         <div className="mb-2 rounded-xl border border-neutral-700 bg-neutral-900/95 p-3 text-xs text-neutral-200 shadow-xl backdrop-blur-md">
                             <div className="flex items-center justify-between border-b border-neutral-800 pb-2 mb-3">
                                 <span className="font-semibold text-neutral-100 flex items-center gap-1">
-                                    ⚙️ Chat Configuration
+                                    Chat Configuration
                                 </span>
                                 <button
                                     onClick={() => setShowSettingsModal(false)}
@@ -642,7 +642,7 @@ export function UnifiedChat({
                     (executionMode === "cloud" ? sse.error : null)) && (
                     <div className="mb-2 flex items-center justify-between rounded-lg border border-red-500/30 bg-red-950/80 px-3 py-1.5 text-xs text-red-200 backdrop-blur-sm">
                         <span>
-                            ⚠️{" "}
+                            {" "}
                             {sendError ||
                                 `${(sse.error?.platform || "Chat").toUpperCase()}: ${sse.error?.error || "Connection failed"}`}
                         </span>

@@ -1,76 +1,66 @@
-/**
- * ViewerAnalyticsCard Component
- * Displays viewer metrics, Viewer Retention Rate (Watch Time / Stream Duration), and Chat Retention Rate
- */
-
 "use client"
 
-import {
-    calculateViewerRetention,
-    ViewerDataPoint,
-    ChatDataPoint,
-} from "@/lib/live/viewer-analytics"
 import { useTranslations } from "next-intl"
 
-interface ViewerAnalyticsCardProps {
-    history: ViewerDataPoint[]
-    chatHistory?: ChatDataPoint[]
+export interface ViewerAnalyticsMetrics {
+    currentViewers: number
+    peakViewers: number
+    avgViewers: number
+    totalSnapshots: number
 }
 
-export function ViewerAnalyticsCard({
-    history,
-    chatHistory,
-}: ViewerAnalyticsCardProps) {
-    const stats = calculateViewerRetention(history, chatHistory)
-    const t = useTranslations("dashboard.insights.viewer")
+interface ViewerAnalyticsCardProps {
+    metrics: ViewerAnalyticsMetrics | null
+}
+
+export function ViewerAnalyticsCard({ metrics }: ViewerAnalyticsCardProps) {
+    const t = useTranslations("dashboard.insights")
 
     return (
-        <div className="rounded-xl border border-neutral-800 bg-background p-4 backdrop-blur-sm">
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
-                <h3 className="text-sm font-semibold text-neutral-200">
-                    {t("title")}
-                </h3>
-                <span className="text-xs font-mono text-neutral-400">
-                    {t("duration")}: {stats.durationMinutes}m
-                </span>
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div className="rounded-lg bg-card p-2.5">
-                    <p className="text-neutral-400">{t("peakViewers")}</p>
-                    <p className="mt-1 text-sm font-bold text-emerald-400">
-                        {stats.peakViewers}
-                    </p>
-                </div>
-                <div className="rounded-lg bg-card p-2.5">
-                    <p className="text-neutral-400">{t("averageViewers")}</p>
-                    <p className="mt-1 text-sm font-bold text-sky-400">
-                        {stats.averageViewers}
-                    </p>
-                </div>
-                <div className="rounded-lg bg-card p-2.5">
-                    <p
-                        className="text-neutral-400"
-                        title="Tempo assistido / Tempo total de live"
-                    >
-                        {t("viewerRetention")}
-                    </p>
-                    <p className="mt-1 text-sm font-bold text-indigo-400">
-                        {stats.viewerRetentionRate}%
-                    </p>
-                </div>
-                <div className="rounded-lg bg-card p-2.5">
-                    <p
-                        className="text-neutral-400"
-                        title="Retenção de participantes no chat"
-                    >
-                        {t("chatRetention")}
-                    </p>
-                    <p className="mt-1 text-sm font-bold text-purple-400">
-                        {stats.chatRetentionRate}%
-                    </p>
-                </div>
-            </div>
-        </div>
+        <section className="rounded-xl border border-border bg-card p-4">
+            <h2 className="border-b border-border pb-3 text-sm font-semibold text-foreground">
+                {t("viewer.title")}
+            </h2>
+            {!metrics || metrics.totalSnapshots === 0 ? (
+                <p className="pt-4 text-sm text-muted-foreground">
+                    {t("emptyState")}
+                </p>
+            ) : (
+                <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                    <div className="rounded-lg bg-muted p-3">
+                        <dt className="text-muted-foreground">
+                            {t("viewer.currentViewers")}
+                        </dt>
+                        <dd className="mt-1 text-lg font-semibold text-foreground">
+                            {metrics.currentViewers.toLocaleString()}
+                        </dd>
+                    </div>
+                    <div className="rounded-lg bg-muted p-3">
+                        <dt className="text-muted-foreground">
+                            {t("viewer.peakViewers")}
+                        </dt>
+                        <dd className="mt-1 text-lg font-semibold text-foreground">
+                            {metrics.peakViewers.toLocaleString()}
+                        </dd>
+                    </div>
+                    <div className="rounded-lg bg-muted p-3">
+                        <dt className="text-muted-foreground">
+                            {t("viewer.averageViewers")}
+                        </dt>
+                        <dd className="mt-1 text-lg font-semibold text-foreground">
+                            {metrics.avgViewers.toLocaleString()}
+                        </dd>
+                    </div>
+                    <div className="rounded-lg bg-muted p-3">
+                        <dt className="text-muted-foreground">
+                            {t("viewer.samples")}
+                        </dt>
+                        <dd className="mt-1 text-lg font-semibold text-foreground">
+                            {metrics.totalSnapshots.toLocaleString()}
+                        </dd>
+                    </div>
+                </dl>
+            )}
+        </section>
     )
 }
