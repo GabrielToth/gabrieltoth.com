@@ -209,17 +209,13 @@ describe("Tablet Responsive Design (768px-1024px)", () => {
             {
                 date: "2024-01-01",
                 followers: 10000,
-                engagement: 500,
-                reach: 40000,
-                impressions: 100000,
+                views: 50000,
                 channel: "facebook",
             },
             {
                 date: "2024-01-02",
                 followers: 10100,
-                engagement: 520,
-                reach: 41000,
-                impressions: 102000,
+                views: 51000,
                 channel: "facebook",
             },
         ]
@@ -238,8 +234,8 @@ describe("Tablet Responsive Design (768px-1024px)", () => {
                 <ChannelGraphs channels={mockChannels} data={mockGraphData} />
             )
 
-            const statsGrid = container.querySelector("div[class*='grid']")
-            expect(statsGrid).toHaveClass("sm:grid-cols-4")
+            const statsGrid = container.querySelector("dl[class*='grid']")
+            expect(statsGrid).toHaveClass("grid-cols-2")
         })
     })
 

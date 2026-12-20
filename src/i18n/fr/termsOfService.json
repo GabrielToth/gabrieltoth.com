@@ -59,6 +59,10 @@
         "youtubeApi": {
             "title": "12. Services API YouTube",
             "text": "Certaines fonctions utilisent les services API YouTube. Leur utilisation est soumise aux Conditions d’utilisation YouTube (https://www.youtube.com/t/terms) et à la Politique de confidentialité Google (https://policies.google.com/privacy). Vous pouvez révoquer l’accès de l’application depuis les paramètres de sécurité Google (https://myaccount.google.com/permissions) ou déconnecter YouTube dans le tableau de bord. Nous n’envoyons que le contenu que vous choisissez de publier et pour lequel vous disposez des droits nécessaires."
+        },
+        "xApi": {
+            "title": "13. Services API X (Twitter)",
+            "text": "Certaines parties de nos services utilisent l'API X (Twitter/X) pour connecter votre compte X et publier le contenu que vous autorisez. En utilisant ces fonctionnalités, vous acceptez les Conditions d'utilisation de X (https://x.com/fr/tos) et l'X Developer Agreement and Policy (https://developer.x.com/en/developer-terms/agreement-and-policy).\n\nNous demandons uniquement les autorisations nécessaires pour lire votre profil de base et publier des posts en votre nom via OAuth 1.0a. Nous ne publions pas sans votre action, ne lisons pas vos messages privés et ne vendons pas les données X. Vous pouvez déconnecter X dans cette application à tout moment, ce qui supprime les jetons OAuth stockés ; vous pouvez également révoquer l'accès de l'application dans les paramètres de votre compte X à https://x.com/settings/connected_apps. La publication via l'API X est soumise aux limites de débit et aux crédits Pay Per Use de X, et la disponibilité n'est pas garantie."
         }
     },
     "bindingNote": "Les présentes Conditions décrivent l’utilisation du tableau de bord et des services fournis par le prestataire identifié ci-dessus."

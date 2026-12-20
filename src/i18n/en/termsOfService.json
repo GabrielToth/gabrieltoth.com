@@ -59,6 +59,10 @@
         "youtubeApi": {
             "title": "12. YouTube API Services",
             "text": "Parts of our services use YouTube API Services. By using those features, you agree to be bound by the YouTube Terms of Service (https://www.youtube.com/t/terms).\n\nYou also agree to the Google Privacy Policy (https://policies.google.com/privacy), which explains how Google handles information processed by YouTube API Services.\n\nYou can revoke this application's access to your Google account at any time at Google security settings: https://myaccount.google.com/permissions. You can also disconnect YouTube inside this application. After you revoke access, we delete YouTube API data associated with your account, except identifiers we must keep for accounting or legal obligations.\n\nWe do not download, copy, scrape, or reupload third-party YouTube videos. You may upload only content you own or are authorized to publish."
+        },
+        "xApi": {
+            "title": "13. X (Twitter) API Services",
+            "text": "Parts of our services use the X (Twitter/X) API to connect your X account and publish content you authorize. By using those features, you agree to be bound by the X Terms of Service (https://x.com/en/tos) and the X Developer Agreement and Policy (https://developer.x.com/en/developer-terms/agreement-and-policy).\n\nWe request only the permissions needed to read your basic profile and publish posts on your behalf through OAuth 1.0a. We do not post without your action, read your private messages, or sell X data. You can disconnect X inside this application at any time, which deletes the stored OAuth tokens; you can also revoke the app's access in your X account settings at https://x.com/settings/connected_apps. Posting through the X API may be subject to X rate limits and Pay Per Use credits; availability is not guaranteed."
         }
     },
     "bindingNote": "These Terms describe the conditions for using the dashboard and services provided by the provider identified above."

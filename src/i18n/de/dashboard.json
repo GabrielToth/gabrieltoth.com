@@ -673,6 +673,8 @@
         "byoAccessTokenPlaceholderKwai": "Token oder Stream-Key (optional)",
         "byoErrorRequired": "Bitte Kanal-ID und Kanalnamen ausfüllen.",
         "byoErrorConnect": "Kanal konnte nicht verbunden werden",
+        "oauthSuccess": "Erfolgreich mit {platform} verbunden.",
+        "oauthError": "Das Konto konnte nicht verbunden werden. Bitte versuche es erneut.",
         "byoFinder": {
             "open": "Eigenen Token verwenden (BYO)",
             "title": "Kanäle mit eigenem Token auflisten",

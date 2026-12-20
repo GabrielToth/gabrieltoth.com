@@ -229,7 +229,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                 activeTab === item.id ? "page" : undefined
                             }
                         >
-                            <item.icon className="mr-3 inline-block h-4 w-4 align-text-bottom" aria-hidden="true" />
+                            <item.icon
+                                className="mr-3 inline-block h-4 w-4 align-text-bottom"
+                                aria-hidden="true"
+                            />
                             {item.label}
                         </button>
                     ))}
@@ -257,7 +260,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                 })}
                                 disabled={connectingChannel === channel.id}
                             >
-                                <channel.icon className="h-4 w-4" aria-hidden="true" />
+                                <channel.icon
+                                    className="h-4 w-4"
+                                    aria-hidden="true"
+                                />
                             </button>
                         ))}
                     </div>
@@ -348,7 +354,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                 activeTab === item.id ? "page" : undefined
                             }
                         >
-                            <item.icon className="mr-3 inline-block h-4 w-4 align-text-bottom" aria-hidden="true" />
+                            <item.icon
+                                className="mr-3 inline-block h-4 w-4 align-text-bottom"
+                                aria-hidden="true"
+                            />
                             {item.label}
                         </button>
                     ))}
@@ -394,7 +403,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                             connectingChannel === channel.id
                                         }
                                     >
-                                        <channel.icon className="h-4 w-4" aria-hidden="true" />
+                                        <channel.icon
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
                                     </button>
                                     {dot && (
                                         <span

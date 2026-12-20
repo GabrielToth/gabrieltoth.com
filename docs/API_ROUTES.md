@@ -101,6 +101,9 @@ This document describes all API routes available in the system, their authentica
 
 ## 🌐 OAuth & Social Network Connection APIs
 
-- `GET /api/oauth/authorize/[platform]` — Initiates OAuth 2.0 PKCE flow for Twitch, Kick, YouTube, Facebook, Instagram, TikTok, LinkedIn, Twitter/X.
+- `GET/POST /api/oauth/authorize/[platform]` — Initiates OAuth 2.0 flow for Twitch, Kick, YouTube, Facebook, Instagram, TikTok, LinkedIn. Twitter/X is not in this list (OAuth 1.0a — see below).
+- `GET/POST /api/oauth/authorize/twitter` — Initiates OAuth 1.0a flow for Twitter/X (also reachable via `/api/oauth/connect/twitter`).
 - `GET /api/oauth/callback/[platform]` — Handles OAuth code exchange, state HMAC verification, and token storage.
+- `GET /api/oauth/callback/twitter` — Handles OAuth 1.0a callback (`oauth_token` + `oauth_verifier`). Validates the encrypted, user-bound pending-session cookie, exchanges the verifier for an access token pair, stores it, and redirects with `oauth_success=twitter` or `oauth_error`.
+- `POST /api/oauth/disconnect/twitter` — Deletes the stored Twitter/X OAuth 1.0a token pair and marks the channel disconnected locally, returning X's connected-apps revocation URL.
 - `POST /api/networks/[platform]/disconnect` — Revokes and deletes stored access token credentials.

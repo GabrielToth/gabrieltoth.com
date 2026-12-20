@@ -27,35 +27,30 @@ describe("ChannelGraphs", () => {
         {
             date: "2024-01-01",
             followers: 10000,
-            engagement: 500,
-            reach: 50000,
-            impressions: 100000,
+            views: 50000,
             channel: "ch1",
         },
         {
             date: "2024-01-02",
             followers: 10100,
-            engagement: 520,
-            reach: 51000,
-            impressions: 102000,
+            views: 51000,
             channel: "ch1",
         },
         {
             date: "2024-01-01",
             followers: 5000,
-            engagement: 300,
-            reach: 30000,
-            impressions: 60000,
+            views: null,
             channel: "ch2",
         },
     ]
 
-    it("renders channel graphs", () => {
+    it("renders latest performance summary", () => {
         renderInsights(
             <ChannelGraphs channels={mockChannels} data={mockGraphData} />
         )
-        expect(screen.getByText("My Facebook (facebook)")).toBeInTheDocument()
-        expect(screen.getByText("My Instagram (instagram)")).toBeInTheDocument()
+        expect(screen.getByText("Channel Performance")).toBeInTheDocument()
+        expect(screen.getAllByText(/10[.,]100/).length).toBeGreaterThan(0)
+        expect(screen.getAllByText(/51[.,]000/).length).toBeGreaterThan(0)
     })
 
     it("renders loading skeleton when isLoading is true", () => {
@@ -110,31 +105,39 @@ describe("ChannelGraphs", () => {
         expect(mockRetry).toHaveBeenCalled()
     })
 
-    it("renders empty state when no channels", () => {
-        renderInsights(<ChannelGraphs channels={[]} data={mockGraphData} />)
+    it("renders empty state when no graph data", () => {
+        renderInsights(<ChannelGraphs channels={mockChannels} data={[]} />)
         expect(screen.getByText(/No graph data available/)).toBeInTheDocument()
     })
 
-    it("renders data table with metrics", () => {
+    it("renders data table with followers and views metrics", () => {
         renderInsights(
             <ChannelGraphs channels={mockChannels} data={mockGraphData} />
         )
         // Check for table headers (may appear multiple times for multiple channels)
         expect(screen.getAllByText("Date").length).toBeGreaterThan(0)
         expect(screen.getAllByText("Followers").length).toBeGreaterThan(0)
-        expect(screen.getAllByText("Engagement").length).toBeGreaterThan(0)
-        expect(screen.getAllByText("Reach").length).toBeGreaterThan(0)
-        expect(screen.getAllByText("Impressions").length).toBeGreaterThan(0)
+        expect(screen.getAllByText("Video Views").length).toBeGreaterThan(0)
+        expect(screen.queryByText("Engagement")).not.toBeInTheDocument()
+        expect(screen.queryByText("Reach")).not.toBeInTheDocument()
+        expect(screen.queryByText("Impressions")).not.toBeInTheDocument()
     })
 
-    it("displays average statistics for each channel", () => {
+    it("hides the views column when no point has views data", () => {
         renderInsights(
-            <ChannelGraphs channels={mockChannels} data={mockGraphData} />
+            <ChannelGraphs
+                channels={mockChannels}
+                data={[
+                    {
+                        date: "2024-01-01",
+                        followers: 10000,
+                        views: null,
+                        channel: "ch1",
+                    },
+                ]}
+            />
         )
-        // Check for average statistics (may appear multiple times for multiple channels)
-        expect(screen.getAllByText("Avg Followers").length).toBeGreaterThan(0)
-        expect(screen.getAllByText("Avg Engagement").length).toBeGreaterThan(0)
-        expect(screen.getAllByText("Avg Reach").length).toBeGreaterThan(0)
-        expect(screen.getAllByText("Avg Impressions").length).toBeGreaterThan(0)
+        expect(screen.getAllByText("Followers").length).toBeGreaterThan(0)
+        expect(screen.queryByText("Video Views")).not.toBeInTheDocument()
     })
 })

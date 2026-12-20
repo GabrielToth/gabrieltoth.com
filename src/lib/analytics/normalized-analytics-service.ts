@@ -84,7 +84,13 @@ export function buildNormalizedMetrics(rawStats: {
             rawStats.totalFollowers,
             rawStats.previousFollowers
         ),
-        toMetric("views", "Video Views", "eye", rawStats.totalViews, rawStats.previousViews),
+        toMetric(
+            "views",
+            "Video Views",
+            "eye",
+            rawStats.totalViews,
+            rawStats.previousViews
+        ),
     ].filter((metric): metric is NormalizedMetric => metric !== null)
 }
 

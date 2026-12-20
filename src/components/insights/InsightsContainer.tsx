@@ -249,7 +249,6 @@ export const InsightsContainer: React.FC<InsightsContainerProps> = ({
                         error={error}
                         onRetry={handleRetry}
                     />
-
                 </>
             )}
 
@@ -259,7 +258,6 @@ export const InsightsContainer: React.FC<InsightsContainerProps> = ({
                     <p className="rounded-lg border border-border bg-muted p-8 text-center text-sm text-muted-foreground">
                         {t("emptyState")}
                     </p>
-
                 </div>
             )}
         </div>

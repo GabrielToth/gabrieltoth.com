@@ -379,7 +379,10 @@ export function LoginForm({ locale }: LoginFormProps) {
             >
                 {isLoading ? (
                     <>
-                        <span className="mr-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
+                        <span
+                            className="mr-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent"
+                            aria-hidden="true"
+                        />
                         Signing in...
                     </>
                 ) : (

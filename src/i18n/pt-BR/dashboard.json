@@ -673,6 +673,8 @@
         "byoAccessTokenPlaceholderKwai": "Token ou chave de transmissão (opcional)",
         "byoErrorRequired": "Preencha o identificador e o nome do canal.",
         "byoErrorConnect": "Erro ao conectar canal",
+        "oauthSuccess": "Conectado ao {platform} com sucesso.",
+        "oauthError": "Não foi possível conectar a conta. Tente novamente.",
         "byoFinder": {
             "open": "Usar meu próprio token (BYO)",
             "title": "Listar canais via token próprio",

@@ -67,7 +67,10 @@ export default function LandingPricingSection({
                                             key={fIndex}
                                             className="flex items-start text-sm text-muted-foreground"
                                         >
-                                            <Check className="mt-0.5 mr-2 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                                            <Check
+                                                className="mt-0.5 mr-2 h-4 w-4 shrink-0 text-primary"
+                                                aria-hidden="true"
+                                            />
                                             {feature}
                                         </li>
                                     ))}

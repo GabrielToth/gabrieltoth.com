@@ -67,6 +67,10 @@
         {
             "title": "14. TikTok",
             "content": "If you connect TikTok, we request user.info.basic to identify the account and video.publish to publish a video you explicitly submit. Before publishing, we retrieve available privacy levels, interaction settings and maximum video duration. The file is transferred to TikTok only after you choose privacy settings and accept TikTok’s music usage confirmation. We store OAuth access and refresh tokens and a publication record with TikTok ID, chosen privacy, processing status and file size. Tokens are removed when you disconnect TikTok, TikTok reports revoked authorization, or your account is deleted. Request access or deletion at contato@gabrieltoth.com. We do not sell TikTok data or use it for advertising."
+        },
+        {
+            "title": "15. X (Twitter) API Services",
+            "content": "Some features use the X (Twitter/X) API to connect your X account and publish posts you explicitly authorize. By using those features you agree to the X Terms of Service (https://x.com/en/tos) and the X Developer Agreement and Policy (https://developer.x.com/en/developer-terms/agreement-and-policy).\n\nWhat we access: Through OAuth 1.0a we receive your X user ID, username, display name, profile image URL, and the access token pair needed to sign API requests on your behalf. We use this data only to link your channel, show your account identity in the dashboard, and publish posts or replies you request.\n\nStorage and retention: OAuth tokens are encrypted at rest in our database. We keep a record of published post IDs and status. Tokens and X-derived profile data are deleted when you disconnect X in this application, revoke the app at https://x.com/settings/connected_apps, or delete your account.\n\nWe do not sell X API data, use it for advertising, read your direct messages, or post without your action. Posting is subject to X rate limits and Pay Per Use credits."
         }
     ],
     "complianceNote": "This policy is informational and does not certify compliance. Compliance also depends on actual practices, contracts, settings and procedures."

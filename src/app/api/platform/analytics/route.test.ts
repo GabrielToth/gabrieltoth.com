@@ -99,7 +99,7 @@ describe("Platform Analytics API Route", () => {
         expect(json.success).toBe(false)
     })
 
-    it("should return honest zeros when no platforms connected", async () => {
+    it("should omit metrics when no platforms are connected", async () => {
         const req = new NextRequest("http://localhost/api/platform/analytics", {
             headers: { authorization: "Bearer valid-token" },
         })
@@ -107,7 +107,7 @@ describe("Platform Analytics API Route", () => {
         expect(res.status).toBe(200)
         const json = await res.json()
         expect(json.success).toBe(true)
-        expect(json.data.simpleMetrics[0].value).toBe(0)
+        expect(json.data.simpleMetrics).toEqual([])
         expect(json.data.platformStats).toEqual({})
     })
 
@@ -188,7 +188,7 @@ describe("Platform Analytics API Route", () => {
         expect(res.status).toBe(200)
         const json = await res.json()
         expect(json.success).toBe(true)
-        expect(json.data.simpleMetrics[0].value).toBe(0)
+        expect(json.data.simpleMetrics).toEqual([])
         expect(json.data.platformStats.twitch.followers).toBeNull()
     })
 })

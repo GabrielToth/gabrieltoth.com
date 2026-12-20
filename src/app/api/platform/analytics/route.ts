@@ -17,6 +17,7 @@ import { createLogger } from "@/lib/logger"
 import { getRealPlatformStats } from "@/lib/analytics/real-platform-stats"
 import {
     buildNormalizedMetrics,
+    type AdvancedMetricDetail,
 } from "@/lib/analytics/normalized-analytics-service"
 import { createClient } from "@supabase/supabase-js"
 import { NextRequest, NextResponse } from "next/server"
@@ -176,8 +177,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         for (const platform of breakdownPlatforms) {
             const stats = statsByPlatform.get(platform)
             if (!stats) continue
-            if (stats.followers !== null) totalFollowers = (totalFollowers ?? 0) + stats.followers
-            if (stats.views !== null) totalViews = (totalViews ?? 0) + stats.views
+            if (stats.followers !== null)
+                totalFollowers = (totalFollowers ?? 0) + stats.followers
+            if (stats.views !== null)
+                totalViews = (totalViews ?? 0) + stats.views
         }
 
         // ------------------------------------------------------------------
@@ -232,7 +235,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
             previousViews,
         })
 
-        const advancedMetrics = []
+        const advancedMetrics: AdvancedMetricDetail[] = []
 
         // Graph data: REAL follower snapshots over the period window
         const graphData = await buildGraphFromSnapshots(
@@ -293,7 +296,12 @@ async function buildGraphFromSnapshots(
     days: number,
     platformFilter: string
 ): Promise<
-    Array<{ date: string; followers: number; views: number; channel: string }>
+    Array<{
+        date: string
+        followers: number
+        views: number | null
+        channel: string
+    }>
 > {
     const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
 

@@ -27,4 +27,6 @@ export {
 
 export { TwitterOAuth1Service } from "./oauth1-service"
 
+export { isTwitterConfigured } from "./config"
+
 export { getValidTwitterToken } from "./get-valid-token"
