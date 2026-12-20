@@ -67,7 +67,10 @@ export function DocsPage({ category }: DocsPageProps) {
                         size="sm"
                         onClick={() => start(doc.category)}
                     >
-                        <GraduationCap className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                        <GraduationCap
+                            className="mr-1.5 h-4 w-4"
+                            aria-hidden="true"
+                        />
                         {tt("startTutorial")}
                     </Button>
                     <Button

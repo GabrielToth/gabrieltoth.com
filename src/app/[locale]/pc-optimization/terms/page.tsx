@@ -131,7 +131,10 @@ export default async function PCOptimizationTermsPage({ params }: PageProps) {
                                                     className="flex items-start"
                                                 >
                                                     <span className="text-primary mr-2 mt-1">
-                                                        <ClipboardList className="mr-2 mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                                                        <ClipboardList
+                                                            className="mr-2 mt-0.5 h-4 w-4 shrink-0 text-primary"
+                                                            aria-hidden="true"
+                                                        />
                                                     </span>
                                                     <p className="text-foreground dark:text-foreground">
                                                         {item}

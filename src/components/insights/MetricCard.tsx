@@ -91,19 +91,23 @@ export const MetricCard: React.FC<MetricCardProps> = ({ metric }) => {
                     </div>
 
                     {/* Change */}
-                    {metric.hasBaseline && <div
-                        className={`flex items-center gap-1 ${changeBgColor} rounded px-2 py-1 w-fit`}
-                    >
-                        <span
-                            className={`text-xs sm:text-sm font-medium ${changeColor}`}
+                    {metric.hasBaseline && (
+                        <div
+                            className={`flex items-center gap-1 ${changeBgColor} rounded px-2 py-1 w-fit`}
                         >
-                            {isPositive ? "+" : ""}
-                            {metric.change.toLocaleString()}
-                        </span>
-                        <span className={`text-xs font-medium ${changeColor}`}>
-                            ({metric.changePercent.toFixed(2)}%)
-                        </span>
-                    </div>}
+                            <span
+                                className={`text-xs sm:text-sm font-medium ${changeColor}`}
+                            >
+                                {isPositive ? "+" : ""}
+                                {metric.change.toLocaleString()}
+                            </span>
+                            <span
+                                className={`text-xs font-medium ${changeColor}`}
+                            >
+                                ({metric.changePercent.toFixed(2)}%)
+                            </span>
+                        </div>
+                    )}
                 </div>
             </CardContent>
         </Card>

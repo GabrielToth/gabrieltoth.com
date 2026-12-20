@@ -108,18 +108,28 @@ export const ChannelGraphs: React.FC<ChannelGraphsProps> = ({
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="text-lg">{t("channelPerformance")}</CardTitle>
+                <CardTitle className="text-lg">
+                    {t("channelPerformance")}
+                </CardTitle>
             </CardHeader>
             <CardContent>
                 <dl className="mb-4 grid grid-cols-2 gap-3">
                     <div className="rounded-lg bg-primary/5 p-3">
-                        <dt className="text-xs text-muted-foreground">{t("metrics.followers")}</dt>
-                        <dd className="mt-1 text-lg font-semibold text-foreground">{(latest.followers ?? 0).toLocaleString()}</dd>
+                        <dt className="text-xs text-muted-foreground">
+                            {t("metrics.followers")}
+                        </dt>
+                        <dd className="mt-1 text-lg font-semibold text-foreground">
+                            {(latest.followers ?? 0).toLocaleString()}
+                        </dd>
                     </div>
                     {latest.views != null && (
                         <div className="rounded-lg bg-primary/5 p-3">
-                            <dt className="text-xs text-muted-foreground">{t("metrics.views")}</dt>
-                            <dd className="mt-1 text-lg font-semibold text-foreground">{latest.views.toLocaleString()}</dd>
+                            <dt className="text-xs text-muted-foreground">
+                                {t("metrics.views")}
+                            </dt>
+                            <dd className="mt-1 text-lg font-semibold text-foreground">
+                                {latest.views.toLocaleString()}
+                            </dd>
                         </div>
                     )}
                 </dl>
@@ -127,23 +137,46 @@ export const ChannelGraphs: React.FC<ChannelGraphsProps> = ({
                     <table className="w-full text-sm">
                         <thead>
                             <tr className="border-b border-border">
-                                <th className="px-3 py-2 text-left font-medium text-foreground">{t("date")}</th>
-                                <th className="px-3 py-2 text-right font-medium text-foreground">{t("metrics.followers")}</th>
+                                <th className="px-3 py-2 text-left font-medium text-foreground">
+                                    {t("date")}
+                                </th>
+                                <th className="px-3 py-2 text-right font-medium text-foreground">
+                                    {t("metrics.followers")}
+                                </th>
                                 {data.some(point => point.views != null) && (
-                                    <th className="px-3 py-2 text-right font-medium text-foreground">{t("metrics.views")}</th>
+                                    <th className="px-3 py-2 text-right font-medium text-foreground">
+                                        {t("metrics.views")}
+                                    </th>
                                 )}
                             </tr>
                         </thead>
                         <tbody>
-                            {data.slice(-7).reverse().map(row => (
-                                <tr key={`${row.date}-${row.channel}`} className="border-b border-border/60">
-                                    <td className="px-3 py-2 text-foreground">{row.date}</td>
-                                    <td className="px-3 py-2 text-right text-foreground">{(row.followers ?? 0).toLocaleString()}</td>
-                                    {data.some(point => point.views != null) && (
-                                        <td className="px-3 py-2 text-right text-foreground">{row.views?.toLocaleString() ?? "—"}</td>
-                                    )}
-                                </tr>
-                            ))}
+                            {data
+                                .slice(-7)
+                                .reverse()
+                                .map(row => (
+                                    <tr
+                                        key={`${row.date}-${row.channel}`}
+                                        className="border-b border-border/60"
+                                    >
+                                        <td className="px-3 py-2 text-foreground">
+                                            {row.date}
+                                        </td>
+                                        <td className="px-3 py-2 text-right text-foreground">
+                                            {(
+                                                row.followers ?? 0
+                                            ).toLocaleString()}
+                                        </td>
+                                        {data.some(
+                                            point => point.views != null
+                                        ) && (
+                                            <td className="px-3 py-2 text-right text-foreground">
+                                                {row.views?.toLocaleString() ??
+                                                    "—"}
+                                            </td>
+                                        )}
+                                    </tr>
+                                ))}
                         </tbody>
                     </table>
                 </div>
