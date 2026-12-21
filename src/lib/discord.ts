@@ -48,13 +48,11 @@ export async function sendDiscordNotification(
         })
 
         if (!response.ok) {
-            /* c8 ignore next */
             console.error("Discord webhook failed:", response.status)
         } else {
             console.log("Discord notification sent successfully")
         }
     } catch (error) {
-        /* c8 ignore next */
         console.error("Error sending Discord notification:", error)
     }
 }

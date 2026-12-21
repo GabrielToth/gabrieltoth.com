@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
 }
 
 // GET endpoint to retrieve Monero payment info
-/* c8 ignore start */
+
 export async function GET(req: NextRequest) {
     try {
         const searchParams = req.nextUrl.searchParams
@@ -168,4 +168,3 @@ export async function GET(req: NextRequest) {
         )
     }
 }
-/* c8 ignore stop */

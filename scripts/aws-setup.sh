@@ -86,25 +86,25 @@ setup_parameters() {
         --name /seu-app/prod/database-url \
         --value "postgresql://postgres:${db_password}@seu-app-db.c9akciq32.us-east-1.rds.amazonaws.com:5432/seu_app_db" \
         --type SecureString \
-        --overwrite 2>/dev/null || true
+        --overwrite
     
     aws ssm put-parameter \
         --name /seu-app/prod/jwt-secret \
         --value "$jwt_secret" \
         --type SecureString \
-        --overwrite 2>/dev/null || true
+        --overwrite
     
     aws ssm put-parameter \
         --name /seu-app/prod/api-key \
         --value "$api_key" \
         --type SecureString \
-        --overwrite 2>/dev/null || true
+        --overwrite
     
     aws ssm put-parameter \
         --name /seu-app/prod/cors-origin \
         --value "https://seu-app.amplifyapp.com" \
         --type String \
-        --overwrite 2>/dev/null || true
+        --overwrite
     
     log_info "Parâmetros criados com sucesso"
     log_warn "Salve a senha do banco de dados: $db_password"
@@ -116,7 +116,7 @@ setup_s3() {
     
     local bucket_name="seu-app-assets-$(date +%s)"
     
-    aws s3 mb "s3://${bucket_name}" --region us-east-1 2>/dev/null || true
+    aws s3 mb "s3://${bucket_name}" --region us-east-1
     
     # Configurar CORS
     cat > /tmp/cors.json << EOF
@@ -133,7 +133,7 @@ EOF
     
     aws s3api put-bucket-cors \
         --bucket "$bucket_name" \
-        --cors-configuration file:///tmp/cors.json 2>/dev/null || true
+        --cors-configuration file:///tmp/cors.json
     
     log_info "Bucket S3 criado: $bucket_name"
 }
@@ -158,7 +158,7 @@ setup_rds() {
         --publicly-accessible \
         --no-multi-az \
         --backup-retention-period 7 \
-        --region us-east-1 2>/dev/null || true
+        --region us-east-1
     
     log_info "RDS PostgreSQL criado"
     log_warn "Senha do banco: $db_password"
@@ -218,7 +218,7 @@ EOF
     
     aws cloudwatch put-dashboard \
         --dashboard-name seu-app-dashboard \
-        --dashboard-body file:///tmp/dashboard.json 2>/dev/null || true
+        --dashboard-body file:///tmp/dashboard.json
     
     log_info "Dashboard criado"
 }

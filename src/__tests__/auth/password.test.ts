@@ -184,21 +184,28 @@ describe("Password Hashing Functions", () => {
         })
 
         it("should use constant-time comparison (timing attack prevention)", async () => {
-            // This test verifies that comparison time is similar regardless of where the mismatch occurs
+            // This test verifies that comparison time is similar regardless of where the mismatch occurs.
+            // Take the fastest of several interleaved runs so scheduler stalls do not skew the result.
             const wrongPassword1 = "A".repeat(20)
-            const wrongPassword2 = "ValidPassword123!"
+            const wrongPassword2 = "ValidPassword123?"
+            const time1Samples: number[] = []
+            const time2Samples: number[] = []
 
-            const start1 = performance.now()
-            await comparePassword(wrongPassword1, hash)
-            const time1 = performance.now() - start1
+            for (let i = 0; i < 4; i++) {
+                const start1 = performance.now()
+                expect(await comparePassword(wrongPassword1, hash)).toBe(false)
+                time1Samples.push(performance.now() - start1)
 
-            const start2 = performance.now()
-            await comparePassword(wrongPassword2, hash)
-            const time2 = performance.now() - start2
+                const start2 = performance.now()
+                expect(await comparePassword(wrongPassword2, hash)).toBe(false)
+                time2Samples.push(performance.now() - start2)
+            }
 
-            // Times should be similar (within 100ms tolerance for test environment)
+            const fastest1 = Math.min(...time1Samples)
+            const fastest2 = Math.min(...time2Samples)
+
             // argon2.verify uses constant-time comparison internally
-            expect(Math.abs(time1 - time2)).toBeLessThan(200)
+            expect(Math.abs(fastest1 - fastest2)).toBeLessThan(200)
         })
 
         it("should handle very long passwords", async () => {

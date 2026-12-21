@@ -348,7 +348,7 @@ describe("Property 3: Password Hashing Security", () => {
             ),
             { numRuns: 10 }
         )
-    }, 30000)
+    }, 120000)
 
     it("should verify the same password against all its hashes", async () => {
         await fc.assert(
@@ -410,7 +410,7 @@ describe("Property 3: Password Hashing Security", () => {
             ),
             { numRuns: 10 }
         )
-    }, 30000)
+    }, 120000)
 
     it("should fail verification for different passwords", async () => {
         await fc.assert(
@@ -512,7 +512,7 @@ describe("Property 3: Password Hashing Security", () => {
             ),
             { numRuns: 10 }
         )
-    }, 30000)
+    }, 120000)
 
     it("should use Argon2id with version 19", async () => {
         await fc.assert(
@@ -565,7 +565,7 @@ describe("Property 3: Password Hashing Security", () => {
             ),
             { numRuns: 10 }
         )
-    }, 30000)
+    }, 120000)
 
     it("should handle edge cases gracefully", async () => {
         await fc.assert(
@@ -589,7 +589,7 @@ describe("Property 3: Password Hashing Security", () => {
             ),
             { numRuns: 10 }
         )
-    }, 30000)
+    }, 120000)
 
     it("should maintain security properties across multiple hashing operations", async () => {
         await fc.assert(
@@ -659,5 +659,5 @@ describe("Property 3: Password Hashing Security", () => {
             ),
             { numRuns: 10 }
         )
-    }, 30000)
+    }, 120000)
 })

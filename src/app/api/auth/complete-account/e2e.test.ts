@@ -7,7 +7,11 @@
 
 import { createSession } from "@/lib/auth/session"
 import { generateTempToken, validateTempToken } from "@/lib/auth/temp-token"
-import { getUserByEmail, updateUserAccountCompletion } from "@/lib/auth/user"
+import {
+    getUserByEmail,
+    getUserByOAuthId,
+    updateUserAccountCompletion,
+} from "@/lib/auth/user"
 import { rateLimitByKey } from "@/lib/rate-limit"
 import { NextRequest } from "next/server"
 import { hashPassword } from "@/lib/auth/password-hashing"
@@ -52,7 +56,7 @@ describe("Account Completion Flow - End-to-End Integration", () => {
                 email: "newuser@example.com",
                 name: "John Doe",
                 password: "SecurePass123!",
-                phone: "+1234567890",
+                phone: "+14155552671",
                 birthDate: "1990-01-01",
             }
 
@@ -68,6 +72,9 @@ describe("Account Completion Flow - End-to-End Integration", () => {
 
             // Mock user lookup (no existing user)
             vi.mocked(getUserByEmail).mockResolvedValue(null)
+            vi.mocked(getUserByOAuthId).mockResolvedValue({
+                id: "user-123",
+            } as never)
 
             // Mock password hashing
             vi.mocked(hashPassword).mockResolvedValue(
@@ -140,7 +147,7 @@ describe("Account Completion Flow - End-to-End Integration", () => {
 
             // Step 7: Verify user data was persisted correctly
             expect(updateUserAccountCompletion).toHaveBeenCalledWith(
-                oauthData.oauth_id,
+                "user-123",
                 expect.objectContaining({
                     email: completionData.email,
                     name: completionData.name,
@@ -176,7 +183,7 @@ describe("Account Completion Flow - End-to-End Integration", () => {
                 email: "user@example.com",
                 name: "Jane Doe",
                 password: "SecurePass456!",
-                phone: "+1987654321",
+                phone: "+14155552671",
                 birthDate: "1995-05-15",
             }
 
@@ -189,6 +196,9 @@ describe("Account Completion Flow - End-to-End Integration", () => {
             })
 
             vi.mocked(getUserByEmail).mockResolvedValue(null)
+            vi.mocked(getUserByOAuthId).mockResolvedValue({
+                id: "user-123",
+            } as never)
             vi.mocked(hashPassword).mockResolvedValue(
                 "hashed-password-456" as never
             )
@@ -249,7 +259,7 @@ describe("Account Completion Flow - End-to-End Integration", () => {
                 email: "preserve@example.com",
                 name: "Data Preserver",
                 password: "PreservePass123!",
-                phone: "+1111111111",
+                phone: "+14155552671",
                 birthDate: "1985-03-20",
             }
 
@@ -269,6 +279,9 @@ describe("Account Completion Flow - End-to-End Integration", () => {
             })
 
             vi.mocked(getUserByEmail).mockResolvedValue(null)
+            vi.mocked(getUserByOAuthId).mockResolvedValue({
+                id: "user-123",
+            } as never)
             vi.mocked(hashPassword).mockResolvedValue(
                 "hashed-preserve" as never
             )
@@ -324,7 +337,7 @@ describe("Account Completion Flow - End-to-End Integration", () => {
 
             // Verify all data was preserved
             expect(updateUserAccountCompletion).toHaveBeenCalledWith(
-                "fb-789",
+                "user-123",
                 expect.objectContaining({
                     email: originalData.email,
                     name: originalData.name,
@@ -362,7 +375,7 @@ describe("Account Completion Flow - End-to-End Integration", () => {
                         email: "retry@example.com",
                         name: "Retry User",
                         password: "weak",
-                        phone: "+1234567890",
+                        phone: "+14155552671",
                         birthDate: "1990-01-01",
                     }),
                     headers: {
@@ -377,6 +390,9 @@ describe("Account Completion Flow - End-to-End Integration", () => {
 
             // Second attempt with valid password
             vi.mocked(getUserByEmail).mockResolvedValue(null)
+            vi.mocked(getUserByOAuthId).mockResolvedValue({
+                id: "user-123",
+            } as never)
             vi.mocked(hashPassword).mockResolvedValue("hashed-retry" as never)
 
             const updatedUser = {
@@ -386,7 +402,7 @@ describe("Account Completion Flow - End-to-End Integration", () => {
                 oauth_provider: "google",
                 oauth_id: "google-retry",
                 name: "Retry User",
-                phone_number: "+1234567890",
+                phone_number: "+14155552671",
                 birth_date: new Date("1990-01-01"),
                 account_completion_status: "completed",
                 account_completed_at: new Date(),
@@ -418,7 +434,7 @@ describe("Account Completion Flow - End-to-End Integration", () => {
                         email: "retry@example.com",
                         name: "Retry User",
                         password: "ValidPass123!",
-                        phone: "+1234567890",
+                        phone: "+14155552671",
                         birthDate: "1990-01-01",
                     }),
                     headers: {
@@ -451,6 +467,9 @@ describe("Account Completion Flow - End-to-End Integration", () => {
             })
 
             vi.mocked(getUserByEmail).mockResolvedValue(null)
+            vi.mocked(getUserByOAuthId).mockResolvedValue({
+                id: "user-123",
+            } as never)
             vi.mocked(hashPassword).mockResolvedValue(
                 "hashed-concurrent" as never
             )
@@ -462,7 +481,7 @@ describe("Account Completion Flow - End-to-End Integration", () => {
                 oauth_provider: "google",
                 oauth_id: "google-concurrent",
                 name: "Concurrent User",
-                phone_number: "+1234567890",
+                phone_number: "+14155552671",
                 birth_date: new Date("1990-01-01"),
                 account_completion_status: "completed",
                 account_completed_at: new Date(),
@@ -499,7 +518,7 @@ describe("Account Completion Flow - End-to-End Integration", () => {
                                     email: "concurrent@example.com",
                                     name: "Concurrent User",
                                     password: "ConcurrentPass123!",
-                                    phone: "+1234567890",
+                                    phone: "+14155552671",
                                     birthDate: "1990-01-01",
                                 }),
                                 headers: {
@@ -526,7 +545,7 @@ describe("Account Completion Flow - End-to-End Integration", () => {
                 email: "integrity@example.com",
                 name: "Integrity Tester",
                 password: "IntegrityPass123!",
-                phone: "+1555555555",
+                phone: "+14155552671",
                 birthDate: "1992-07-10",
             }
 
@@ -546,6 +565,9 @@ describe("Account Completion Flow - End-to-End Integration", () => {
             })
 
             vi.mocked(getUserByEmail).mockResolvedValue(null)
+            vi.mocked(getUserByOAuthId).mockResolvedValue({
+                id: "user-123",
+            } as never)
             vi.mocked(hashPassword).mockResolvedValue(
                 "hashed-integrity" as never
             )
@@ -662,7 +684,7 @@ describe("Duplicate Email Prevention - Integration", () => {
                     email: "existing@example.com", // Existing email
                     name: "New User",
                     password: "NewPass123!",
-                    phone: "+1234567890",
+                    phone: "+14155552671",
                     birthDate: "1990-01-01",
                 }),
                 headers: {
@@ -704,6 +726,9 @@ describe("Duplicate Email Prevention - Integration", () => {
 
         // No existing user with this email
         vi.mocked(getUserByEmail).mockResolvedValue(null)
+        vi.mocked(getUserByOAuthId).mockResolvedValue({
+            id: "user-123",
+        } as never)
         vi.mocked(hashPassword).mockResolvedValue("hashed-oauth" as never)
 
         const updatedUser = {
@@ -713,7 +738,7 @@ describe("Duplicate Email Prevention - Integration", () => {
             oauth_provider: "google",
             oauth_id: "google-same-email",
             name: "OAuth User",
-            phone_number: "+1234567890",
+            phone_number: "+14155552671",
             birth_date: new Date("1990-01-01"),
             account_completion_status: "completed",
             account_completed_at: new Date(),
@@ -745,7 +770,7 @@ describe("Duplicate Email Prevention - Integration", () => {
                     email: "oauth@example.com", // Same as OAuth email
                     name: "OAuth User",
                     password: "OAuthPass123!",
-                    phone: "+1234567890",
+                    phone: "+14155552671",
                     birthDate: "1990-01-01",
                 }),
                 headers: {
@@ -823,7 +848,7 @@ describe("Duplicate Email Prevention - Integration", () => {
                     email: "concurrent@example.com",
                     name: "User 1",
                     password: "Pass123!",
-                    phone: "+1111111111",
+                    phone: "+14155552671",
                     birthDate: "1990-01-01",
                 }),
                 headers: {
@@ -842,7 +867,7 @@ describe("Duplicate Email Prevention - Integration", () => {
                     email: "concurrent@example.com",
                     name: "User 2",
                     password: "Pass456!",
-                    phone: "+2222222222",
+                    phone: "+14155552671",
                     birthDate: "1995-05-05",
                 }),
                 headers: {
@@ -911,7 +936,7 @@ describe("Duplicate Email Prevention - Integration", () => {
                     email: "shared@example.com",
                     name: "Facebook User",
                     password: "FBPass123!",
-                    phone: "+1234567890",
+                    phone: "+14155552671",
                     birthDate: "1990-01-01",
                 }),
                 headers: {
@@ -955,6 +980,9 @@ describe("Multilingual Integration - Account Completion Flow", () => {
         })
 
         vi.mocked(getUserByEmail).mockResolvedValue(null)
+        vi.mocked(getUserByOAuthId).mockResolvedValue({
+            id: "user-123",
+        } as never)
         vi.mocked(hashPassword).mockResolvedValue("hashed-en" as never)
 
         const updatedUser = {
@@ -964,7 +992,7 @@ describe("Multilingual Integration - Account Completion Flow", () => {
             oauth_provider: "google",
             oauth_id: "google-en",
             name: "English User",
-            phone_number: "+1234567890",
+            phone_number: "+14155552671",
             birth_date: new Date("1990-01-01"),
             account_completion_status: "completed",
             account_completed_at: new Date(),
@@ -996,7 +1024,7 @@ describe("Multilingual Integration - Account Completion Flow", () => {
                     email: "english@example.com",
                     name: "English User",
                     password: "EnglishPass123!",
-                    phone: "+1234567890",
+                    phone: "+14155552671",
                     birthDate: "1990-01-01",
                 }),
                 headers: {
@@ -1034,6 +1062,9 @@ describe("Multilingual Integration - Account Completion Flow", () => {
         })
 
         vi.mocked(getUserByEmail).mockResolvedValue(null)
+        vi.mocked(getUserByOAuthId).mockResolvedValue({
+            id: "user-123",
+        } as never)
         vi.mocked(hashPassword).mockResolvedValue("hashed-pt" as never)
 
         const updatedUser = {
@@ -1113,6 +1144,9 @@ describe("Multilingual Integration - Account Completion Flow", () => {
         })
 
         vi.mocked(getUserByEmail).mockResolvedValue(null)
+        vi.mocked(getUserByOAuthId).mockResolvedValue({
+            id: "user-123",
+        } as never)
         vi.mocked(hashPassword).mockResolvedValue("hashed-es" as never)
 
         const updatedUser = {
@@ -1192,6 +1226,9 @@ describe("Multilingual Integration - Account Completion Flow", () => {
         })
 
         vi.mocked(getUserByEmail).mockResolvedValue(null)
+        vi.mocked(getUserByOAuthId).mockResolvedValue({
+            id: "user-123",
+        } as never)
         vi.mocked(hashPassword).mockResolvedValue("hashed-de" as never)
 
         const updatedUser = {
@@ -1271,6 +1308,9 @@ describe("Multilingual Integration - Account Completion Flow", () => {
         })
 
         vi.mocked(getUserByEmail).mockResolvedValue(null)
+        vi.mocked(getUserByOAuthId).mockResolvedValue({
+            id: "user-123",
+        } as never)
         vi.mocked(hashPassword).mockResolvedValue("hashed-multi" as never)
 
         const updatedUser = {
@@ -1333,7 +1373,7 @@ describe("Multilingual Integration - Account Completion Flow", () => {
 
         // Verify multilingual name was preserved
         expect(updateUserAccountCompletion).toHaveBeenCalledWith(
-            "google-multi",
+            "user-123",
             expect.objectContaining({
                 name: "José María García",
             })

@@ -10,7 +10,6 @@ async function loadJson<T = unknown>(
         const mod = await importer()
         return mod.default as T
     } catch {
-        /* c8 ignore next */
         return {}
     }
 }

@@ -39,7 +39,6 @@ function ct(msg: string, locale: string): string {
     return contactMessages[msg]?.[locale] ?? contactMessages[msg]?.en ?? msg
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const RATE_LIMIT = { MAX_REQUESTS: 5, WINDOW_MS: 15 * 60 * 1000 }
 
 const SPAM_PATTERNS = [
@@ -270,7 +269,6 @@ export async function POST(request: NextRequest) {
     }
 }
 
-/* c8 ignore start */
 export async function GET() {
     return NextResponse.json({ message: "Method not allowed" }, { status: 405 })
 }
@@ -282,4 +280,3 @@ export async function PUT() {
 export async function DELETE() {
     return NextResponse.json({ message: "Method not allowed" }, { status: 405 })
 }
-/* c8 ignore stop */

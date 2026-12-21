@@ -116,7 +116,6 @@ describe("Bug Condition: RLS Blocking Sessions", () => {
         skip,
     }) => {
         if (!isDbRunning) return skip()
-        if (!isDbRunning) return skip()
         // Sign in as the test user
         const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
@@ -185,7 +184,6 @@ describe("Bug Condition: RLS Blocking Sessions", () => {
     it("should allow authenticated user to insert their own sessions", async ({
         skip,
     }) => {
-        if (!isDbRunning) return skip()
         if (!isDbRunning) return skip()
         // Create a test user
         const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey)
@@ -291,7 +289,6 @@ describe("Bug Condition: RLS Blocking Sessions", () => {
         skip,
     }) => {
         if (!isDbRunning) return skip()
-        if (!isDbRunning) return skip()
         // Create a test user and session
         const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey)
 
@@ -389,7 +386,6 @@ describe("Bug Condition: RLS Blocking Sessions", () => {
     it("should verify RLS policies exist for sessions table", async ({
         skip,
     }) => {
-        if (!isDbRunning) return skip()
         if (!isDbRunning) return skip()
         // Query to check if RLS is enabled and policies exist
         const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey)

@@ -31,6 +31,7 @@
 
 import { NextRequest, NextResponse } from "next/server"
 import { describe, expect, it, vi } from "vitest"
+import { getServerSession } from "@/lib/auth/get-server-session"
 
 // ── Mock setup ──────────────────────────────────────────────────────────
 
@@ -433,6 +434,11 @@ vi.mock("@/lib/config/env", () => ({
         YOUTUBE_CLIENT_ID: "mock-client-id",
         YOUTUBE_CLIENT_SECRET: "mock-client-secret",
     }),
+    validateEnvScoped: vi.fn().mockReturnValue({
+        YOUTUBE_CLIENT_ID: "mock-client-id",
+        YOUTUBE_CLIENT_SECRET: "mock-client-secret",
+    }),
+    YOUTUBE_ENV_KEYS: ["YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET"],
 }))
 
 vi.mock("@/lib/youtube/config", () => ({
@@ -1122,12 +1128,14 @@ describe("API /api/groups — IDOR and validation", () => {
 
     // ── Auth bypass ──
     it("should reject GET without user ID", async () => {
+        vi.mocked(getServerSession).mockResolvedValueOnce(null)
         const request = new NextRequest("http://localhost/api/groups")
         const response = await groupGET(request)
         expect(response.status).toBe(401)
     })
 
     it("should reject POST without user ID", async () => {
+        vi.mocked(getServerSession).mockResolvedValueOnce(null)
         const request = new NextRequest("http://localhost/api/groups", {
             method: "POST",
             body: JSON.stringify({ name: "New Group" }),
@@ -1137,6 +1145,7 @@ describe("API /api/groups — IDOR and validation", () => {
     })
 
     it("should reject detail GET without user ID", async () => {
+        vi.mocked(getServerSession).mockResolvedValueOnce(null)
         const request = new NextRequest("http://localhost/api/groups/group-1")
         const response = await groupDetailGET(request, {
             params: Promise.resolve({ groupId: "group-1" }),
@@ -1145,6 +1154,7 @@ describe("API /api/groups — IDOR and validation", () => {
     })
 
     it("should reject PUT without user ID", async () => {
+        vi.mocked(getServerSession).mockResolvedValueOnce(null)
         const request = new NextRequest("http://localhost/api/groups/group-1", {
             method: "PUT",
             body: JSON.stringify({ name: "Updated" }),
@@ -1156,6 +1166,7 @@ describe("API /api/groups — IDOR and validation", () => {
     })
 
     it("should reject DELETE without user ID", async () => {
+        vi.mocked(getServerSession).mockResolvedValueOnce(null)
         const request = new NextRequest("http://localhost/api/groups/group-1", {
             method: "DELETE",
         })
@@ -1268,6 +1279,7 @@ describe("API /api/networks — connect/disconnect", () => {
     })
 
     it("should reject connect without auth", async () => {
+        vi.mocked(getServerSession).mockResolvedValueOnce(null)
         const request = new NextRequest(
             "http://localhost/api/networks/youtube/connect",
             {
@@ -1333,6 +1345,7 @@ describe("API /api/networks — connect/disconnect", () => {
     })
 
     it("should reject disconnect without auth", async () => {
+        vi.mocked(getServerSession).mockResolvedValueOnce(null)
         const request = new NextRequest(
             "http://localhost/api/networks/youtube/disconnect",
             {
@@ -1555,6 +1568,7 @@ describe("POST /api/youtube/link/start", () => {
     })
 
     it("should reject without x-user-id header", async () => {
+        vi.mocked(getServerSession).mockResolvedValueOnce(null)
         const request = new NextRequest(
             "http://localhost/api/youtube/link/start",
             {
@@ -1596,6 +1610,7 @@ describe("OAuth authorize/disconnect routes", () => {
     })
 
     it("should reject authorize without auth", async () => {
+        vi.mocked(getServerSession).mockResolvedValueOnce(null)
         const request = new NextRequest(
             "http://localhost/api/oauth/authorize/youtube",
             {
@@ -1637,6 +1652,7 @@ describe("OAuth authorize/disconnect routes", () => {
     })
 
     it("should reject disconnect without auth", async () => {
+        vi.mocked(getServerSession).mockResolvedValueOnce(null)
         const request = new NextRequest(
             "http://localhost/api/oauth/disconnect/youtube",
             {

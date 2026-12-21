@@ -45,13 +45,3 @@ export async function isAuditLogsSchemaReady(): Promise<boolean> {
         return false
     }
 }
-
-export async function skipSuiteWithoutSupabase(ctx: {
-    skip: (note?: string) => void
-}): Promise<boolean> {
-    if (!(await isSupabaseAvailable())) {
-        ctx.skip("Supabase not available")
-        return false
-    }
-    return true
-}

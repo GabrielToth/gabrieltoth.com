@@ -1,4 +1,3 @@
-/* c8 ignore next - maintenance script */
 const fs = require("fs")
 const path = require("path")
 

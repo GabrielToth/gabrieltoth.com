@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 describe("WhatsAppButton", () => {
     beforeEach(() => {
-        // @ts-ignore
         window.open = vi.fn()
     })
 

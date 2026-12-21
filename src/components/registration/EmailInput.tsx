@@ -57,7 +57,6 @@ export function EmailInput({
                     setIsAvailable(false)
                     onValidationChange?.(false)
                 }
-                // eslint-disable-next-line @typescript-eslint/no-unused-vars
             } catch (err) {
                 setError("Failed to check email availability")
                 setIsAvailable(false)

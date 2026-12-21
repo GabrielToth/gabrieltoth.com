@@ -247,7 +247,6 @@ describe("lib/monero verifyMoneroTransaction branches", () => {
     it("handles invalid input by returning service temporarily unavailable", async () => {
         // Passing null will throw when accessing verification.txHash inside try block
         // which should be caught by verifyMoneroTransaction catch path
-        // @ts-expect-error intentionally invalid
         const res = await verifyMoneroTransaction(null)
         expect(res.isValid).toBe(false)
         expect(String(res.error)).toMatch(/temporarily unavailable/i)

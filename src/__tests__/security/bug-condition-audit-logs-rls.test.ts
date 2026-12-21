@@ -98,7 +98,6 @@ describe("Bug Condition: RLS Blocking Audit Logs", () => {
         skip,
     }) => {
         if (!isDbRunning) return skip()
-        if (!isDbRunning) return skip()
         // Sign in as the test user
         const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
@@ -171,7 +170,6 @@ describe("Bug Condition: RLS Blocking Audit Logs", () => {
     it("should verify RLS policies exist for audit_logs table", async ({
         skip,
     }) => {
-        if (!isDbRunning) return skip()
         if (!isDbRunning) return skip()
         // Query to check if RLS is enabled and policies exist
         const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey)

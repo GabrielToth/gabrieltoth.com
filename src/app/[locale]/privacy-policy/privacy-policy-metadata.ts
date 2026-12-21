@@ -30,7 +30,6 @@ export async function generateMetadata({
         locale,
         path: "/privacy-policy",
         title: t("title"),
-        /* c8 ignore next */
         description:
             (
                 (

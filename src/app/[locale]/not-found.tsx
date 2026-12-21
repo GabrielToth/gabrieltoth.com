@@ -50,7 +50,7 @@ export default function LocaleNotFound() {
     }, [])
 
     // Prevent hydration mismatch
-    /* c8 ignore start */
+
     if (!mounted) {
         return (
             <div className="min-h-screen bg-background dark:from-gray-900 dark:to-blue-900 flex items-center justify-center px-4">
@@ -70,9 +70,7 @@ export default function LocaleNotFound() {
             </div>
         )
     }
-    /* c8 ignore stop */
 
-    /* c8 ignore start */
     const content = {
         title: t("title"),
         subtitle: t("subtitle"),
@@ -81,7 +79,6 @@ export default function LocaleNotFound() {
         contactText: t("contactText"),
         viewButton: t("viewButton"),
     }
-    /* c8 ignore stop */
 
     const products = [
         {
@@ -152,7 +149,6 @@ export default function LocaleNotFound() {
                     </Link>
                     <button
                         onClick={() => {
-                            /* c8 ignore next */
                             window.history.back()
                         }}
                         className="inline-flex items-center px-6 py-3 border border-input dark:border-input text-foreground dark:text-foreground rounded-full font-medium hover:bg-muted dark:hover:bg-accent transition-colors"

@@ -31,7 +31,6 @@ describe("Test Database Helper", () => {
     describe("setupTestDatabase()", () => {
         it("should create Supabase client without errors", async ({ skip }) => {
             if (!isDbRunning) return skip()
-            if (!isDbRunning) return skip()
             const supabase = await setupTestDatabase()
 
             expect(supabase).toBeDefined()
@@ -42,7 +41,6 @@ describe("Test Database Helper", () => {
         it("should throw error if environment variables are missing", async ({
             skip,
         }) => {
-            if (!isDbRunning) return skip()
             if (!isDbRunning) return skip()
             const originalUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
             const originalKey = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -63,7 +61,6 @@ describe("Test Database Helper", () => {
 
     describe("createTestUser()", () => {
         it("should create test user", async ({ skip }) => {
-            if (!isDbRunning) return skip()
             if (!isDbRunning) return skip()
             const testEmail = `test-${Date.now()}@example.com`
 
@@ -95,7 +92,6 @@ describe("Test Database Helper", () => {
 
         it("should throw error if user creation fails", async ({ skip }) => {
             if (!isDbRunning) return skip()
-            if (!isDbRunning) return skip()
             try {
                 // Try to create user with invalid email
                 await expect(createTestUser("invalid-email")).rejects.toThrow(
@@ -120,12 +116,10 @@ describe("Test Database Helper", () => {
     describe("cleanupTestData()", () => {
         it("should execute without errors", async ({ skip }) => {
             if (!isDbRunning) return skip()
-            if (!isDbRunning) return skip()
             await expect(cleanupTestData()).resolves.not.toThrow()
         })
 
         it("should accept optional Supabase client", async ({ skip }) => {
-            if (!isDbRunning) return skip()
             if (!isDbRunning) return skip()
             const supabase = await setupTestDatabase()
 
@@ -135,7 +129,6 @@ describe("Test Database Helper", () => {
         it("should delete test users but preserve system user", async ({
             skip,
         }) => {
-            if (!isDbRunning) return skip()
             if (!isDbRunning) return skip()
             try {
                 const supabase = await setupTestDatabase()

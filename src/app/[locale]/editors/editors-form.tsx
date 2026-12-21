@@ -53,7 +53,6 @@ export default function ApplicationForm({
                 setFormData({})
             }
         } catch (error) {
-            /* c8 ignore next */
             console.error("Error submitting form:", error)
         } finally {
             setIsSubmitting(false)

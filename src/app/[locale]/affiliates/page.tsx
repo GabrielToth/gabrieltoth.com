@@ -35,16 +35,14 @@ export default function AmazonAffiliatePage() {
     const onGenerate = () => {
         setError(null)
         try {
-            /* c8 ignore start */
             if (!tag) {
                 setError(t("missingTagError"))
                 return
             }
-            /* c8 ignore stop */
+
             const out = generateAmazonAffiliateLink({ url: inputUrl, tag })
             setAffiliateUrl(out)
         } catch (e: unknown) {
-            /* c8 ignore next */
             setError((e as Error)?.message || t("invalidUrl"))
         }
     }

@@ -13,7 +13,6 @@ describe("[locale]/not-found", () => {
 
     it("detects locale from pathname and renders localized content", async () => {
         const original = window.location
-        // @ts-ignore
         delete (window as any).location
         ;(window as any).location = { pathname: "/pt-BR/unknown" } as any
 

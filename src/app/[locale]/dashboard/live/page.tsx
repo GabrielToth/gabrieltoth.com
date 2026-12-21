@@ -94,7 +94,6 @@ export default function LiveDashboardPage() {
         return () => {
             if (interval) clearInterval(interval)
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
     async function fetchStatus() {

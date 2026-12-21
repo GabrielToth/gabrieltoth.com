@@ -117,7 +117,6 @@ async function resolveYouTube(token: string): Promise<ResolvedChannel[]> {
         { Authorization: `Bearer ${token}`, Accept: "application/json" }
     )
     if (!ok) throw { status }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const items: any[] = (data as any)?.items || []
     return items.map(ch => ({
         id: ch.id,
@@ -150,7 +149,6 @@ async function resolveTwitch(
         }
     )
     if (!ok) throw { status }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const items: any[] = (data as any)?.data || []
     return items.map(u => ({
         id: u.id,
@@ -166,9 +164,7 @@ async function resolveKick(token: string): Promise<ResolvedChannel[]> {
         { Authorization: `Bearer ${token}`, Accept: "application/json" }
     )
     if (!ok) throw { status }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const body: any = data
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const items: any[] = Array.isArray(body)
         ? body
         : body?.data || body?.users || []
@@ -185,7 +181,6 @@ async function resolveFacebook(token: string): Promise<ResolvedChannel[]> {
         { Authorization: `Bearer ${token}`, Accept: "application/json" }
     )
     if (!ok) throw { status }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const items: any[] = (data as any)?.data || []
     return items.map(p => ({
         id: p.id,
@@ -205,25 +200,21 @@ async function resolveInstagram(token: string): Promise<ResolvedChannel[]> {
         { Authorization: `Bearer ${token}`, Accept: "application/json" }
     )
     if (!ok) throw { status }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const pages: any[] = (data as any)?.data || []
-    return (
-        pages
-            .filter(p => p.instagram_business_account)
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            .map((p: any) => {
-                const ig = p.instagram_business_account
-                return {
-                    id: ig.id,
-                    name: ig.username ? `@${ig.username}` : p.name,
-                    avatarUrl: ig.profile_picture_url || p.picture?.data?.url,
-                    detail: ig.followers_count
-                        ? `${Number(ig.followers_count).toLocaleString()} seguidores`
-                        : `Página: ${p.name}`,
-                    meta: { facebookPageId: p.id, facebookPageName: p.name },
-                }
-            })
-    )
+    return pages
+        .filter(p => p.instagram_business_account)
+        .map((p: any) => {
+            const ig = p.instagram_business_account
+            return {
+                id: ig.id,
+                name: ig.username ? `@${ig.username}` : p.name,
+                avatarUrl: ig.profile_picture_url || p.picture?.data?.url,
+                detail: ig.followers_count
+                    ? `${Number(ig.followers_count).toLocaleString()} seguidores`
+                    : `Página: ${p.name}`,
+                meta: { facebookPageId: p.id, facebookPageName: p.name },
+            }
+        })
 }
 
 async function resolveLinkedIn(token: string): Promise<ResolvedChannel[]> {
@@ -232,7 +223,6 @@ async function resolveLinkedIn(token: string): Promise<ResolvedChannel[]> {
         { Authorization: `Bearer ${token}`, Accept: "application/json" }
     )
     if (!ok) throw { status }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const u: any = data
     if (!u?.sub) return []
     return [
@@ -251,7 +241,6 @@ async function resolveTikTok(token: string): Promise<ResolvedChannel[]> {
         { Authorization: `Bearer ${token}`, Accept: "application/json" }
     )
     if (!ok) throw { status }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const u: any = (data as any)?.data?.user
     if (!u) return []
     return [
@@ -272,7 +261,6 @@ async function resolveTwitter(token: string): Promise<ResolvedChannel[]> {
         { Authorization: `Bearer ${token}`, Accept: "application/json" }
     )
     if (!ok) throw { status }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const u: any = (data as any)?.data
     if (!u) return []
     return [

@@ -14,7 +14,6 @@ vi.mock("next/navigation", async orig => {
 describe("hooks/use-locale", () => {
     beforeEach(() => {
         // reset cookie
-        // @ts-ignore
         Object.defineProperty(document, "cookie", { writable: true, value: "" })
     })
 

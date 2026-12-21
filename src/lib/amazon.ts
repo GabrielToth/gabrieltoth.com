@@ -6,7 +6,6 @@ export interface AmazonAffiliateOptions {
 function parseHostname(url: URL): string {
     const host = url.hostname
     if (host.includes("amazon.")) return host
-    /* c8 ignore next */
     throw new Error("Not an Amazon domain")
 }
 

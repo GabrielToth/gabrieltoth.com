@@ -230,7 +230,6 @@ export async function createStealthDriver(
 /** Inject the CDP stealth preload script into all future documents */
 export async function injectStealth(driver: WebDriver): Promise<void> {
     try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         await (driver as any)
             .executeCdpCommand("Page.addScriptToEvaluateOnNewDocument", {
                 source: STEALTH_CDP_SCRIPT,

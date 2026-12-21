@@ -29,7 +29,6 @@ vi.mock("@/components/auth/turnstile-widget", () => {
     }) => {
         useEffect(() => {
             onTokenChange("test-turnstile-token")
-            // eslint-disable-next-line react-hooks/exhaustive-deps
         }, [])
         return <div data-testid="turnstile-mock" />
     }

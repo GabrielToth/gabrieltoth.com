@@ -49,7 +49,12 @@ export default function PrivacyScheduleSection({
             onScheduledDateChange(tomorrow)
             onScheduledTimeChange("10:00")
         }
-    }, [scheduleType]) // eslint-disable-line react-hooks/exhaustive-deps
+    }, [
+        scheduleType,
+        scheduledDate,
+        onScheduledDateChange,
+        onScheduledTimeChange,
+    ])
 
     return (
         <Card>
