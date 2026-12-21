@@ -25,8 +25,9 @@ vi.mock("@/lib/discord", () => ({
 const validBody = {
     name: "Jane Doe",
     email: "jane@example.com",
-    position: "video-editor",
+    position: "short-video-editor",
     portfolio: "https://example.com/portfolio",
+    rate: "$50/hour",
     message: "I have five years of editing experience.",
     locale: "en",
 }
