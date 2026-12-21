@@ -112,14 +112,12 @@ export class ConfigurationManager {
                 captchaProvider,
             }
 
-            if (process.env.SUPPRESS_SECURITY_CONFIG_LOGS !== "true") {
-                console.log("✅ Security configuration loaded successfully:", {
-                    argon2id,
-                    pepper: "<secret>",
-                    rateLimiting,
-                    captchaProvider,
-                })
-            }
+            console.log("✅ Security configuration loaded successfully:", {
+                argon2id,
+                pepper: "<secret>",
+                rateLimiting,
+                captchaProvider,
+            })
         } catch (error) {
             logAuthConfigLoadError(error)
             throw error
@@ -277,10 +275,7 @@ export class ConfigurationManager {
                         "Using development pepper in production undermines security."
                 )
             }
-            if (
-                process.env.SUPPRESS_SECURITY_CONFIG_LOGS !== "true" &&
-                !ConfigurationManager.devPepperWarned
-            ) {
+            if (!ConfigurationManager.devPepperWarned) {
                 ConfigurationManager.devPepperWarned = true
                 console.warn(
                     "⚠️  WARNING: Using development pepper. Change this in production!"

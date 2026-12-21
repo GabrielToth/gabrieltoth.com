@@ -111,7 +111,6 @@ export default function PostingInterface({
     defaultDate,
 }: PostingInterfaceProps) {
     const [networks, setNetworks] = useState<Network[]>([])
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const [groups, setGroups] = useState<NetworkGroup[]>([])
     const [selectedNetworkIds, setSelectedNetworkIds] = useState<string[]>([])
     const [content, setContent] = useState<PostContent>({

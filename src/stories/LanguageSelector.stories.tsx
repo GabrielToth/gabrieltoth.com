@@ -15,7 +15,6 @@ export const HeaderVariant: Story = {
         variant: "header",
         includeThemeToggle: true,
     },
-    /* c8 ignore next */
     render: (args: any) => (
         <ThemeProvider>
             <div className="p-4">

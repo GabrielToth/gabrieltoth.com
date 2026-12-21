@@ -26,7 +26,7 @@ if [ "$ENV" = "local" ]; then
     npx supabase db dump --schema public --schema auth > supabase/schema.sql
     
     echo "🗑️  Step 4: Cleaning up old migrations..."
-    MIGRATION_COUNT=$(find supabase/migrations -name "*.sql" 2>/dev/null | wc -l)
+    MIGRATION_COUNT=$(find supabase/migrations -name "*.sql" | wc -l)
     
     if [ "$MIGRATION_COUNT" -gt 0 ]; then
         echo "   Found $MIGRATION_COUNT migration file(s)"
@@ -36,7 +36,7 @@ if [ "$ENV" = "local" ]; then
         mkdir -p "$BACKUP_DIR"
         
         # Move migrations to backup
-        mv supabase/migrations/*.sql "$BACKUP_DIR/" 2>/dev/null || true
+        mv supabase/migrations/*.sql "$BACKUP_DIR/"
         echo "   Moved migrations to: $BACKUP_DIR"
     else
         echo "   No migration files to clean up"
@@ -66,7 +66,7 @@ elif [ "$ENV" = "remote" ]; then
     npx supabase db dump --project-ref "$SUPABASE_PROJECT_REF" --schema public --schema auth > supabase/schema.sql
     
     echo "🗑️  Step 4: Cleaning up old migrations..."
-    MIGRATION_COUNT=$(find supabase/migrations -name "*.sql" 2>/dev/null | wc -l)
+    MIGRATION_COUNT=$(find supabase/migrations -name "*.sql" | wc -l)
     
     if [ "$MIGRATION_COUNT" -gt 0 ]; then
         echo "   Found $MIGRATION_COUNT migration file(s)"
@@ -76,7 +76,7 @@ elif [ "$ENV" = "remote" ]; then
         mkdir -p "$BACKUP_DIR"
         
         # Move migrations to backup
-        mv supabase/migrations/*.sql "$BACKUP_DIR/" 2>/dev/null || true
+        mv supabase/migrations/*.sql "$BACKUP_DIR/"
         echo "   Moved migrations to: $BACKUP_DIR"
     else
         echo "   No migration files to clean up"

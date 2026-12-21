@@ -65,7 +65,6 @@ describe.skipIf(!auditSchemaReady)("Audit Logs Table Schema", () => {
      */
     it("should have audit_logs table in public schema", async ({ skip }) => {
         if (!isDbRunning) return skip()
-        if (!isDbRunning) return skip()
         const { data, error } = await supabase.from("audit_logs").select("*")
 
         expect(error).toBeNull()
@@ -80,7 +79,6 @@ describe.skipIf(!auditSchemaReady)("Audit Logs Table Schema", () => {
     it("should have id as UUID primary key with auto-generation", async ({
         skip,
     }) => {
-        if (!isDbRunning) return skip()
         if (!isDbRunning) return skip()
         const { data: record, error } = await supabase
             .from("audit_logs")
@@ -111,7 +109,6 @@ describe.skipIf(!auditSchemaReady)("Audit Logs Table Schema", () => {
      * Validates enum-like behavior for event types
      */
     it("should accept all required event_type values", async ({ skip }) => {
-        if (!isDbRunning) return skip()
         if (!isDbRunning) return skip()
         const eventTypes = [
             "auth_success",
@@ -154,7 +151,6 @@ describe.skipIf(!auditSchemaReady)("Audit Logs Table Schema", () => {
      */
     it("should allow NULL values for optional columns", async ({ skip }) => {
         if (!isDbRunning) return skip()
-        if (!isDbRunning) return skip()
         const { data, error } = await supabase
             .from("audit_logs")
             .insert({
@@ -185,7 +181,6 @@ describe.skipIf(!auditSchemaReady)("Audit Logs Table Schema", () => {
     it("should support JSONB details column for flexible metadata", async ({
         skip,
     }) => {
-        if (!isDbRunning) return skip()
         if (!isDbRunning) return skip()
         const testDetails = {
             country: "US",
@@ -221,7 +216,6 @@ describe.skipIf(!auditSchemaReady)("Audit Logs Table Schema", () => {
     it("should auto-set timestamp to NOW() if not provided", async ({
         skip,
     }) => {
-        if (!isDbRunning) return skip()
         if (!isDbRunning) return skip()
         const beforeInsert = new Date()
 
@@ -262,7 +256,6 @@ describe.skipIf(!auditSchemaReady)("Audit Logs Table Schema", () => {
         skip,
     }) => {
         if (!isDbRunning) return skip()
-        if (!isDbRunning) return skip()
         if (!testUserId) {
             console.warn("Skipping foreign key test - no test user created")
             return
@@ -295,7 +288,6 @@ describe.skipIf(!auditSchemaReady)("Audit Logs Table Schema", () => {
      */
     it("should support algorithm migration tracking", async ({ skip }) => {
         if (!isDbRunning) return skip()
-        if (!isDbRunning) return skip()
         const { data, error } = await supabase
             .from("audit_logs")
             .insert({
@@ -323,7 +315,6 @@ describe.skipIf(!auditSchemaReady)("Audit Logs Table Schema", () => {
      * Validates that CAPTCHA-related columns work
      */
     it("should support CAPTCHA verification tracking", async ({ skip }) => {
-        if (!isDbRunning) return skip()
         if (!isDbRunning) return skip()
         const { data, error } = await supabase
             .from("audit_logs")
@@ -355,7 +346,6 @@ describe.skipIf(!auditSchemaReady)("Audit Logs Table Schema", () => {
         skip,
     }) => {
         if (!isDbRunning) return skip()
-        if (!isDbRunning) return skip()
         const { data, error } = await supabase
             .from("audit_logs")
             .insert({
@@ -383,7 +373,6 @@ describe.skipIf(!auditSchemaReady)("Audit Logs Table Schema", () => {
      * Validates that ip_address and user_agent columns work
      */
     it("should support request metadata tracking", async ({ skip }) => {
-        if (!isDbRunning) return skip()
         if (!isDbRunning) return skip()
         const { data, error } = await supabase
             .from("audit_logs")
@@ -415,7 +404,6 @@ describe.skipIf(!auditSchemaReady)("Audit Logs Table Schema", () => {
         skip,
     }) => {
         if (!isDbRunning) return skip()
-        if (!isDbRunning) return skip()
         const { data, error } = await supabase
             .from("audit_logs")
             .insert({
@@ -443,7 +431,6 @@ describe.skipIf(!auditSchemaReady)("Audit Logs Table Schema", () => {
     it("should support comprehensive audit log entries with all fields", async ({
         skip,
     }) => {
-        if (!isDbRunning) return skip()
         if (!isDbRunning) return skip()
         if (!testUserId) {
             console.warn("Skipping comprehensive test - no test user created")
@@ -496,7 +483,6 @@ describe.skipIf(!auditSchemaReady)("Audit Logs Table Schema", () => {
         skip,
     }) => {
         if (!isDbRunning) return skip()
-        if (!isDbRunning) return skip()
         // This test verifies the policy exists by checking table structure
         // Full RLS testing requires authenticated user context
         const { data, error } = await supabase.from("audit_logs").select("*")
@@ -512,7 +498,6 @@ describe.skipIf(!auditSchemaReady)("Audit Logs Table Schema", () => {
     it("should support efficient queries by email, user_id, timestamp, and event_type", async ({
         skip,
     }) => {
-        if (!isDbRunning) return skip()
         if (!isDbRunning) return skip()
         // Insert test data
         const { data: inserted } = await supabase

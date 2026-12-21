@@ -16,7 +16,6 @@ describe("lib/i18n", () => {
     )
 
     beforeEach(() => {
-        // @ts-ignore
         Object.defineProperty(document, "cookie", {
             writable: true,
             value: "",
@@ -34,20 +33,17 @@ describe("lib/i18n", () => {
     })
 
     it("getLocaleFromCookie returns default when empty", () => {
-        // @ts-ignore
         document.cookie = ""
         expect(getLocaleFromCookie()).toBe(defaultLocale)
     })
 
     it("getLocaleFromCookie parses valid locale cookie", () => {
-        // @ts-ignore
         document.cookie = "locale=en"
         expect(getLocaleFromCookie()).toBe("en")
     })
 
     it("setLocaleCookie writes cookie string", () => {
         setLocaleCookie("es")
-        // @ts-ignore
         expect(document.cookie.includes("locale=es")).toBe(true)
     })
 
@@ -62,7 +58,6 @@ describe("lib/i18n", () => {
     })
 
     it("detectBrowserLanguage maps language prefix when exact not found", () => {
-        // @ts-ignore
         Object.defineProperty(window.navigator, "language", {
             value: "pt-PT",
             configurable: true,

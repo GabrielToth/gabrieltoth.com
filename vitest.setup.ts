@@ -29,43 +29,11 @@ vi.mock("@/lib/config/env-validation", async importOriginal => {
         validateRuntimeEnv: () => {},
     }
 })
-process.env.SUPPRESS_SECURITY_CONFIG_LOGS = "true"
-process.env.SUPPRESS_AUTH_SECURITY_STDERR = "true"
-
-const noop = () => {}
-
-const allowedStderrPatterns = [
-    /GoTrueClient@.*Multiple GoTrueClient instances/,
-    /It is not an error, but this should be avoided/,
-]
-
-const originalConsoleError = console.error
-const originalConsoleWarn = console.warn
-
-console.error = (...args: unknown[]) => {
-    const msg = args.map(a => String(a)).join(" ")
-    if (allowedStderrPatterns.some(p => p.test(msg))) return
-    originalConsoleError(...args)
-}
-
-console.warn = (...args: unknown[]) => {
-    const msg = args.map(a => String(a)).join(" ")
-    if (allowedStderrPatterns.some(p => p.test(msg))) return
-    originalConsoleWarn(...args)
-}
-
-const mockLogger = {
-    debug: noop,
-    info: noop,
-    warn: noop,
-    error: noop,
-    fatal: noop,
-}
 
 vi.mock("@/lib/logger", () => ({
-    logger: mockLogger,
-    createLogger: () => mockLogger,
-    default: mockLogger,
+    logger: console,
+    createLogger: () => console,
+    default: console,
 }))
 
 // Default DB mock so unit tests never hit a real PostgreSQL instance.
@@ -111,7 +79,19 @@ loadEnvFile(".env.test", true)
 loadEnvFile(".env.local", false)
 loadEnvFile(".env", false)
 
-// Set test environment variables
+// Set deterministic test environment variables
+process.env.ARGON2_MEMORY_COST ||= "64"
+process.env.ARGON2_TIME_COST ||= "3"
+process.env.ARGON2_PARALLELISM ||= "2"
+process.env.RATE_LIMIT_FAILURE_THRESHOLD ||= "5"
+process.env.RATE_LIMIT_WINDOW_MINUTES ||= "15"
+process.env.RATE_LIMIT_LOCKOUT_MINUTES ||= "15"
+process.env.RATE_LIMIT_CAPTCHA_ESCALATION_THRESHOLD ||= "3"
+process.env.RATE_LIMIT_MAX_ATTEMPTS ||= "5"
+process.env.CAPTCHA_SECRET_KEY ||= "test-captcha-secret"
+process.env.CAPTCHA_PROVIDER ||= "cloudflare"
+process.env.NEXT_PUBLIC_CAPTCHA_SITE_KEY ||=
+    "1x00000000000000000000000000000000000000AA"
 process.env.NEXT_PUBLIC_SITE_URL =
     process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
 process.env.DATABASE_URL =

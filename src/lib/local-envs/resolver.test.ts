@@ -47,17 +47,32 @@ describe("local-envs resolver", () => {
     })
 
     it("cloud_preferred returns cloud first", () => {
-        setServiceMode("google", "cloud_preferred")
-        setEnvVar("google", "GOOGLE_CLIENT_ID", "local-val", "G")
-        const result = resolveEnv("google", "GOOGLE_CLIENT_ID")
-        expect(result.source).toBe("cloud")
+        const previous = process.env.GOOGLE_CLIENT_ID
+        process.env.GOOGLE_CLIENT_ID = "cloud-val"
+        try {
+            setServiceMode("google", "cloud_preferred")
+            setEnvVar("google", "GOOGLE_CLIENT_ID", "local-val", "G")
+            const result = resolveEnv("google", "GOOGLE_CLIENT_ID")
+            expect(result.value).toBe("cloud-val")
+            expect(result.source).toBe("cloud")
+        } finally {
+            if (previous === undefined) delete process.env.GOOGLE_CLIENT_ID
+            else process.env.GOOGLE_CLIENT_ID = previous
+        }
     })
 
     it("cloud_preferred falls back to local when no cloud value", () => {
-        setServiceMode("google", "cloud_preferred")
-        setEnvVar("google", "GOOGLE_CLIENT_ID", "local-val", "G")
-        const result = resolveEnv("google", "GOOGLE_CLIENT_ID")
-        expect(result.source).toBe("cloud")
+        const previous = process.env.GOOGLE_CLIENT_ID
+        delete process.env.GOOGLE_CLIENT_ID
+        try {
+            setServiceMode("google", "cloud_preferred")
+            setEnvVar("google", "GOOGLE_CLIENT_ID", "local-val", "G")
+            const result = resolveEnv("google", "GOOGLE_CLIENT_ID")
+            expect(result.value).toBe("local-val")
+            expect(result.source).toBe("local")
+        } finally {
+            if (previous !== undefined) process.env.GOOGLE_CLIENT_ID = previous
+        }
     })
 
     it("default mode is cloud_only", () => {

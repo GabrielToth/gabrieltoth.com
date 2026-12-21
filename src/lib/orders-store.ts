@@ -41,10 +41,8 @@ const confirmations: PaymentConfirmation[] = []
 const users: User[] = []
 const sessions: Session[] = []
 
-/* c8 ignore start */
 function generateId(): string {
     try {
-        // @ts-ignore Node 18+
         return (
             globalThis.crypto?.randomUUID?.() ||
             Math.random().toString(36).slice(2)
@@ -53,7 +51,6 @@ function generateId(): string {
         return Math.random().toString(36).slice(2)
     }
 }
-/* c8 ignore stop */
 
 export const ordersDb = {
     // User methods

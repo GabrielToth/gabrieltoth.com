@@ -69,7 +69,6 @@ function ChatPopoutInner() {
                                 navigator.clipboard.writeText(
                                     window.location.href
                                 )
-                                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                                 ;(window as any).__copied = true
                             } catch {
                                 // ignore

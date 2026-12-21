@@ -12,7 +12,6 @@ export default function ChannelManagementSection({
 }: ChannelManagementSectionProps) {
     const t = useTranslations("home")
 
-    /* c8 ignore start */
     return (
         <section id="channel-management" className="py-24 bg-background">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -197,5 +196,4 @@ export default function ChannelManagementSection({
             </div>
         </section>
     )
-    /* c8 ignore stop */
 }

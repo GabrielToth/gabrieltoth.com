@@ -26,7 +26,6 @@ export async function GET(
     const locale = request.nextUrl.searchParams.get("locale") || "pt-BR"
 
     const oauthManager = getOAuthManager()
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     if (!oauthManager.isPlatformConfigured(platform as any)) {
         logger.warn(
             "Unsupported or unconfigured platform for OAuth GET redirect",
@@ -129,7 +128,6 @@ export async function POST(
         // Validate platform
         const oauthManager = getOAuthManager()
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         if (!oauthManager.isPlatformConfigured(platform as any)) {
             logger.warn("Unsupported platform for OAuth", {
                 platform,

@@ -25,7 +25,6 @@ describe("lib/monero branches", () => {
 
     it("converts BRL to XMR with fallback when API fails", async () => {
         const mock = vi
-            // @ts-ignore
             .spyOn(globalThis, "fetch")
             .mockResolvedValueOnce({ ok: false } as any)
         const xmr = await convertBrlToXmr(800)
@@ -34,13 +33,10 @@ describe("lib/monero branches", () => {
     })
 
     it("converts BRL to XMR using CoinGecko response", async () => {
-        const mock = vi
-            // @ts-ignore
-            .spyOn(globalThis, "fetch")
-            .mockResolvedValueOnce({
-                ok: true,
-                json: async () => ({ monero: { brl: 1000 } }),
-            } as any)
+        const mock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+            ok: true,
+            json: async () => ({ monero: { brl: 1000 } }),
+        } as any)
         const xmr = await convertBrlToXmr(500)
         expect(xmr).toBeCloseTo(0.5)
         mock.mockRestore()
@@ -48,7 +44,6 @@ describe("lib/monero branches", () => {
 
     it("falls back when API returns ok but missing price field", async () => {
         const mock = vi
-            // @ts-ignore
             .spyOn(globalThis, "fetch")
             .mockResolvedValueOnce({ ok: true, json: async () => ({}) } as any)
         const xmr = await convertBrlToXmr(800)

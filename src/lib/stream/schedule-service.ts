@@ -116,7 +116,6 @@ export class StreamScheduleService {
     /**
      * Map database record to ScheduledStream interface
      */
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     private mapToScheduledStream(dbRecord: any): ScheduledStream {
         return {
             id: dbRecord.id,

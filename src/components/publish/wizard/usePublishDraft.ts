@@ -119,60 +119,55 @@ export default function usePublishDraft({
         }
     }, [wizardState, currentStep, draftId])
 
-    const restoreDraft =
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        useCallback(async (): Promise<any> => {
-            // Try API first: fetch most recent draft from server
-            try {
-                const res = await fetch("/api/posts")
-                if (res.ok) {
-                    const data = await res.json()
-                    const draftPosts = (data.posts || []).filter(
-                        (p: { status: string }) => p.status === "draft"
+    const restoreDraft = useCallback(async (): Promise<any> => {
+        // Try API first: fetch most recent draft from server
+        try {
+            const res = await fetch("/api/posts")
+            if (res.ok) {
+                const data = await res.json()
+                const draftPosts = (data.posts || []).filter(
+                    (p: { status: string }) => p.status === "draft"
+                )
+                if (draftPosts.length > 0) {
+                    // Sort by createdAt descending, take the latest
+                    draftPosts.sort(
+                        (a: { createdAt: string }, b: { createdAt: string }) =>
+                            new Date(b.createdAt).getTime() -
+                            new Date(a.createdAt).getTime()
                     )
-                    if (draftPosts.length > 0) {
-                        // Sort by createdAt descending, take the latest
-                        draftPosts.sort(
-                            (
-                                a: { createdAt: string },
-                                b: { createdAt: string }
-                            ) =>
-                                new Date(b.createdAt).getTime() -
-                                new Date(a.createdAt).getTime()
-                        )
-                        const latestDraft = draftPosts[0]
-                        setDraftId(latestDraft.id)
-                        return {
-                            text: latestDraft.content || "",
-                        }
+                    const latestDraft = draftPosts[0]
+                    setDraftId(latestDraft.id)
+                    return {
+                        text: latestDraft.content || "",
                     }
                 }
-            } catch {
-                // API failed — fallback to localStorage
             }
+        } catch {
+            // API failed — fallback to localStorage
+        }
 
-            // localStorage fallback
-            try {
-                const raw = localStorage.getItem(DRAFT_STORAGE_KEY)
-                if (!raw) return null
-                const data = JSON.parse(raw)
-                // Only restore if saved within the last 24 hours
-                const savedAt = new Date(data.savedAt)
-                const now = new Date()
-                const hoursDiff =
-                    (now.getTime() - savedAt.getTime()) / (1000 * 60 * 60)
-                if (hoursDiff > 24) {
-                    localStorage.removeItem(DRAFT_STORAGE_KEY)
-                    return null
-                }
-                if (data.draftId) {
-                    setDraftId(data.draftId)
-                }
-                return data
-            } catch {
+        // localStorage fallback
+        try {
+            const raw = localStorage.getItem(DRAFT_STORAGE_KEY)
+            if (!raw) return null
+            const data = JSON.parse(raw)
+            // Only restore if saved within the last 24 hours
+            const savedAt = new Date(data.savedAt)
+            const now = new Date()
+            const hoursDiff =
+                (now.getTime() - savedAt.getTime()) / (1000 * 60 * 60)
+            if (hoursDiff > 24) {
+                localStorage.removeItem(DRAFT_STORAGE_KEY)
                 return null
             }
-        }, [])
+            if (data.draftId) {
+                setDraftId(data.draftId)
+            }
+            return data
+        } catch {
+            return null
+        }
+    }, [])
 
     const clearDraft = useCallback(async () => {
         if (draftId) {

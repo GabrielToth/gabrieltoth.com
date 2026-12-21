@@ -105,7 +105,6 @@ describe("ConfigurationManager", () => {
             const consoleSpy = vi
                 .spyOn(console, "log")
                 .mockImplementation(() => {})
-            delete process.env.SUPPRESS_SECURITY_CONFIG_LOGS
 
             // Act
             ConfigurationManager.getInstance()
@@ -372,7 +371,6 @@ describe("ConfigurationManager", () => {
             const consoleWarnSpy = vi
                 .spyOn(console, "warn")
                 .mockImplementation(() => {})
-            delete process.env.SUPPRESS_SECURITY_CONFIG_LOGS
 
             // Act
             const manager = ConfigurationManager.getInstance()
@@ -558,7 +556,6 @@ describe("ConfigurationManager", () => {
             const consoleErrorSpy = vi
                 .spyOn(console, "error")
                 .mockImplementation(() => {})
-            delete process.env.SUPPRESS_AUTH_SECURITY_STDERR
 
             // Act & Assert
             expect(() => {

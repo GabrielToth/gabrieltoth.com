@@ -63,12 +63,9 @@ describe("api/contact route branches", () => {
     it("returns 400 when turnstile fails", async () => {
         vi.stubEnv("TURNSTILE_SECRET_KEY", "s")
         // mock fetch used by turnstile verification
-        const fetchSpy = vi
-            // @ts-ignore
-            .spyOn(globalThis, "fetch")
-            .mockResolvedValueOnce({
-                json: async () => ({ success: false }),
-            } as any)
+        const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+            json: async () => ({ success: false }),
+        } as any)
         const mod = await import("@/app/api/contact/route")
         const form = new FormData()
         form.set("name", "John")

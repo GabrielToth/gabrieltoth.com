@@ -16,7 +16,6 @@ export default meta
 type Story = StoryObj<typeof Header>
 
 export const Default: Story = {
-    /* c8 ignore next */
     render: () => (
         <ThemeProvider>
             <NextIntlClientProvider

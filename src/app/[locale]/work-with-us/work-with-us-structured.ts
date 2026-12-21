@@ -10,13 +10,11 @@ export async function buildWorkWithUsStructured(locale: Locale): Promise<{
 }> {
     const t = await getTranslations({ locale, namespace: "workWithUs" })
 
-    /* c8 ignore next */
     const jobStructuredData = t.raw("structuredData.jobPosting") as Record<
         string,
         unknown
     >
 
-    /* c8 ignore next */
     const faqs = t.raw("faqs") as Array<{ question: string; answer: string }>
 
     const breadcrumbs = await getWorkWithUsBreadcrumbs(locale)

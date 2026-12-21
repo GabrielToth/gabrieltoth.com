@@ -290,7 +290,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
  * Builds graph data only from real persisted snapshots.
  */
 async function buildGraphFromSnapshots(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     supabase: ReturnType<typeof createClient<any>>,
     userId: string,
     days: number,

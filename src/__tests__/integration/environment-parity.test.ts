@@ -170,7 +170,6 @@ describe("Environment Parity: Docker vs Vercel", () => {
 
         it("should connect to Supabase successfully", async ({ skip }) => {
             if (!isDbRunning) return skip()
-            if (!isDbRunning) return skip()
             const { error } = await supabaseClient
                 .from("users")
                 .select("count(*)", { count: "exact", head: true })
@@ -181,7 +180,6 @@ describe("Environment Parity: Docker vs Vercel", () => {
 
         it("should access rate_limit_records table", async ({ skip }) => {
             if (!isDbRunning) return skip()
-            if (!isDbRunning) return skip()
             const { error } = await supabaseClient
                 .from("rate_limit_records")
                 .select("count(*)", { count: "exact", head: true })
@@ -191,7 +189,6 @@ describe("Environment Parity: Docker vs Vercel", () => {
 
         it("should access audit_logs table", async ({ skip }) => {
             if (!isDbRunning) return skip()
-            if (!isDbRunning) return skip()
             const { error } = await supabaseClient
                 .from("audit_logs")
                 .select("count(*)", { count: "exact", head: true })
@@ -200,7 +197,6 @@ describe("Environment Parity: Docker vs Vercel", () => {
         })
 
         it("should have proper table structure for users", async ({ skip }) => {
-            if (!isDbRunning) return skip()
             if (!isDbRunning) return skip()
             const { error, data } = await supabaseClient
                 .from("users")
@@ -214,7 +210,6 @@ describe("Environment Parity: Docker vs Vercel", () => {
             skip,
         }) => {
             if (!isDbRunning) return skip()
-            if (!isDbRunning) return skip()
             const { error, data } = await supabaseClient
                 .from("rate_limit_records")
                 .select("*", { count: "exact", head: true })
@@ -225,7 +220,6 @@ describe("Environment Parity: Docker vs Vercel", () => {
         it("should have proper table structure for audit_logs", async ({
             skip,
         }) => {
-            if (!isDbRunning) return skip()
             if (!isDbRunning) return skip()
             const { error, data } = await supabaseClient
                 .from("audit_logs")
