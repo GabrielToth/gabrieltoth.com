@@ -106,7 +106,10 @@ const WorkWithUsForm = ({
             noValidate
         >
             <div>
-                <label htmlFor="wwu-rate" className="mb-1.5 block text-sm font-medium">
+                <label
+                    htmlFor="wwu-rate"
+                    className="mb-1.5 block text-sm font-medium"
+                >
                     {t("form.rate")} *
                 </label>
                 <input
