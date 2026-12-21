@@ -267,7 +267,6 @@ export async function POST(request: NextRequest) {
                 email: email.toLowerCase(),
                 position,
                 portfolio,
-                rate,
                 message,
                 locale,
                 ip: clientIP,
