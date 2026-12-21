@@ -1,8 +1,8 @@
 {
     "seo": {
         "title": "Trabalhe Conosco | Carreiras e Oportunidades - Gabriel Toth",
-        "description": "Faça parte da equipe do Gabriel Toth. Oportunidades para editores de vídeo, desenvolvedores, designers e colaboradores. Trabalho remoto, horários flexíveis e projetos empolgantes.",
-        "keywords": "trabalhe conosco, vagas, emprego editor de vídeo, vagas de desenvolvedor, trabalho remoto, freelancer, gabriel toth"
+        "description": "Faça parte da equipe do Gabriel Toth. Oportunidades para editores de vídeo, designers e colaboradores. Trabalho remoto, horários flexíveis e projetos empolgantes.",
+        "keywords": "trabalhe conosco, vagas, emprego editor de vídeo, trabalho remoto, freelancer, gabriel toth"
     },
     "breadcrumbs": {
         "services": "Serviços",
@@ -34,25 +34,28 @@
         "applyButton": "Candidatar-se",
         "items": [
             {
-                "id": "video-editor",
-                "title": "Editor de Vídeo",
+                "id": "short-video-editor",
+                "title": "Editor de Vídeos Curtos",
                 "type": "Freelancer / Remoto",
-                "description": "Edite vídeos do YouTube, shorts e conteúdo para redes sociais de criadores do mundo todo.",
+                "description": "Edite vídeos curtos para clientes do nicho de games. Trabalho por projeto, sem contrato fixo; envie seu portfólio e informe seu preço em USD no formato que você costuma cobrar. Português brasileiro é preferencial; inglês também é aceito. Não trabalhamos com outros idiomas.",
                 "requirements": [
-                    "Domínio de Premiere Pro ou DaVinci Resolve",
-                    "Portfólio com trabalhos anteriores",
-                    "Capacidade de cumprir prazos"
+                    "Portfólio obrigatório com exemplos do seu estilo e padrão de edição",
+                    "Informe seu preço em USD e seu modelo de cobrança",
+                    "Conhecimento de português brasileiro; projetos em inglês também podem surgir",
+                    "Evite IA gratuita para transcrição: ferramentas gratuitas têm causado erros básicos"
                 ]
             },
             {
-                "id": "web-developer",
-                "title": "Desenvolvedor Web",
-                "type": "Freelancer / Remoto",
-                "description": "Construa e mantenha aplicações web modernas com Next.js, React e TypeScript.",
+                "id": "long-video-editor",
+                "title": "Editor de Vídeos Longos (16:9, 1080p)",
+                "type": "Freelancer / Remoto / Por projeto",
+                "description": "Edite vídeos longos, principalmente para clientes do nicho de games, em 16:9 e 1080p. Os arquivos brutos podem passar de 100 GB e chegar a 200 GB no total por projeto. Não é uma posição fixa nem um contrato contínuo.",
                 "requirements": [
-                    "Experiência com React e Next.js",
-                    "Domínio de TypeScript",
-                    "Conhecimento de fluxo de trabalho com Git"
+                    "Portfólio obrigatório, com vídeos longos e exemplos dos diferentes estilos que consegue editar",
+                    "Capacidade de receber e trabalhar com projetos de 100 GB a 200 GB de arquivos brutos",
+                    "Informe seu preço em USD no formato que você costuma cobrar",
+                    "Português brasileiro é preferencial; inglês é bem-vindo para projetos ocasionais",
+                    "Não trabalhamos com outros idiomas; evite IA gratuita para transcrição devido a erros básicos"
                 ]
             },
             {
@@ -144,7 +147,7 @@
         "email": "E-mail",
         "position": "Vaga",
         "selectPosition": "Selecione uma vaga",
-        "portfolio": "Portfólio / LinkedIn / GitHub",
+        "portfolio": "Portfólio / links de trabalhos anteriores",
         "message": "Fale sobre você",
         "messagePlaceholder": "Sua experiência, disponibilidade e por que gostaria de fazer parte...",
         "submit": "Enviar Candidatura",
@@ -153,7 +156,8 @@
         "successMessage": "Obrigado! Vamos analisar sua candidatura e retornaremos em breve.",
         "errorMessage": "Algo deu errado. Tente novamente ou entre em contato pelo WhatsApp.",
         "requiredFields": "Por favor, preencha todos os campos obrigatórios.",
-        "invalidEmail": "Por favor, insira um e-mail válido."
+        "invalidEmail": "Por favor, insira um e-mail válido.",
+        "rate": "Preço em USD"
     },
     "whatsapp": {
         "title": "Prefere conversar?",
@@ -165,8 +169,8 @@
         "jobPosting": {
             "@context": "https://schema.org",
             "@type": "JobPosting",
-            "title": "Colaboradores Freelancer (Editores, Desenvolvedores, Designers)",
-            "description": "Oportunidades freelancer remotas para trabalhar com Gabriel Toth em projetos de conteúdo, desenvolvimento e design.",
+            "title": "Colaboradores Freelancer (Editores e Designers)",
+            "description": "Oportunidades freelancer remotas para trabalhar com Gabriel Toth em projetos de conteúdo e design.",
             "hiringOrganization": {
                 "@type": "Organization",
                 "name": "Gabriel Toth Gonçalves",

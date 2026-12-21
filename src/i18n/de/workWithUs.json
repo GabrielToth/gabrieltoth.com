@@ -1,8 +1,8 @@
 {
     "seo": {
         "title": "Arbeite mit uns | Karriere & Chancen - Gabriel Toth",
-        "description": "Werde Teil von Gabriel Toths Team. Chancen für Video-Editoren, Entwickler, Designer und Mitarbeiter. Remote-Arbeit, flexible Zeiten und spannende Projekte.",
-        "keywords": "arbeite mit uns, karriere, video editor jobs, entwickler jobs, remote arbeit, freelance, gabriel toth"
+        "description": "Werde Teil von Gabriel Toths Team. Chancen für Video-Editoren, Designer und Mitarbeiter. Remote-Arbeit, flexible Zeiten und spannende Projekte.",
+        "keywords": "arbeite mit uns, karriere, video editor jobs, remote arbeit, freelance, gabriel toth"
     },
     "breadcrumbs": {
         "services": "Dienstleistungen",
@@ -34,25 +34,28 @@
         "applyButton": "Bewerben",
         "items": [
             {
-                "id": "video-editor",
-                "title": "Video-Editor",
+                "id": "short-video-editor",
+                "title": "Kurzvideo-Editor",
                 "type": "Freelance / Remote",
-                "description": "Bearbeite YouTube-Videos, Shorts und Social-Media-Inhalte für Creators weltweit.",
+                "description": "Bearbeite Kurzvideos für Kunden aus der Gaming-Branche. Projektbasierte Arbeit ohne festen Vertrag. Sende dein Portfolio und nenne deinen Preis in USD nach deinem üblichen Abrechnungsmodell. Brasilianisches Portugiesisch wird bevorzugt; gelegentlich gibt es englische Projekte. Andere Sprachen bieten wir nicht an.",
                 "requirements": [
-                    "Kenntnisse in Premiere Pro oder DaVinci Resolve",
-                    "Portfolio mit bisherigen Arbeiten",
-                    "Fähigkeit, Fristen einzuhalten"
+                    "Portfolio mit Beispielen deines Stils und deiner Qualität erforderlich",
+                    "Preis in USD und übliches Abrechnungsmodell angeben",
+                    "Brasilianisches Portugiesisch bevorzugt; Englisch ebenfalls willkommen",
+                    "Keine kostenlosen KI-Transkriptionstools verwenden, da dabei grundlegende Fehler auftreten"
                 ]
             },
             {
-                "id": "web-developer",
-                "title": "Webentwickler",
+                "id": "long-video-editor",
+                "title": "Langvideo-Editor (16:9, 1080p)",
                 "type": "Freelance / Remote",
-                "description": "Entwickle und pflege moderne Webanwendungen mit Next.js, React und TypeScript.",
+                "description": "Bearbeite Langvideos, hauptsächlich für Gaming-Kunden, im Format 16:9 und 1080p. Rohmaterial kann über 100 GB und pro Projekt insgesamt bis zu 200 GB umfassen. Projektbasierte Freelance-Arbeit ohne feste Stelle oder laufenden Vertrag.",
                 "requirements": [
-                    "Erfahrung mit React und Next.js",
-                    "TypeScript-Kenntnisse",
-                    "Git-Workflow-Kenntnisse"
+                    "Portfolio mit Langvideo-Beispielen und verschiedenen Stilen erforderlich",
+                    "Bereitschaft, 100–200 GB Rohmaterial pro Projekt zu empfangen und zu bearbeiten",
+                    "Preis in USD nach deinem üblichen Abrechnungsmodell angeben",
+                    "Brasilianisches Portugiesisch bevorzugt; Englisch für gelegentliche Projekte willkommen",
+                    "Keine anderen Sprachen; kostenlose KI-Transkription wegen grundlegender Fehler vermeiden"
                 ]
             },
             {
@@ -144,7 +147,7 @@
         "email": "E-Mail",
         "position": "Stelle",
         "selectPosition": "Wähle eine Stelle",
-        "portfolio": "Portfolio / LinkedIn / GitHub",
+        "portfolio": "Portfolio / Links zu bisherigen Arbeiten",
         "message": "Erzähl uns von dir",
         "messagePlaceholder": "Deine Erfahrung, Verfügbarkeit und warum du mitmachen möchtest...",
         "submit": "Bewerbung absenden",
@@ -153,7 +156,8 @@
         "successMessage": "Danke! Wir prüfen deine Bewerbung und melden uns bald bei dir.",
         "errorMessage": "Etwas ist schiefgelaufen. Bitte versuche es erneut oder kontaktiere uns per WhatsApp.",
         "requiredFields": "Bitte fülle alle Pflichtfelder aus.",
-        "invalidEmail": "Bitte gib eine gültige E-Mail-Adresse ein."
+        "invalidEmail": "Bitte gib eine gültige E-Mail-Adresse ein.",
+        "rate": "Preis in USD"
     },
     "whatsapp": {
         "title": "Lieber chatten?",
@@ -165,8 +169,8 @@
         "jobPosting": {
             "@context": "https://schema.org",
             "@type": "JobPosting",
-            "title": "Freelance-Mitarbeiter (Editoren, Entwickler, Designer)",
-            "description": "Remote-Freelance-Möglichkeiten, um mit Gabriel Toth an Content-, Entwicklungs- und Designprojekten zu arbeiten.",
+            "title": "Freelance-Mitarbeiter (Editoren und Designer)",
+            "description": "Remote-Freelance-Möglichkeiten, um mit Gabriel Toth an Content- und Designprojekten zu arbeiten.",
             "hiringOrganization": {
                 "@type": "Organization",
                 "name": "Gabriel Toth Gonçalves",

@@ -24,13 +24,14 @@ interface ApplicationData {
     email: string
     position: string
     portfolio?: string
+    rate: string
     message: string
     locale: string
 }
 
 const ALLOWED_POSITIONS = [
-    "video-editor",
-    "web-developer",
+    "short-video-editor",
+    "long-video-editor",
     "thumbnail-designer",
     "social-media-manager",
 ]
@@ -39,6 +40,7 @@ const MAX_LENGTHS = {
     name: 200,
     email: 200,
     portfolio: 500,
+    rate: 200,
     message: 2000,
 }
 
@@ -172,6 +174,7 @@ export async function POST(request: NextRequest) {
             "email",
             "position",
             "portfolio",
+            "rate",
             "message",
             "locale",
         ]
@@ -196,10 +199,11 @@ export async function POST(request: NextRequest) {
             typeof data.position === "string" ? data.position.trim() : ""
         const portfolio =
             typeof data.portfolio === "string" ? data.portfolio.trim() : ""
+        const rate = typeof data.rate === "string" ? data.rate.trim() : ""
         const message =
             typeof data.message === "string" ? data.message.trim() : ""
 
-        if (!name || !email || !position || !message) {
+        if (!name || !email || !position || !portfolio || !rate || !message) {
             return NextResponse.json(
                 {
                     message: msg("missingFields", locale),
@@ -213,6 +217,7 @@ export async function POST(request: NextRequest) {
             name.length > MAX_LENGTHS.name ||
             email.length > MAX_LENGTHS.email ||
             portfolio.length > MAX_LENGTHS.portfolio ||
+            rate.length > MAX_LENGTHS.rate ||
             message.length > MAX_LENGTHS.message
         ) {
             return NextResponse.json(
@@ -262,6 +267,7 @@ export async function POST(request: NextRequest) {
                 email: email.toLowerCase(),
                 position,
                 portfolio,
+                rate,
                 message,
                 locale,
                 ip: clientIP,

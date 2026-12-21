@@ -1,8 +1,8 @@
 {
     "seo": {
         "title": "Travaillez avec nous | Carrières & Opportunités - Gabriel Toth",
-        "description": "Rejoignez l'équipe de Gabriel Toth. Opportunités pour monteurs vidéo, développeurs, designers et collaborateurs. Travail à distance, horaires flexibles et projets passionnants.",
-        "keywords": "travaillez avec nous, carrières, emploi monteur vidéo, emploi développeur, travail à distance, freelance, gabriel toth"
+        "description": "Rejoignez l'équipe de Gabriel Toth. Opportunités pour monteurs vidéo, designers et collaborateurs. Travail à distance, horaires flexibles et projets passionnants.",
+        "keywords": "travaillez avec nous, carrières, emploi monteur vidéo, travail à distance, freelance, gabriel toth"
     },
     "breadcrumbs": {
         "services": "Services",
@@ -34,25 +34,28 @@
         "applyButton": "Postuler",
         "items": [
             {
-                "id": "video-editor",
-                "title": "Monteur vidéo",
+                "id": "short-video-editor",
+                "title": "Monteur de vidéos courtes",
                 "type": "Freelance / À distance",
-                "description": "Montez des vidéos YouTube, des shorts et du contenu pour les réseaux sociaux de créateurs du monde entier.",
+                "description": "Montez des vidéos courtes pour des clients du secteur du jeu vidéo. Travail par projet, sans contrat fixe. Envoyez votre portfolio et indiquez votre tarif en USD selon votre mode de facturation habituel. Le portugais brésilien est préféré ; des projets en anglais sont parfois proposés. Nous ne travaillons pas dans d’autres langues.",
                 "requirements": [
-                    "Maîtrise de Premiere Pro ou DaVinci Resolve",
-                    "Portfolio avec travaux précédents",
-                    "Capacité à respecter les délais"
+                    "Portfolio obligatoire avec des exemples de votre style et de votre qualité",
+                    "Indiquez votre tarif en USD et votre mode de facturation",
+                    "Portugais brésilien préféré ; anglais également accepté",
+                    "Évitez les IA gratuites pour la transcription, qui font des erreurs élémentaires"
                 ]
             },
             {
-                "id": "web-developer",
-                "title": "Développeur web",
+                "id": "long-video-editor",
+                "title": "Monteur de vidéos longues (16:9, 1080p)",
                 "type": "Freelance / À distance",
-                "description": "Construisez et maintenez des applications web modernes avec Next.js, React et TypeScript.",
+                "description": "Montez des vidéos longues, principalement pour des clients du jeu vidéo, au format 16:9 et en 1080p. Les rushes peuvent dépasser 100 Go et atteindre 200 Go au total par projet. Travail freelance par projet, sans poste fixe ni contrat continu.",
                 "requirements": [
-                    "Expérience avec React et Next.js",
-                    "Maîtrise de TypeScript",
-                    "Connaissance du workflow Git"
+                    "Portfolio obligatoire avec des vidéos longues et plusieurs styles",
+                    "Capacité à recevoir et traiter 100 à 200 Go de rushes par projet",
+                    "Indiquez votre tarif en USD selon votre facturation habituelle",
+                    "Portugais brésilien préféré ; anglais bienvenu pour des projets ponctuels",
+                    "Pas d’autres langues ; évitez les IA gratuites pour la transcription"
                 ]
             },
             {
@@ -144,7 +147,7 @@
         "email": "E-mail",
         "position": "Poste",
         "selectPosition": "Sélectionnez un poste",
-        "portfolio": "Portfolio / LinkedIn / GitHub",
+        "portfolio": "Portfolio / liens vers des travaux précédents",
         "message": "Parlez-nous de vous",
         "messagePlaceholder": "Votre expérience, disponibilité et pourquoi vous souhaitez nous rejoindre...",
         "submit": "Envoyer la candidature",
@@ -153,7 +156,8 @@
         "successMessage": "Merci ! Nous examinerons votre candidature et vous répondrons bientôt.",
         "errorMessage": "Une erreur s'est produite. Veuillez réessayer ou nous contacter via WhatsApp.",
         "requiredFields": "Veuillez remplir tous les champs obligatoires.",
-        "invalidEmail": "Veuillez entrer une adresse e-mail valide."
+        "invalidEmail": "Veuillez entrer une adresse e-mail valide.",
+        "rate": "Tarif en USD"
     },
     "whatsapp": {
         "title": "Vous préférez discuter ?",
@@ -165,8 +169,8 @@
         "jobPosting": {
             "@context": "https://schema.org",
             "@type": "JobPosting",
-            "title": "Collaborateurs freelance (monteurs, développeurs, designers)",
-            "description": "Opportunités freelance à distance pour travailler avec Gabriel Toth sur des projets de contenu, de développement et de design.",
+            "title": "Collaborateurs freelance (monteurs et designers)",
+            "description": "Opportunités freelance à distance pour travailler avec Gabriel Toth sur des projets de contenu et de design.",
             "hiringOrganization": {
                 "@type": "Organization",
                 "name": "Gabriel Toth Gonçalves",

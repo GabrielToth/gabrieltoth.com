@@ -1,8 +1,8 @@
 {
     "seo": {
         "title": "Work With Us | Careers & Opportunities - Gabriel Toth",
-        "description": "Join Gabriel Toth's team. Opportunities for video editors, developers, designers and collaborators. Remote work, flexible hours, and exciting projects.",
-        "keywords": "work with us, careers, video editor jobs, developer jobs, remote work, freelance, gabriel toth"
+        "description": "Join Gabriel Toth's team. Opportunities for video editors, designers and collaborators. Remote work, flexible hours, and exciting projects.",
+        "keywords": "work with us, careers, video editor jobs, remote work, freelance, gabriel toth"
     },
     "breadcrumbs": {
         "services": "Services",
@@ -34,25 +34,28 @@
         "applyButton": "Apply",
         "items": [
             {
-                "id": "video-editor",
-                "title": "Video Editor",
+                "id": "short-video-editor",
+                "title": "Short Video Editor",
                 "type": "Freelance / Remote",
-                "description": "Edit YouTube videos, shorts and social media content for creators worldwide.",
+                "description": "Edit short-form videos for gaming clients. Work is project-based with no fixed contract. Submit your portfolio and quote your rate in USD using your usual pricing model. Brazilian Portuguese is preferred; English projects come up occasionally. We do not work in other languages.",
                 "requirements": [
-                    "Proficiency in Premiere Pro or DaVinci Resolve",
-                    "Portfolio with previous work",
-                    "Ability to meet deadlines"
+                    "Portfolio required, showing your editing style and quality",
+                    "Quote your rate in USD and explain your pricing model",
+                    "Brazilian Portuguese preferred; English also welcome",
+                    "Avoid free AI transcription tools, which have caused basic transcription errors"
                 ]
             },
             {
-                "id": "web-developer",
-                "title": "Web Developer",
+                "id": "long-video-editor",
+                "title": "Long-Form Video Editor (16:9, 1080p)",
                 "type": "Freelance / Remote",
-                "description": "Build and maintain modern web applications with Next.js, React and TypeScript.",
+                "description": "Edit long-form videos, mainly for gaming clients, in 16:9 at 1080p. Raw footage can exceed 100 GB and total up to 200 GB per project. Project-based freelance work; no fixed position or ongoing contract.",
                 "requirements": [
-                    "Experience with React and Next.js",
-                    "TypeScript proficiency",
-                    "Git workflow knowledge"
+                    "Portfolio required, including long-form examples and the different styles you can edit",
+                    "Able to receive and work with 100–200 GB of raw footage per project",
+                    "Quote your rate in USD using your usual pricing model",
+                    "Brazilian Portuguese preferred; English welcome for occasional projects",
+                    "No other languages; avoid free AI transcription tools due to basic errors"
                 ]
             },
             {
@@ -144,7 +147,7 @@
         "email": "Email",
         "position": "Position",
         "selectPosition": "Select a position",
-        "portfolio": "Portfolio / LinkedIn / GitHub",
+        "portfolio": "Portfolio / previous work links",
         "message": "Tell us about yourself",
         "messagePlaceholder": "Your experience, availability, and why you'd like to join...",
         "submit": "Submit Application",
@@ -153,7 +156,8 @@
         "successMessage": "Thank you! We'll review your application and get back to you soon.",
         "errorMessage": "Something went wrong. Please try again or contact us via WhatsApp.",
         "requiredFields": "Please fill in all required fields.",
-        "invalidEmail": "Please enter a valid email address."
+        "invalidEmail": "Please enter a valid email address.",
+        "rate": "Rate in USD"
     },
     "whatsapp": {
         "title": "Prefer to chat?",
@@ -165,8 +169,8 @@
         "jobPosting": {
             "@context": "https://schema.org",
             "@type": "JobPosting",
-            "title": "Freelance Collaborators (Editors, Developers, Designers)",
-            "description": "Remote freelance opportunities to work with Gabriel Toth on content, development and design projects.",
+            "title": "Freelance Collaborators (Editors and Designers)",
+            "description": "Remote freelance opportunities to work with Gabriel Toth on content and design projects.",
             "hiringOrganization": {
                 "@type": "Organization",
                 "name": "Gabriel Toth Gonçalves",

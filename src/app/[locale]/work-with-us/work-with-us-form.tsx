@@ -27,6 +27,7 @@ const WorkWithUsForm = ({
     const [email, setEmail] = useState("")
     const [position, setPosition] = useState(initialPosition)
     const [portfolio, setPortfolio] = useState("")
+    const [rate, setRate] = useState("")
     const [message, setMessage] = useState("")
     const [status, setStatus] = useState<"idle" | "submitting" | "success">(
         "idle"
@@ -37,7 +38,14 @@ const WorkWithUsForm = ({
         event.preventDefault()
         setError("")
 
-        if (!name.trim() || !email.trim() || !position || !message.trim()) {
+        if (
+            !name.trim() ||
+            !email.trim() ||
+            !position ||
+            !portfolio.trim() ||
+            !rate.trim() ||
+            !message.trim()
+        ) {
             setError(t("form.requiredFields"))
             return
         }
@@ -56,6 +64,7 @@ const WorkWithUsForm = ({
                     email: email.trim(),
                     position,
                     portfolio: portfolio.trim(),
+                    rate: rate.trim(),
                     message: message.trim(),
                     locale,
                 }),
@@ -96,6 +105,20 @@ const WorkWithUsForm = ({
             className="bg-card space-y-4 rounded-xl border p-6"
             noValidate
         >
+            <div>
+                <label htmlFor="wwu-rate" className="mb-1.5 block text-sm font-medium">
+                    {t("form.rate")} *
+                </label>
+                <input
+                    id="wwu-rate"
+                    type="text"
+                    value={rate}
+                    onChange={e => setRate(e.target.value)}
+                    maxLength={200}
+                    required
+                    className={inputClass}
+                />
+            </div>
             <div>
                 <label
                     htmlFor="wwu-name"
