@@ -8,6 +8,15 @@
     "generate": "Gerar",
     "missingTagError": "Tag de afiliado ausente. Defina NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG",
     "invalidUrl": "URL inválida",
+    "hotmart": {
+        "urlLabel": "URL do produto na Hotmart",
+        "helper": "Cole a URL pública de um produto da Hotmart. Se um operador salvou o Hotlink que a Hotmart já emitiu para esse produto, ele é exibido sem alterações. Produtos desconhecidos não são convertidos em links de afiliado.",
+        "notConfigured": "Nenhum Hotlink da Hotmart foi configurado ainda.",
+        "notFound": "Nenhum Hotlink salvo da Hotmart corresponde a este produto.",
+        "invalidUrl": "Informe uma URL pública de produto da Hotmart",
+        "rateLimited": "Muitas solicitações. Tente novamente mais tarde.",
+        "generating": "Consultando..."
+    },
     "platforms": {
         "title": "Plataformas suportadas",
         "subtitle": "Estamos expandindo o suporte para os principais programas de afiliados. Novas plataformas chegam em breve.",

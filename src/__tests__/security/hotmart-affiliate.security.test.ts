@@ -1,0 +1,307 @@
+/**
+ * POST /api/affiliates/hotmart — attack matrix
+ *
+ * Applicable: 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15, 18, 19, 20
+ * SKIP: 1 auth bypass — public endpoint; values are already-public Hotlinks
+ * SKIP: 11 CSRF — idempotent, no cookie session and no stored state to forge
+ * SKIP: 12 race conditions — no stored resource or balance to mutate
+ * SKIP: 16 business logic — no credits, grants, or replayed purchases
+ * SKIP: 17 IDOR — no per-user resource id; one operator allowlist
+ * SKIP: 21 timing side-channel — exact map read, no secret comparison
+ */
+
+import { POST } from "@/app/api/affiliates/hotmart/route"
+import { NextRequest } from "next/server"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+const rateLimit = vi.hoisted(() =>
+    vi.fn().mockResolvedValue({
+        success: true,
+        limit: 5,
+        remaining: 4,
+        reset: 0,
+    })
+)
+
+vi.mock("@/lib/rate-limit", () => ({
+    rateLimitByKey: rateLimit,
+    buildClientKey: vi.fn(
+        (params: { ip: string; path: string }) => `${params.ip}:${params.path}`
+    ),
+}))
+
+const PRODUCT = "https://hotmart.com/pt-br/products/example-course?off=abc123"
+const ALLOWLIST = JSON.stringify({
+    "slug:example-course": "https://go.hotmart.com/ISSUED",
+})
+
+function call(
+    body: unknown,
+    init?: {
+        method?: string
+        headers?: Record<string, string>
+        raw?: string
+    }
+) {
+    const headers = {
+        "content-type": "application/json",
+        "user-agent": "vitest",
+        origin: "https://www.gabrieltoth.com",
+        ...(init?.headers ?? {}),
+    }
+    const request = new NextRequest("http://localhost/api/affiliates/hotmart", {
+        method: init?.method ?? "POST",
+        headers,
+        body:
+            init?.raw ??
+            (body === undefined ? undefined : JSON.stringify(body)),
+    })
+    return POST(request)
+}
+
+describe("POST /api/affiliates/hotmart", () => {
+    beforeEach(() => {
+        process.env.HOTMART_AFFILIATE_LINKS = ALLOWLIST
+        rateLimit.mockResolvedValue({
+            success: true,
+            limit: 5,
+            remaining: 4,
+            reset: 0,
+        })
+    })
+
+    it("returns the stored Hotlink and does not fetch the product", async () => {
+        const fetchSpy = vi.spyOn(globalThis, "fetch")
+        const response = await call({ url: PRODUCT })
+        const body = await response.json()
+
+        expect(response.status).toBe(200)
+        expect(body.data.affiliateUrl).toBe("https://go.hotmart.com/ISSUED")
+        expect(body.data.source).toBe("operator_allowlist")
+        expect(body.data.affiliateUrl).not.toContain("owner")
+        expect(fetchSpy).not.toHaveBeenCalled()
+        fetchSpy.mockRestore()
+    })
+
+    it("fails closed when no allowlist is configured", async () => {
+        delete process.env.HOTMART_AFFILIATE_LINKS
+        const response = await call({ url: PRODUCT })
+        expect(response.status).toBe(503)
+        const body = await response.json()
+        expect(body.code).toBe("not_configured")
+        expect(body.error).not.toContain("/src/")
+        expect(JSON.stringify(body)).not.toContain("stack")
+    })
+
+    it("fails closed when the allowlist is invalid", async () => {
+        process.env.HOTMART_AFFILIATE_LINKS = "{not-json"
+        const response = await call({ url: PRODUCT })
+        expect(response.status).toBe(503)
+        expect((await response.json()).code).toBe("invalid_config")
+    })
+
+    it("returns 404 when the product is not in the allowlist", async () => {
+        const response = await call({
+            url: "https://hotmart.com/products/unknown-course",
+        })
+        expect(response.status).toBe(404)
+        expect((await response.json()).code).toBe("not_found")
+    })
+
+    // 2 — Next.js only exports POST. A direct call still only reads the body.
+    it("does not invent a link when the method label differs", async () => {
+        const response = await call({ url: PRODUCT }, { method: "PUT" })
+        expect(response.status).toBe(200)
+        expect((await response.json()).data.affiliateUrl).toBe(
+            "https://go.hotmart.com/ISSUED"
+        )
+    })
+
+    // 3 — type attacks
+    it.each([1, true, null, ["https://hotmart.com"], { href: PRODUCT }])(
+        "rejects non-string url %j",
+        async url => {
+            const response = await call({ url })
+            expect(response.status).toBe(400)
+            expect((await response.json()).code).toBe("url_type")
+        }
+    )
+
+    // 4 — value attacks
+    it.each(["", "   ", "not-a-url", "0", "-1"])(
+        "rejects empty or non-url value %j",
+        async url => {
+            const response = await call({ url })
+            expect(response.status).toBe(400)
+            expect((await response.json()).field).toBe("url")
+        }
+    )
+
+    // 5 — structure attacks
+    it("rejects an empty object", async () => {
+        expect((await call({})).status).toBe(400)
+    })
+
+    it("rejects an array body", async () => {
+        const response = await call([PRODUCT])
+        expect(response.status).toBe(400)
+        expect((await response.json()).code).toBe("invalid_body")
+    })
+
+    it("rejects a null body", async () => {
+        expect((await call(null)).status).toBe(400)
+    })
+
+    it("rejects invalid JSON", async () => {
+        const response = await call(undefined, { raw: "{not json" })
+        expect(response.status).toBe(400)
+        expect((await response.json()).code).toBe("invalid_json")
+    })
+
+    // 6 — prototype pollution
+    it("does not treat __proto__ as an allowed field", async () => {
+        const response = await call(undefined, {
+            raw: '{"url":"https://hotmart.com/products/example-course","__proto__":{"admin":true}}',
+        })
+        expect(response.status).toBe(400)
+        const body = await response.json()
+        expect(body.code).toBe("unexpected_field")
+        expect(body.error).toContain("__proto__")
+    })
+
+    // 7 — injection is not fetched and cannot replace the stored Hotlink
+    it.each([
+        "https://hotmart.com/products/curso' OR 1=1--",
+        "https://hotmart.com/products/<script>alert(1)</script>",
+        "https://hotmart.com/products/curso;id",
+        "https://hotmart.com/products/example-course?off[$ne]=1",
+    ])("does not fetch injection payload %s", async url => {
+        const fetchSpy = vi.spyOn(globalThis, "fetch")
+        const response = await call({ url })
+        expect(fetchSpy).not.toHaveBeenCalled()
+        if (response.status === 200) {
+            expect((await response.json()).data.affiliateUrl).toBe(
+                "https://go.hotmart.com/ISSUED"
+            )
+        } else {
+            expect(response.status).toBe(400)
+        }
+        fetchSpy.mockRestore()
+    })
+
+    // 8 — unicode / control characters
+    it("rejects a null byte in the url", async () => {
+        const response = await call({
+            url: "https://hotmart.com/products/example-course\u0000",
+        })
+        expect(response.status).toBe(400)
+    })
+
+    it("rejects an emoji slug", async () => {
+        const response = await call({
+            url: "https://hotmart.com/products/curso-😀",
+        })
+        expect(response.status).toBe(400)
+    })
+
+    // 9 — size
+    it("rejects a url longer than 2048 characters", async () => {
+        const response = await call({
+            url: `https://hotmart.com/products/${"a".repeat(2100)}`,
+        })
+        expect(response.status).toBe(400)
+    })
+
+    // 10 — rate limit
+    it("returns 429 when the shared limiter denies the request", async () => {
+        rateLimit.mockResolvedValueOnce({
+            success: false,
+            limit: 5,
+            remaining: 0,
+            reset: 1,
+        })
+        const response = await call({ url: PRODUCT })
+        expect(response.status).toBe(429)
+        expect((await response.json()).code).toBe("rate_limited")
+    })
+
+    // 13 — content type
+    it("rejects a missing content type", async () => {
+        const response = await call(
+            { url: PRODUCT },
+            { headers: { "content-type": "" } }
+        )
+        expect(response.status).toBe(400)
+        expect((await response.json()).code).toBe("invalid_content_type")
+    })
+
+    it("accepts application/json with a charset", async () => {
+        const response = await call(
+            { url: PRODUCT },
+            { headers: { "content-type": "application/json; charset=utf-8" } }
+        )
+        expect(response.status).toBe(200)
+    })
+
+    // 14 — spoofed forwarding headers do not change the stored link
+    it("ignores X-Forwarded-Host", async () => {
+        const response = await call(
+            { url: PRODUCT },
+            { headers: { "x-forwarded-host": "evil.example" } }
+        )
+        expect((await response.json()).data.affiliateUrl).toBe(
+            "https://go.hotmart.com/ISSUED"
+        )
+    })
+
+    // 15 — generic errors
+    it("does not disclose internals for a rejected host", async () => {
+        const response = await call({ url: "https://evil.example/phish" })
+        const text = JSON.stringify(await response.json())
+        expect(response.status).toBe(400)
+        expect(text).not.toContain("node_modules")
+        expect(text).not.toContain("at ")
+    })
+
+    // 18 — path traversal
+    it("rejects dot-segment product slugs", async () => {
+        const response = await call({
+            url: "https://hotmart.com/products/../../etc/passwd",
+        })
+        expect(response.status).toBe(400)
+    })
+
+    // 19 — mass assignment cannot select another hotlink
+    it("rejects extra fields", async () => {
+        const response = await call({
+            url: PRODUCT,
+            role: "admin",
+            affiliateUrl: "https://evil.example/phish",
+        })
+        expect(response.status).toBe(400)
+        expect((await response.json()).code).toBe("unexpected_field")
+    })
+
+    // 20 — SSRF
+    it.each([
+        "https://127.0.0.1/latest/meta-data",
+        "https://169.254.169.254/latest/meta-data",
+        "http://localhost:3000/api/auth/me",
+        "https://user:pass@hotmart.com/products/example-course",
+        "https://hotmart.com.attacker.example/products/example-course",
+    ])("does not fetch SSRF candidate %s", async url => {
+        const fetchSpy = vi.spyOn(globalThis, "fetch")
+        const response = await call({ url })
+        expect(response.status).toBe(400)
+        expect(fetchSpy).not.toHaveBeenCalled()
+        fetchSpy.mockRestore()
+    })
+
+    it("returns 403 when the user agent is empty", async () => {
+        const response = await call(
+            { url: PRODUCT },
+            { headers: { "user-agent": " " } }
+        )
+        expect(response.status).toBe(403)
+    })
+})

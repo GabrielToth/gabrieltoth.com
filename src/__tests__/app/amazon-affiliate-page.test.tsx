@@ -26,7 +26,7 @@ describe("amazon-affiliate page", () => {
             ;(input as HTMLInputElement).value =
                 "https://www.amazon.com/dp/ASDF1234"
         }
-        const btn = screen.getByRole("button", { name: /Generate/i })
+        const btn = screen.getAllByRole("button", { name: /Generate/i })[0]
         fireEvent.click(btn)
         expect(screen.getByText(/Missing affiliate tag/i)).toBeInTheDocument()
         process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG = original
@@ -40,7 +40,7 @@ describe("amazon-affiliate page", () => {
         const input = screen.getByPlaceholderText(/amazon\.com\/dp/i)
         // invalid string ensures generateAmazonAffiliateLink throws
         ;(input as HTMLInputElement).value = "not-a-url"
-        const btn = screen.getByRole("button", { name: /Generate/i })
+        const btn = screen.getAllByRole("button", { name: /Generate/i })[0]
         fireEvent.click(btn)
         expect(screen.getByText(/Invalid URL/i)).toBeInTheDocument()
         process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG = original

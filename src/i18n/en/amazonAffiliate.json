@@ -8,6 +8,15 @@
     "generate": "Generate",
     "missingTagError": "Missing affiliate tag. Set NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG",
     "invalidUrl": "Invalid URL",
+    "hotmart": {
+        "urlLabel": "Hotmart product URL",
+        "helper": "Paste a public Hotmart product URL. If an operator saved the Hotlink Hotmart already issued for that product, it is shown unchanged. Unknown products are not converted into affiliate links.",
+        "notConfigured": "No Hotmart Hotlinks are configured yet.",
+        "notFound": "No saved Hotmart Hotlink matches this product.",
+        "invalidUrl": "Enter a public Hotmart product URL",
+        "rateLimited": "Too many requests. Please try again later.",
+        "generating": "Looking up..."
+    },
     "platforms": {
         "title": "Supported platforms",
         "subtitle": "We are expanding support to the major affiliate programs. New platforms are coming soon.",

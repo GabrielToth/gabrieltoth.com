@@ -16,7 +16,7 @@ describe("amazon-affiliate page success flow", () => {
         fireEvent.change(input, {
             target: { value: "https://www.amazon.com/dp/ASDF1234" },
         })
-        fireEvent.click(screen.getByRole("button", { name: /Generate/i }))
+        fireEvent.click(screen.getAllByRole("button", { name: /Generate/i })[0])
         expect(screen.queryByRole("alert")).toBeNull()
         expect(screen.getByText(/Open link/i)).toBeInTheDocument()
         process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG = original
