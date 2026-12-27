@@ -21,14 +21,14 @@ describe("amazon-affiliate page", () => {
         render(React.createElement(mod.default))
         // fill a valid URL to avoid 'Invalid URL'
         const input = screen.getByPlaceholderText(/amazon\.com\/dp/i)
-        input && (input as HTMLInputElement).focus()
-        if (input) {
-            ;(input as HTMLInputElement).value =
-                "https://www.amazon.com/dp/ASDF1234"
-        }
+        fireEvent.change(input, {
+            target: { value: "https://www.amazon.com/dp/ASDF1234" },
+        })
         const btn = screen.getAllByRole("button", { name: /Generate/i })[0]
         fireEvent.click(btn)
-        expect(screen.getByText(/Missing affiliate tag/i)).toBeInTheDocument()
+        expect(
+            await screen.findByText(/Missing affiliate tag/i)
+        ).toBeInTheDocument()
         process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG = original
     })
 
