@@ -8,6 +8,15 @@
     "generate": "Gerar",
     "missingTagError": "Tag de afiliado ausente. Defina NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG",
     "invalidUrl": "URL inválida",
+    "shopee": {
+        "title": "Link de afiliado Shopee",
+        "instructions": "Cole uma URL de produto da Amazon ou Shopee Brasil. Links Shopee usam a API oficial quando configurada e, depois, recorrem a um link pré-gerado exato fornecido pelo proprietário.",
+        "generating": "Gerando…",
+        "placeholder": "https://shopee.com.br/...",
+        "inputLabel": "URL do produto Shopee",
+        "action": "Buscar link de afiliado Shopee",
+        "noMatchError": "Não foi possível gerar o link Shopee e nenhum link pré-gerado exato fornecido pelo proprietário foi encontrado. Peça ao proprietário para adicionar o par exato de origem/link a NEXT_PUBLIC_SHOPEE_AFFILIATE_LINK_MAP ou use o portal oficial de afiliados Shopee."
+    },
     "platforms": {
         "title": "Plataformas suportadas",
         "subtitle": "Estamos expandindo o suporte para os principais programas de afiliados. Novas plataformas chegam em breve.",

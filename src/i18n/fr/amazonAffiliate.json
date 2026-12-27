@@ -8,6 +8,15 @@
     "generate": "Générer",
     "missingTagError": "Tag d'affiliation manquant. Définissez NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG",
     "invalidUrl": "URL invalide",
+    "shopee": {
+        "title": "Lien d'affiliation Shopee",
+        "instructions": "Collez une URL de produit Amazon ou Shopee Brésil. Les liens Shopee utilisent l'API officielle si elle est configurée, puis un lien préémis exact fourni par le propriétaire en solution de repli.",
+        "generating": "Génération…",
+        "placeholder": "https://shopee.com.br/...",
+        "inputLabel": "URL du produit Shopee",
+        "action": "Rechercher un lien d'affiliation Shopee",
+        "noMatchError": "Shopee n'a pas pu générer le lien et aucun lien préémis exact du propriétaire n'a été trouvé. Demandez au propriétaire d'ajouter la paire exacte source/lien à NEXT_PUBLIC_SHOPEE_AFFILIATE_LINK_MAP ou utilisez le portail officiel d'affiliation Shopee."
+    },
     "platforms": {
         "title": "Plateformes prises en charge",
         "subtitle": "Nous étendons la prise en charge aux principaux programmes d'affiliation. De nouvelles plateformes arrivent bientôt.",

@@ -250,6 +250,8 @@ Full documentation is on the [GitHub Wiki](https://github.com/GabrielToth/gabrie
 - `STRIPE_SECRET_KEY` - Stripe secret key
 - `DISCORD_WEBHOOK_URL` - Discord webhook for notifications
 - `NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG` - Amazon Associates tag
+- `NEXT_PUBLIC_SHOPEE_AFFILIATE_LINK_MAP` - JSON object mapping exact Shopee product URLs to HTTPS Shopee links already issued by the owner's official affiliate account; retained as fallback and bundled into client code
+- `SHOPEE_AFFILIATE_APP_ID` / `SHOPEE_AFFILIATE_SECRET` - Optional server-only credentials for Shopee Brazil's official `generateShortLink` API (never add a `NEXT_PUBLIC_` prefix); account eligibility and credential issuance prerequisites are not documented by Shopee
 - `MONERO_ADDRESS` - Monero wallet address
 - `MONERO_VIEW_KEY` - Monero view key
 

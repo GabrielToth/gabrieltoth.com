@@ -8,6 +8,15 @@
     "generate": "Generate",
     "missingTagError": "Missing affiliate tag. Set NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG",
     "invalidUrl": "Invalid URL",
+    "shopee": {
+        "title": "Shopee affiliate link",
+        "instructions": "Paste an Amazon or Shopee Brazil product URL. Shopee links use the official API when configured, then fall back to an exact owner-provided preissued link.",
+        "generating": "Generating…",
+        "placeholder": "https://shopee.com.br/...",
+        "inputLabel": "Shopee product URL",
+        "action": "Find Shopee affiliate link",
+        "noMatchError": "Shopee could not generate a link and no exact owner-provided preissued link was found. Ask the owner to add the exact source/link pair to NEXT_PUBLIC_SHOPEE_AFFILIATE_LINK_MAP or use the official Shopee affiliate portal."
+    },
     "platforms": {
         "title": "Supported platforms",
         "subtitle": "We are expanding support to the major affiliate programs. New platforms are coming soon.",

@@ -3,6 +3,7 @@
 import PageHeader from "@/components/layout/page-header"
 import { useLocale } from "@/hooks/use-locale"
 import { generateAmazonAffiliateLink } from "@/lib/amazon"
+import { findShopeeAffiliateLink } from "@/lib/shopee"
 import { CheckCircle2, Clock, ExternalLink, Link2 } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
@@ -29,18 +30,66 @@ export default function AmazonAffiliatePage() {
     const [inputUrl, setInputUrl] = useState("")
     const [affiliateUrl, setAffiliateUrl] = useState("")
     const [error, setError] = useState<string | null>(null)
+    const [isGenerating, setIsGenerating] = useState(false)
 
     const tag = process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG || ""
 
-    const onGenerate = () => {
+    const onGenerate = async () => {
         setError(null)
+        setAffiliateUrl("")
+        const trimmed = inputUrl.trim()
+        let url: URL
+        try {
+            url = new URL(trimmed)
+        } catch {
+            setError(t("invalidUrl"))
+            return
+        }
+
+        const host = url.hostname.toLowerCase()
+        if (host === "shopee.com.br" || host.endsWith(".shopee.com.br")) {
+            setIsGenerating(true)
+            try {
+                const response = await fetch(
+                    "/api/affiliates/shopee/short-link",
+                    {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ originUrl: trimmed }),
+                    }
+                )
+                const data = (await response.json()) as {
+                    success?: boolean
+                    shortLink?: string
+                }
+                if (response.ok && data.success && data.shortLink) {
+                    setAffiliateUrl(data.shortLink)
+                    return
+                }
+            } catch {
+                // Fall back to the owner-preissued map on network/API failures.
+            } finally {
+                setIsGenerating(false)
+            }
+
+            const fallback = findShopeeAffiliateLink(
+                trimmed,
+                process.env.NEXT_PUBLIC_SHOPEE_AFFILIATE_LINK_MAP || ""
+            )
+            if (fallback) {
+                setAffiliateUrl(fallback)
+                return
+            }
+            setError(t("shopee.noMatchError"))
+            return
+        }
+
         try {
             if (!tag) {
                 setError(t("missingTagError"))
                 return
             }
-
-            const out = generateAmazonAffiliateLink({ url: inputUrl, tag })
+            const out = generateAmazonAffiliateLink({ url: trimmed, tag })
             setAffiliateUrl(out)
         } catch (e: unknown) {
             setError((e as Error)?.message || t("invalidUrl"))
@@ -110,28 +159,35 @@ export default function AmazonAffiliatePage() {
                 </div>
             </section>
 
-            {/* Amazon link generator */}
+            {/* Shared Amazon and Shopee link generator */}
             <section className="max-w-2xl mx-auto px-4 pb-16">
                 <div className="rounded-xl border border-border bg-card p-6 space-y-4">
                     <div className="flex items-center gap-2">
                         <ExternalLink className="h-5 w-5 text-primary" />
                         <h2 className="text-xl font-semibold text-foreground">
-                            {t("platforms.items.amazon.name")}
+                            {t("generate")}
                         </h2>
                     </div>
+                    <p className="text-sm text-muted-foreground">
+                        {t("shopee.instructions")}
+                    </p>
                     <div className="space-y-3">
                         <input
                             type="url"
                             value={inputUrl}
                             onChange={e => setInputUrl(e.target.value)}
-                            placeholder="https://www.amazon.com/dp/..."
+                            placeholder={t("shopee.placeholder")}
+                            aria-label={t("shopee.inputLabel")}
                             className="w-full border border-input dark:border-border rounded-md p-2 bg-card text-foreground dark:text-foreground"
                         />
                         <button
                             onClick={onGenerate}
-                            className="px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary"
+                            disabled={isGenerating}
+                            className="px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary disabled:opacity-60"
                         >
-                            {t("generate")}
+                            {isGenerating
+                                ? t("shopee.generating")
+                                : t("generate")}
                         </button>
                         {error && (
                             <div className="text-sm text-red-600" role="alert">
