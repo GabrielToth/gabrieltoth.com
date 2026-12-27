@@ -77,6 +77,13 @@ This document describes all API routes available in the system, their authentica
 
 ## 🔔 Webhook Notification APIs
 
+### `POST /api/affiliates/hotmart`
+- **Auth:** Public. No session and no CSRF token. The handler does not write state.
+- **Request Body:** `{ url: string }` — a public Hotmart product URL, maximum 2048 characters.
+- **Description:** Looks the normalized product up in the server-only `HOTMART_AFFILIATE_LINKS` map and returns the stored Hotmart-issued Hotlink unchanged. It does not fetch the URL or create a link. Details: `docs/api/hotmart-affiliate.md`.
+- **Response:** `{ success: true, data: { affiliateUrl, productSlug, source: "operator_allowlist" } }`
+- **Errors:** `400` invalid body or URL, `403` firewall, `404` product not in the map, `429` rate limit, `503` map missing or invalid.
+
 ### `POST /api/webhooks/discord`
 - **Auth:** Session required
 - **Request Body:** `{ webhookUrl: string, event: NotificationEvent }`
