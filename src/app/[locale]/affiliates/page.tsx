@@ -159,10 +159,11 @@ export default function AmazonAffiliatePage() {
                             className="w-full border border-input dark:border-border rounded-md p-2 bg-card text-foreground dark:text-foreground"
                         />
                         <button
+                            aria-label={t("generate")}
                             onClick={onGenerate}
                             className="px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary"
                         >
-                            {t("generate")}
+                            {t("platforms.items.amazon.name")}
                         </button>
                         {error && (
                             <div className="text-sm text-red-600" role="alert">
@@ -212,13 +213,14 @@ export default function AmazonAffiliatePage() {
                         className="w-full border border-input rounded-md p-2 bg-card text-foreground"
                     />
                     <button
+                        aria-label={t("aliexpress.inputLabel")}
                         onClick={onGenerateAliExpress}
                         disabled={aliexpressLoading}
                         className="px-4 py-2 rounded-md bg-primary text-primary-foreground disabled:opacity-50"
                     >
                         {aliexpressLoading
                             ? t("aliexpress.generating")
-                            : t("generate")}
+                            : t("aliexpress.generate")}
                     </button>
                     {aliexpressError && (
                         <div className="text-sm text-red-600" role="alert">

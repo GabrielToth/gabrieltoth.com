@@ -10,6 +10,7 @@
     "invalidUrl": "URL invalide",
     "aliexpress": {
         "inputLabel": "URL du produit AliExpress",
+        "generate": "Générer un lien AliExpress",
         "generating": "Génération...",
         "serviceUnavailable": "Le service d'affiliation AliExpress est indisponible"
     },
