@@ -49,8 +49,8 @@
             }
         }
     },
-    "sharedUrlLabel": "Amazon, Mercado Livre, Hotmart, or Shopee product URL",
-    "urlPlaceholder": "Paste an Amazon, Mercado Livre, Hotmart, or Shopee product URL",
+    "sharedUrlLabel": "Amazon, Mercado Livre, Hotmart, Shopee, or AliExpress product URL",
+    "urlPlaceholder": "Paste an Amazon, Mercado Livre, Hotmart, Shopee, or AliExpress product URL",
     "mercadoLivreUnavailable": "No Mercado Livre affiliate link is configured for this product yet.",
     "shopee": {
         "title": "Shopee affiliate link",
@@ -60,5 +60,10 @@
         "inputLabel": "Shopee product URL",
         "action": "Find Shopee affiliate link",
         "noMatchError": "Shopee could not generate a link and no exact owner-provided preissued link was found. Ask the owner to add the exact source/link pair to SHOPEE_AFFILIATE_LINK_MAP or use the official Shopee affiliate portal."
+    },
+    "aliexpress": {
+        "inputLabel": "AliExpress product URL",
+        "generating": "Generating...",
+        "serviceUnavailable": "AliExpress affiliate service is unavailable"
     }
 }

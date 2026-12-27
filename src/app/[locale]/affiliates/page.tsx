@@ -19,7 +19,7 @@ const platforms: Platform[] = [
     { key: "mercado-livre", status: "supported" },
     { key: "hotmart", status: "supported" },
     { key: "shopee", status: "supported" },
-    { key: "aliexpress", status: "comingSoon" },
+    { key: "aliexpress", status: "supported" },
     { key: "eduzz", status: "comingSoon" },
 ]
 
@@ -80,6 +80,12 @@ export default function AmazonAffiliatePage() {
         const isShopee =
             inputHostname === "shopee.com.br" ||
             inputHostname.endsWith(".shopee.com.br")
+        const isAliExpress = [
+            "aliexpress.com",
+            "www.aliexpress.com",
+            "m.aliexpress.com",
+            "pt.aliexpress.com",
+        ].includes(inputHostname)
 
         if (isShopee) {
             setIsGenerating(true)
@@ -112,6 +118,39 @@ export default function AmazonAffiliatePage() {
                 setIsGenerating(false)
             }
             setError(t("shopee.noMatchError"))
+            return
+        }
+
+        if (isAliExpress) {
+            setIsGenerating(true)
+            try {
+                const response = await fetch("/api/affiliates/aliexpress", {
+                    method: "POST",
+                    headers: {
+                        "content-type": "application/json",
+                        accept: "application/json",
+                    },
+                    body: JSON.stringify({ url: trimmedUrl }),
+                })
+                const data = (await response.json().catch(() => null)) as {
+                    success?: boolean
+                    affiliateUrl?: string
+                } | null
+                if (
+                    response.ok &&
+                    data?.success &&
+                    typeof data.affiliateUrl === "string" &&
+                    data.affiliateUrl.startsWith("https://")
+                ) {
+                    setAffiliateUrl(data.affiliateUrl)
+                    return
+                }
+            } catch {
+                // API errors are reported with localized copy below.
+            } finally {
+                setIsGenerating(false)
+            }
+            setError(t("aliexpress.serviceUnavailable"))
             return
         }
 

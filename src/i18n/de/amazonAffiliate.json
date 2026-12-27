@@ -49,9 +49,9 @@
             }
         }
     },
-    "urlPlaceholder": "Amazon-, Mercado-Livre-, Hotmart- oder Shopee-Produkt-URL einfügen",
+    "urlPlaceholder": "Amazon-, Mercado-Livre-, Hotmart-, Shopee- oder AliExpress-Produkt-URL einfügen",
     "mercadoLivreUnavailable": "Für dieses Mercado-Livre-Produkt ist noch kein Affiliate-Link konfiguriert.",
-    "sharedUrlLabel": "Produkt-URL von Amazon, Mercado Livre, Hotmart oder Shopee",
+    "sharedUrlLabel": "Produkt-URL von Amazon, Mercado Livre, Hotmart, Shopee oder AliExpress",
     "shopee": {
         "title": "Shopee-Affiliate-Link",
         "instructions": "Füge eine Amazon- oder Shopee-Brasilien-Produkt-URL ein. Shopee-Links verwenden bei Konfiguration die offizielle API und greifen danach auf einen exakt passenden, vorausgestellten Eigentümer-Link zurück.",
@@ -60,5 +60,10 @@
         "inputLabel": "Shopee-Produkt-URL",
         "action": "Shopee-Affiliate-Link suchen",
         "noMatchError": "Shopee konnte keinen Link erstellen und es wurde kein exakt passender, vorausgestellter Eigentümer-Link gefunden. Bitte den Eigentümer, das genaue Quell-/Link-Paar in SHOPEE_AFFILIATE_LINK_MAP einzutragen, oder nutze das offizielle Shopee-Affiliate-Portal."
+    },
+    "aliexpress": {
+        "inputLabel": "AliExpress-Produkt-URL",
+        "generating": "Wird erstellt...",
+        "serviceUnavailable": "Der AliExpress-Affiliate-Dienst ist nicht verfügbar"
     }
 }

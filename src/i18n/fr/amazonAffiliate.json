@@ -49,9 +49,9 @@
             }
         }
     },
-    "urlPlaceholder": "Collez une URL de produit Amazon, Mercado Livre, Hotmart ou Shopee",
+    "urlPlaceholder": "Collez une URL de produit Amazon, Mercado Livre, Hotmart, Shopee ou AliExpress",
     "mercadoLivreUnavailable": "Aucun lien affilié Mercado Livre n’est encore configuré pour ce produit.",
-    "sharedUrlLabel": "URL de produit Amazon, Mercado Livre, Hotmart ou Shopee",
+    "sharedUrlLabel": "URL de produit Amazon, Mercado Livre, Hotmart, Shopee ou AliExpress",
     "shopee": {
         "title": "Lien d'affiliation Shopee",
         "instructions": "Collez une URL de produit Amazon ou Shopee Brésil. Les liens Shopee utilisent l'API officielle si elle est configurée, puis un lien préémis exact fourni par le propriétaire en solution de repli.",
@@ -60,5 +60,10 @@
         "inputLabel": "URL du produit Shopee",
         "action": "Rechercher un lien d'affiliation Shopee",
         "noMatchError": "Shopee n'a pas pu générer le lien et aucun lien préémis exact du propriétaire n'a été trouvé. Demandez au propriétaire d'ajouter la paire exacte source/lien à SHOPEE_AFFILIATE_LINK_MAP ou utilisez le portail officiel d'affiliation Shopee."
+    },
+    "aliexpress": {
+        "inputLabel": "URL du produit AliExpress",
+        "generating": "Génération...",
+        "serviceUnavailable": "Le service d'affiliation AliExpress est indisponible"
     }
 }
