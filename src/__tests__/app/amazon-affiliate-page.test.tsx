@@ -19,12 +19,11 @@ describe("amazon-affiliate page", () => {
         process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG = ""
         const mod = await import("@/app/[locale]/affiliates/page")
         render(React.createElement(mod.default))
-        // fill a valid URL to avoid 'Invalid URL'
-        const input = screen.getByPlaceholderText(/amazon\.com\/dp/i)
+        const input = screen.getByRole("textbox")
         fireEvent.change(input, {
             target: { value: "https://www.amazon.com/dp/ASDF1234" },
         })
-        const btn = screen.getAllByRole("button", { name: /Generate/i })[0]
+        const btn = screen.getByRole("button", { name: /Generate/i })
         fireEvent.click(btn)
         expect(
             await screen.findByText(/Missing affiliate tag/i)
@@ -37,10 +36,10 @@ describe("amazon-affiliate page", () => {
         process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG = "tag-20"
         const mod = await import("@/app/[locale]/affiliates/page")
         render(React.createElement(mod.default))
-        const input = screen.getByPlaceholderText(/amazon\.com\/dp/i)
+        const input = screen.getByRole("textbox")
         // invalid string ensures generateAmazonAffiliateLink throws
-        ;(input as HTMLInputElement).value = "not-a-url"
-        const btn = screen.getAllByRole("button", { name: /Generate/i })[0]
+        fireEvent.change(input, { target: { value: "not-a-url" } })
+        const btn = screen.getByRole("button", { name: /Generate/i })
         fireEvent.click(btn)
         expect(screen.getByText(/Invalid URL/i)).toBeInTheDocument()
         process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG = original
