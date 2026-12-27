@@ -1,7 +1,8 @@
 import {
     AliExpressAffiliateError,
-    generateAliExpressAffiliateLink,
     getAliExpressAffiliateConfig,
+    getAliExpressAffiliateFallbacks,
+    resolveAliExpressAffiliateLink,
     validateAliExpressProductUrl,
 } from "@/lib/aliexpress-affiliate"
 import { buildClientKey, rateLimitByKey } from "@/lib/rate-limit"
@@ -99,19 +100,15 @@ export async function POST(request: NextRequest) {
     }
 
     const config = getAliExpressAffiliateConfig()
-    if (!config) {
-        return NextResponse.json(
-            {
-                success: false,
-                error: "AliExpress affiliate configuration is missing",
-            },
-            { status: 503 }
-        )
-    }
+    const fallbacks = getAliExpressAffiliateFallbacks()
     const url = (body as { url: string }).url
     try {
         validateAliExpressProductUrl(url)
-        const affiliateUrl = await generateAliExpressAffiliateLink(url, config)
+        const affiliateUrl = await resolveAliExpressAffiliateLink(
+            url,
+            config,
+            fallbacks
+        )
         return NextResponse.json({ success: true, affiliateUrl })
     } catch (error) {
         if (error instanceof AliExpressAffiliateError) {

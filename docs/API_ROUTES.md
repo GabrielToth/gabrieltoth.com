@@ -123,7 +123,7 @@ This document describes all API routes available in the system, their authentica
 - **Auth:** Public, same-origin only, with rate limiting
 - **Request Body:** `{ "url": "https://www.aliexpress.com/item/..." }`
 - **Response:** `{ "success": true, "affiliateUrl": "https://s.click.aliexpress.com/..." }`
-- **Description:** Uses the documented AliExpress `aliexpress.affiliate.link.generate` API. Server-only credentials `ALIEXPRESS_APP_KEY`, `ALIEXPRESS_APP_SECRET`, and `ALIEXPRESS_TRACKING_ID` must belong to/ be authorized for the affiliate owner. Returns 503 when configuration is missing and fails closed if AliExpress does not echo the configured tracking ID and matching source URL. No non-affiliate fallback is presented as commission-bearing.
+- **Description:** Uses the documented AliExpress `aliexpress.affiliate.link.generate` API. Server-only credentials `ALIEXPRESS_APP_KEY`, `ALIEXPRESS_APP_SECRET`, and `ALIEXPRESS_TRACKING_ID` must belong to/be authorized for the affiliate owner. Optional `ALIEXPRESS_OWNER_ISSUED_LINKS` is a JSON array of exact `{ "sourceUrl": "...", "affiliateUrl": "..." }` pairs for official owner-issued AliExpress links. The API takes precedence; an exact-match fallback is used only when the API is unavailable/fails or credentials are absent. Fallback destinations must use an approved official AliExpress affiliate host; no URL is synthesized and no un-attributed link is presented as commission-bearing.
 
 ## 🌐 OAuth & Social Network Connection APIs
 

@@ -16,10 +16,57 @@ export interface AliExpressAffiliateConfig {
     trackingId: string
 }
 
+export interface AliExpressAffiliateFallback {
+    sourceUrl: string
+    affiliateUrl: string
+}
+
 export class AliExpressAffiliateError extends Error {
     constructor(message: string) {
         super(message)
         this.name = "AliExpressAffiliateError"
+    }
+}
+
+export function getAliExpressAffiliateFallbacks(): AliExpressAffiliateFallback[] {
+    const value = process.env.ALIEXPRESS_OWNER_ISSUED_LINKS?.trim()
+    if (!value) return []
+    try {
+        const parsed: unknown = JSON.parse(value)
+        if (!Array.isArray(parsed)) return []
+        return parsed.filter(
+            (item): item is AliExpressAffiliateFallback =>
+                Boolean(item) &&
+                typeof item === "object" &&
+                typeof (item as AliExpressAffiliateFallback).sourceUrl ===
+                    "string" &&
+                typeof (item as AliExpressAffiliateFallback).affiliateUrl ===
+                    "string"
+        )
+    } catch {
+        return []
+    }
+}
+
+function getValidatedOwnerIssuedFallback(
+    sourceUrl: string,
+    fallbacks: AliExpressAffiliateFallback[]
+): string | null {
+    const match = fallbacks.find(item => item.sourceUrl === sourceUrl)
+    if (!match) return null
+    try {
+        const target = new URL(match.affiliateUrl)
+        if (
+            target.protocol !== "https:" ||
+            !AFFILIATE_HOSTS.has(target.hostname.toLowerCase()) ||
+            target.username ||
+            target.password
+        ) {
+            return null
+        }
+        return target.toString()
+    } catch {
+        return null
     }
 }
 
@@ -69,7 +116,6 @@ interface PromotionLink {
 }
 
 interface AffiliateResponse {
-    code?: unknown
     resp_result?: {
         resp_code?: unknown
         result?: {
@@ -174,4 +220,34 @@ export async function generateAliExpressAffiliateLink(
         )
     }
     return affiliateUrl.toString()
+}
+
+export async function resolveAliExpressAffiliateLink(
+    productUrl: string,
+    config: AliExpressAffiliateConfig | null,
+    fallbacks: AliExpressAffiliateFallback[],
+    fetcher: typeof fetch = fetch
+): Promise<string> {
+    const validatedUrl = validateAliExpressProductUrl(productUrl).toString()
+    if (config) {
+        try {
+            return await generateAliExpressAffiliateLink(
+                validatedUrl,
+                config,
+                fetcher
+            )
+        } catch (error) {
+            const fallback = getValidatedOwnerIssuedFallback(
+                validatedUrl,
+                fallbacks
+            )
+            if (fallback) return fallback
+            throw error
+        }
+    }
+    const fallback = getValidatedOwnerIssuedFallback(validatedUrl, fallbacks)
+    if (fallback) return fallback
+    throw new AliExpressAffiliateError(
+        "AliExpress affiliate configuration is missing"
+    )
 }

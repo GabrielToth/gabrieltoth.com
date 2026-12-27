@@ -64,6 +64,7 @@
     "aliexpress": {
         "inputLabel": "URL del producto de AliExpress",
         "generating": "Generando...",
-        "serviceUnavailable": "El servicio de afiliados de AliExpress no está disponible"
+        "serviceUnavailable": "El servicio de afiliados de AliExpress no está disponible",
+        "generate": "Generar enlace de AliExpress"
     }
 }
