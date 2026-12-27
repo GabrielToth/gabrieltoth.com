@@ -18,7 +18,7 @@ const platforms: Platform[] = [
     { key: "amazon", status: "supported" },
     { key: "mercado-livre", status: "supported" },
     { key: "hotmart", status: "supported" },
-    { key: "shopee", status: "comingSoon" },
+    { key: "shopee", status: "supported" },
     { key: "aliexpress", status: "comingSoon" },
     { key: "eduzz", status: "comingSoon" },
 ]
@@ -37,10 +37,7 @@ export default function AmazonAffiliatePage() {
     const [inputUrl, setInputUrl] = useState("")
     const [affiliateUrl, setAffiliateUrl] = useState("")
     const [error, setError] = useState<string | null>(null)
-    const [hotmartUrl, setHotmartUrl] = useState("")
-    const [hotmartAffiliateUrl, setHotmartAffiliateUrl] = useState("")
-    const [hotmartError, setHotmartError] = useState<string | null>(null)
-    const [hotmartPending, setHotmartPending] = useState(false)
+    const [isGenerating, setIsGenerating] = useState(false)
 
     const tag = process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG || ""
 
@@ -48,9 +45,10 @@ export default function AmazonAffiliatePage() {
         setError(null)
         setAffiliateUrl("")
 
+        const trimmedUrl = inputUrl.trim()
         let inputHostname: string
         try {
-            inputHostname = new URL(inputUrl).hostname.toLowerCase()
+            inputHostname = new URL(trimmedUrl).hostname.toLowerCase()
         } catch {
             setError(t("invalidUrl"))
             return
@@ -79,6 +77,44 @@ export default function AmazonAffiliatePage() {
             "pay.hotmart.com",
         ].includes(inputHostname)
 
+        const isShopee =
+            inputHostname === "shopee.com.br" ||
+            inputHostname.endsWith(".shopee.com.br")
+
+        if (isShopee) {
+            setIsGenerating(true)
+            try {
+                const response = await fetch(
+                    "/api/affiliates/shopee/short-link",
+                    {
+                        method: "POST",
+                        headers: {
+                            "content-type": "application/json",
+                            accept: "application/json",
+                        },
+                        body: JSON.stringify({ originUrl: trimmedUrl }),
+                    }
+                )
+                const data = (await response.json().catch(() => null)) as {
+                    shortLink?: string
+                } | null
+                if (
+                    response.ok &&
+                    typeof data?.shortLink === "string" &&
+                    data.shortLink.startsWith("https://")
+                ) {
+                    setAffiliateUrl(data.shortLink)
+                    return
+                }
+            } catch {
+                // The API returns owner-issued map results when configured.
+            } finally {
+                setIsGenerating(false)
+            }
+            setError(t("shopee.noMatchError"))
+            return
+        }
+
         if (isMercadoLivre || isHotmart) {
             try {
                 const response = await fetch(
@@ -91,7 +127,7 @@ export default function AmazonAffiliatePage() {
                             "content-type": "application/json",
                             accept: "application/json",
                         },
-                        body: JSON.stringify({ url: inputUrl }),
+                        body: JSON.stringify({ url: trimmedUrl }),
                     }
                 )
                 const data = (await response
@@ -145,55 +181,10 @@ export default function AmazonAffiliatePage() {
                 return
             }
 
-            const out = generateAmazonAffiliateLink({ url: inputUrl, tag })
+            const out = generateAmazonAffiliateLink({ url: trimmedUrl, tag })
             setAffiliateUrl(out)
         } catch {
             setError(t("invalidUrl"))
-        }
-    }
-
-    const onGenerateHotmart = async () => {
-        setHotmartError(null)
-        setHotmartAffiliateUrl("")
-        setHotmartPending(true)
-        try {
-            const response = await fetch("/api/affiliates/hotmart", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Accept: "application/json",
-                },
-                body: JSON.stringify({ url: hotmartUrl }),
-            })
-            const payload = (await response.json()) as {
-                success?: boolean
-                code?: string
-                data?: { affiliateUrl?: string }
-            }
-            if (
-                !response.ok ||
-                !payload.success ||
-                !payload.data?.affiliateUrl
-            ) {
-                if (
-                    payload.code === "not_configured" ||
-                    payload.code === "invalid_config"
-                ) {
-                    setHotmartError(t("hotmart.notConfigured"))
-                } else if (payload.code === "not_found") {
-                    setHotmartError(t("hotmart.notFound"))
-                } else if (response.status === 429) {
-                    setHotmartError(t("hotmart.rateLimited"))
-                } else {
-                    setHotmartError(t("hotmart.invalidUrl"))
-                }
-                return
-            }
-            setHotmartAffiliateUrl(payload.data.affiliateUrl)
-        } catch {
-            setHotmartError(t("hotmart.invalidUrl"))
-        } finally {
-            setHotmartPending(false)
         }
     }
 
@@ -260,13 +251,13 @@ export default function AmazonAffiliatePage() {
                 </div>
             </section>
 
-            {/* Amazon link generator */}
+            {/* Shared affiliate link generator */}
             <section className="max-w-2xl mx-auto px-4 pb-16">
                 <div className="rounded-xl border border-border bg-card p-6 space-y-4">
                     <div className="flex items-center gap-2">
                         <ExternalLink className="h-5 w-5 text-primary" />
                         <h2 className="text-xl font-semibold text-foreground">
-                            {t("platforms.items.amazon.name")}
+                            {t("generate")}
                         </h2>
                     </div>
                     <div className="space-y-3">
@@ -280,9 +271,10 @@ export default function AmazonAffiliatePage() {
                         />
                         <button
                             onClick={onGenerate}
+                            disabled={isGenerating}
                             className="px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary"
                         >
-                            {t("generate")}
+                            {isGenerating ? t("shopee.generating") : t("generate")}
                         </button>
                         {error && (
                             <div className="text-sm text-red-600" role="alert">
@@ -308,60 +300,6 @@ export default function AmazonAffiliatePage() {
                 </div>
             </section>
 
-            {/* Hotmart link generator */}
-            <section className="max-w-2xl mx-auto px-4 pb-16">
-                <div className="rounded-xl border border-border bg-card p-6 space-y-4">
-                    <div className="flex items-center gap-2">
-                        <ExternalLink className="h-5 w-5 text-primary" />
-                        <h2 className="text-xl font-semibold text-foreground">
-                            {t("platforms.items.hotmart.name")}
-                        </h2>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                        {t("hotmart.helper")}
-                    </p>
-                    <div className="space-y-3">
-                        <input
-                            type="url"
-                            value={hotmartUrl}
-                            onChange={e => setHotmartUrl(e.target.value)}
-                            placeholder="https://hotmart.com/pt-br/products/..."
-                            aria-label={t("hotmart.urlLabel")}
-                            className="w-full border border-input dark:border-border rounded-md p-2 bg-card text-foreground dark:text-foreground"
-                        />
-                        <button
-                            type="button"
-                            onClick={onGenerateHotmart}
-                            disabled={hotmartPending}
-                            className="px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary disabled:opacity-60"
-                        >
-                            {hotmartPending
-                                ? t("hotmart.generating")
-                                : t("generate")}
-                        </button>
-                        {hotmartError && (
-                            <div className="text-sm text-red-600" role="alert">
-                                {hotmartError}
-                            </div>
-                        )}
-                        {hotmartAffiliateUrl && (
-                            <div className="mt-4 p-3 rounded-md border border-border dark:border-border">
-                                <div className="text-sm text-foreground dark:text-foreground break-all">
-                                    {hotmartAffiliateUrl}
-                                </div>
-                                <a
-                                    href={hotmartAffiliateUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-block mt-2 text-primary hover:underline"
-                                >
-                                    {t("openLink")}
-                                </a>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </section>
         </main>
     )
 }

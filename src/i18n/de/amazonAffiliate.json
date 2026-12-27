@@ -49,12 +49,16 @@
             }
         }
     },
-    "urlPlaceholder": "https://www.amazon.com/dp/... or https://www.mercadolivre.com.br/... or https://hotmart.com/products/...",
+    "urlPlaceholder": "Amazon-, Mercado-Livre-, Hotmart- oder Shopee-Produkt-URL einfügen",
     "mercadoLivreUnavailable": "Für dieses Mercado-Livre-Produkt ist noch kein Affiliate-Link konfiguriert.",
-    "sharedUrlLabel": "Amazon-, Mercado-Livre- oder Hotmart-Produkt-URL",
-    "hotmart": {
-        "notConfigured": "Es sind noch keine Hotmart-Hotlinks konfiguriert.",
-        "notFound": "Kein gespeicherter Hotmart-Hotlink passt zu diesem Produkt.",
-        "invalidUrl": "Gib eine öffentliche Hotmart-Produkt-URL ein"
+    "sharedUrlLabel": "Produkt-URL von Amazon, Mercado Livre, Hotmart oder Shopee",
+    "shopee": {
+        "title": "Shopee-Affiliate-Link",
+        "instructions": "Füge eine Amazon- oder Shopee-Brasilien-Produkt-URL ein. Shopee-Links verwenden bei Konfiguration die offizielle API und greifen danach auf einen exakt passenden, vorausgestellten Eigentümer-Link zurück.",
+        "generating": "Wird erstellt…",
+        "placeholder": "https://shopee.com.br/...",
+        "inputLabel": "Shopee-Produkt-URL",
+        "action": "Shopee-Affiliate-Link suchen",
+        "noMatchError": "Shopee konnte keinen Link erstellen und es wurde kein exakt passender, vorausgestellter Eigentümer-Link gefunden. Bitte den Eigentümer, das genaue Quell-/Link-Paar in SHOPEE_AFFILIATE_LINK_MAP einzutragen, oder nutze das offizielle Shopee-Affiliate-Portal."
     }
 }
