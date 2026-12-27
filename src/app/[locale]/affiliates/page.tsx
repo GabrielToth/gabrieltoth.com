@@ -16,12 +16,20 @@ interface Platform {
 
 const platforms: Platform[] = [
     { key: "amazon", status: "supported" },
-    { key: "mercado-livre", status: "comingSoon" },
+    { key: "mercado-livre", status: "supported" },
+    { key: "hotmart", status: "supported" },
     { key: "shopee", status: "comingSoon" },
     { key: "aliexpress", status: "comingSoon" },
-    { key: "hotmart", status: "comingSoon" },
     { key: "eduzz", status: "comingSoon" },
 ]
+
+interface AffiliateLookupResponse {
+    available?: boolean
+    affiliateUrl?: string
+    code?: string
+    success?: boolean
+    data?: { affiliateUrl?: string }
+}
 
 export default function AmazonAffiliatePage() {
     const { locale: _locale } = useLocale()
@@ -32,8 +40,101 @@ export default function AmazonAffiliatePage() {
 
     const tag = process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG || ""
 
-    const onGenerate = () => {
+    const onGenerate = async () => {
         setError(null)
+        setAffiliateUrl("")
+
+        let inputHostname: string
+        try {
+            inputHostname = new URL(inputUrl).hostname.toLowerCase()
+        } catch {
+            setError(t("invalidUrl"))
+            return
+        }
+
+        const mercadoLivreHosts = [
+            "mercadolivre.com.br",
+            "mercadolibre.com",
+            "mercadolibre.com.ar",
+            "mercadolibre.com.mx",
+            "mercadolibre.cl",
+            "mercadolibre.com.co",
+            "mercadolibre.com.uy",
+            "mercadolibre.com.pe",
+            "mercadolibre.com.ec",
+            "mercadolibre.com.ve",
+            "mercadolibre.com.bo",
+        ]
+        const isMercadoLivre = mercadoLivreHosts.some(
+            host => inputHostname === host || inputHostname.endsWith(`.${host}`)
+        )
+
+        const isHotmart = [
+            "hotmart.com",
+            "www.hotmart.com",
+            "pay.hotmart.com",
+        ].includes(inputHostname)
+
+        if (isMercadoLivre || isHotmart) {
+            try {
+                const response = await fetch(
+                    isHotmart
+                        ? "/api/affiliates/hotmart"
+                        : "/api/affiliates/mercado-livre",
+                    {
+                        method: "POST",
+                        headers: {
+                            "content-type": "application/json",
+                            accept: "application/json",
+                        },
+                        body: JSON.stringify({ url: inputUrl }),
+                    }
+                )
+                const data = (await response
+                    .json()
+                    .catch(() => null)) as AffiliateLookupResponse | null
+                const link = isHotmart
+                    ? data?.data?.affiliateUrl
+                    : data?.affiliateUrl
+                if (
+                    response.ok &&
+                    typeof link === "string" &&
+                    link.startsWith("https://")
+                ) {
+                    setAffiliateUrl(link)
+                    return
+                }
+                if (isHotmart) {
+                    const code = data?.code
+                    setError(
+                        code === "not_configured" || code === "invalid_config"
+                            ? t("hotmart.notConfigured")
+                            : code === "not_found"
+                              ? t("hotmart.notFound")
+                              : t("hotmart.invalidUrl")
+                    )
+                } else {
+                    setError(t("mercadoLivreUnavailable"))
+                }
+            } catch {
+                setError(
+                    isHotmart
+                        ? t("hotmart.invalidUrl")
+                        : t("mercadoLivreUnavailable")
+                )
+            }
+            return
+        }
+
+        if (
+            inputHostname !== "amazon.com" &&
+            !inputHostname.endsWith(".amazon.com") &&
+            !/^amazon\.[a-z.]+$/.test(inputHostname)
+        ) {
+            setError(t("invalidUrl"))
+            return
+        }
+
         try {
             if (!tag) {
                 setError(t("missingTagError"))
@@ -124,7 +225,8 @@ export default function AmazonAffiliatePage() {
                             type="url"
                             value={inputUrl}
                             onChange={e => setInputUrl(e.target.value)}
-                            placeholder="https://www.amazon.com/dp/..."
+                            placeholder={t("urlPlaceholder")}
+                            aria-label={t("sharedUrlLabel")}
                             className="w-full border border-input dark:border-border rounded-md p-2 bg-card text-foreground dark:text-foreground"
                         />
                         <button

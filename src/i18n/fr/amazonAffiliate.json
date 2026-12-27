@@ -39,5 +39,13 @@
                 "description": "Marketplace de produits numériques et d'infoproduits."
             }
         }
+    },
+    "urlPlaceholder": "https://www.amazon.com/dp/... or https://www.mercadolivre.com.br/... or https://hotmart.com/products/...",
+    "mercadoLivreUnavailable": "Aucun lien affilié Mercado Livre n’est encore configuré pour ce produit.",
+    "sharedUrlLabel": "URL de produit Amazon, Mercado Livre ou Hotmart",
+    "hotmart": {
+        "notConfigured": "Aucun Hotlink Hotmart n’est encore configuré.",
+        "notFound": "Aucun Hotlink Hotmart enregistré ne correspond à ce produit.",
+        "invalidUrl": "Saisissez une URL publique de produit Hotmart"
     }
 }
