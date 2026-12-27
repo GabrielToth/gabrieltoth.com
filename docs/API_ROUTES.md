@@ -99,6 +99,14 @@ This document describes all API routes available in the system, their authentica
 
 ---
 
+## 🔗 Affiliate APIs
+
+### `POST /api/affiliates/aliexpress`
+- **Auth:** Public, same-origin only, with rate limiting
+- **Request Body:** `{ "url": "https://www.aliexpress.com/item/..." }`
+- **Response:** `{ "success": true, "affiliateUrl": "https://s.click.aliexpress.com/..." }`
+- **Description:** Uses the documented AliExpress `aliexpress.affiliate.link.generate` API. Server-only credentials `ALIEXPRESS_APP_KEY`, `ALIEXPRESS_APP_SECRET`, and `ALIEXPRESS_TRACKING_ID` must belong to/ be authorized for the affiliate owner. Returns 503 when configuration is missing and fails closed if AliExpress does not echo the configured tracking ID and matching source URL. No non-affiliate fallback is presented as commission-bearing.
+
 ## 🌐 OAuth & Social Network Connection APIs
 
 - `GET/POST /api/oauth/authorize/[platform]` — Initiates OAuth 2.0 flow for Twitch, Kick, YouTube, Facebook, Instagram, TikTok, LinkedIn. Twitter/X is not in this list (OAuth 1.0a — see below).

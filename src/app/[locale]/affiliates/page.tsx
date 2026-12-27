@@ -18,7 +18,7 @@ const platforms: Platform[] = [
     { key: "amazon", status: "supported" },
     { key: "mercado-livre", status: "comingSoon" },
     { key: "shopee", status: "comingSoon" },
-    { key: "aliexpress", status: "comingSoon" },
+    { key: "aliexpress", status: "supported" },
     { key: "hotmart", status: "comingSoon" },
     { key: "eduzz", status: "comingSoon" },
 ]
@@ -29,8 +29,39 @@ export default function AmazonAffiliatePage() {
     const [inputUrl, setInputUrl] = useState("")
     const [affiliateUrl, setAffiliateUrl] = useState("")
     const [error, setError] = useState<string | null>(null)
+    const [aliexpressUrl, setAliexpressUrl] = useState("")
+    const [aliexpressAffiliateUrl, setAliexpressAffiliateUrl] = useState("")
+    const [aliexpressError, setAliexpressError] = useState<string | null>(null)
+    const [aliexpressLoading, setAliexpressLoading] = useState(false)
 
     const tag = process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG || ""
+
+    const onGenerateAliExpress = async () => {
+        setAliexpressError(null)
+        setAliexpressAffiliateUrl("")
+        setAliexpressLoading(true)
+        try {
+            const response = await fetch("/api/affiliates/aliexpress", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ url: aliexpressUrl }),
+            })
+            const result = (await response.json()) as {
+                success?: boolean
+                affiliateUrl?: string
+                error?: string
+            }
+            if (!response.ok || !result.success || !result.affiliateUrl) {
+                setAliexpressError(result.error || t("invalidUrl"))
+                return
+            }
+            setAliexpressAffiliateUrl(result.affiliateUrl)
+        } catch {
+            setAliexpressError(t("aliexpress.serviceUnavailable"))
+        } finally {
+            setAliexpressLoading(false)
+        }
+    }
 
     const onGenerate = () => {
         setError(null)
@@ -154,6 +185,61 @@ export default function AmazonAffiliatePage() {
                             </div>
                         )}
                     </div>
+                </div>
+            </section>
+
+            {/* AliExpress affiliate link generator */}
+            <section className="max-w-2xl mx-auto px-4 pb-16">
+                <div className="rounded-xl border border-border bg-card p-6 space-y-4">
+                    <div className="flex items-center gap-2">
+                        <ExternalLink className="h-5 w-5 text-primary" />
+                        <h2 className="text-xl font-semibold text-foreground">
+                            {t("platforms.items.aliexpress.name")}
+                        </h2>
+                    </div>
+                    <label
+                        className="block text-sm text-muted-foreground"
+                        htmlFor="aliexpress-product-url"
+                    >
+                        {t("aliexpress.inputLabel")}
+                    </label>
+                    <input
+                        id="aliexpress-product-url"
+                        type="url"
+                        value={aliexpressUrl}
+                        onChange={event => setAliexpressUrl(event.target.value)}
+                        placeholder="https://www.aliexpress.com/item/..."
+                        className="w-full border border-input rounded-md p-2 bg-card text-foreground"
+                    />
+                    <button
+                        onClick={onGenerateAliExpress}
+                        disabled={aliexpressLoading}
+                        className="px-4 py-2 rounded-md bg-primary text-primary-foreground disabled:opacity-50"
+                    >
+                        {aliexpressLoading
+                            ? t("aliexpress.generating")
+                            : t("generate")}
+                    </button>
+                    {aliexpressError && (
+                        <div className="text-sm text-red-600" role="alert">
+                            {aliexpressError}
+                        </div>
+                    )}
+                    {aliexpressAffiliateUrl && (
+                        <div className="mt-4 p-3 rounded-md border border-border">
+                            <div className="text-sm text-foreground break-all">
+                                {aliexpressAffiliateUrl}
+                            </div>
+                            <a
+                                href={aliexpressAffiliateUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-block mt-2 text-primary hover:underline"
+                            >
+                                {t("openLink")}
+                            </a>
+                        </div>
+                    )}
                 </div>
             </section>
         </main>

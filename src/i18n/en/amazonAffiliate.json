@@ -8,6 +8,11 @@
     "generate": "Generate",
     "missingTagError": "Missing affiliate tag. Set NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG",
     "invalidUrl": "Invalid URL",
+    "aliexpress": {
+        "inputLabel": "AliExpress product URL",
+        "generating": "Generating...",
+        "serviceUnavailable": "AliExpress affiliate service is unavailable"
+    },
     "platforms": {
         "title": "Supported platforms",
         "subtitle": "We are expanding support to the major affiliate programs. New platforms are coming soon.",
@@ -28,7 +33,7 @@
             },
             "aliexpress": {
                 "name": "AliExpress",
-                "description": "Global affiliate program from the Chinese e-commerce platform."
+                "description": "Generate AliExpress affiliate links credited to the configured owner tracking ID."
             },
             "hotmart": {
                 "name": "Hotmart",

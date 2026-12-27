@@ -8,6 +8,11 @@
     "generate": "Générer",
     "missingTagError": "Tag d'affiliation manquant. Définissez NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG",
     "invalidUrl": "URL invalide",
+    "aliexpress": {
+        "inputLabel": "URL du produit AliExpress",
+        "generating": "Génération...",
+        "serviceUnavailable": "Le service d'affiliation AliExpress est indisponible"
+    },
     "platforms": {
         "title": "Plateformes prises en charge",
         "subtitle": "Nous étendons la prise en charge aux principaux programmes d'affiliation. De nouvelles plateformes arrivent bientôt.",
@@ -28,7 +33,7 @@
             },
             "aliexpress": {
                 "name": "AliExpress",
-                "description": "Programme d'affiliation mondial de la plateforme e-commerce chinoise."
+                "description": "Générez des liens attribués à l'identifiant de suivi configuré du propriétaire."
             },
             "hotmart": {
                 "name": "Hotmart",
