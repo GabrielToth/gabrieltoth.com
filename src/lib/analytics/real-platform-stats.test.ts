@@ -56,7 +56,7 @@ describe("real-platform-stats", () => {
         vi.clearAllMocks()
     })
 
-    it("fetches Twitch followers and view count from Helix", async () => {
+    it("sums Twitch clip views inside the requested window", async () => {
         const mockFetch = vi.fn(async (url: string, _init?: any) => {
             if (url.includes("/helix/users")) {
                 return {
@@ -67,7 +67,6 @@ describe("real-platform-stats", () => {
                                 id: "12345",
                                 login: "ogabrieltoth",
                                 display_name: "GabrielToth",
-                                view_count: 42000,
                             },
                         ],
                     }),
@@ -79,25 +78,75 @@ describe("real-platform-stats", () => {
                     json: async () => ({ total: 1337 }),
                 }
             }
+            if (url.includes("/helix/clips")) {
+                expect(url).toContain("started_at=2026-03-01")
+                return {
+                    ok: true,
+                    json: async () => ({
+                        data: [
+                            {
+                                view_count: 1000,
+                                created_at: "2026-03-02T00:00:00Z",
+                            },
+                            {
+                                view_count: 500,
+                                created_at: "2026-03-10T00:00:00Z",
+                            },
+                            {
+                                view_count: 9999,
+                                created_at: "2026-02-01T00:00:00Z",
+                            },
+                        ],
+                        pagination: {},
+                    }),
+                }
+            }
             throw new Error("unexpected fetch: " + url)
         })
         vi.stubGlobal("fetch", mockFetch)
 
-        const stats = await getRealPlatformStats("user-1", "twitch")
+        const stats = await getRealPlatformStats(
+            "user-1",
+            "twitch",
+            undefined,
+            {
+                sinceMs: Date.parse("2026-03-01T00:00:00Z"),
+                untilMs: Date.parse("2026-04-01T00:00:00Z"),
+            }
+        )
 
         expect(stats?.platform).toBe("twitch")
         expect(stats?.followers).toBe(1337)
-        expect(stats?.views).toBe(42000)
+        expect(stats?.views).toBe(1500)
         expect(stats?.channelName).toBe("GabrielToth")
     })
 
-    it("fetches Kick followers from the public API by username", async () => {
+    it("adds Kick clip views on top of public follower counts", async () => {
         const mockFetch = vi.fn(async (url: string) => {
             if (url.includes("kick.com/api/v2/channels/ogabrieltoth")) {
                 return {
                     ok: true,
                     json: async () => ({
+                        slug: "ogabrieltoth",
+                        user_id: "kick-channel-1",
                         user: { username: "ogabrieltoth", followersCount: 512 },
+                    }),
+                }
+            }
+            if (url.includes("/public/v1/clips")) {
+                return {
+                    ok: true,
+                    json: async () => ({
+                        data: [
+                            {
+                                view_count: 40,
+                                created_at: "2026-03-05T00:00:00Z",
+                            },
+                            {
+                                view_count: 60,
+                                created_at: "2026-03-20T00:00:00Z",
+                            },
+                        ],
                     }),
                 }
             }
@@ -108,11 +157,20 @@ describe("real-platform-stats", () => {
         const stats = await getRealPlatformStats(
             "user-1",
             "kick",
-            "ogabrieltoth"
+            "ogabrieltoth",
+            {
+                sinceMs: Date.parse("2026-03-01T00:00:00Z"),
+                untilMs: Date.parse("2026-04-01T00:00:00Z"),
+            }
         )
 
         expect(stats?.platform).toBe("kick")
         expect(stats?.followers).toBe(512)
+        expect(stats?.views).toBe(100)
+        expect(mockFetch).toHaveBeenCalledWith(
+            expect.stringContaining("broadcaster_user_id=kick-channel-1"),
+            expect.anything()
+        )
         expect(stats?.channelName).toBe("ogabrieltoth")
     })
 
@@ -132,8 +190,44 @@ describe("real-platform-stats", () => {
                                     subscriberCount: "9001",
                                     viewCount: "1234567",
                                 },
+                                contentDetails: {
+                                    relatedPlaylists: {
+                                        uploads: "UU123",
+                                    },
+                                },
                             },
                         ],
+                    }),
+                }
+            }
+            if (url.includes("youtube/v3/playlistItems")) {
+                return {
+                    ok: true,
+                    json: async () => ({
+                        items: [
+                            {
+                                contentDetails: {
+                                    videoId: "v1",
+                                    videoPublishedAt: "2026-03-04T00:00:00Z",
+                                },
+                            },
+                            {
+                                contentDetails: {
+                                    videoId: "v2",
+                                    videoPublishedAt: "2026-01-01T00:00:00Z",
+                                },
+                            },
+                        ],
+                    }),
+                }
+            }
+            if (url.includes("youtube/v3/videos")) {
+                expect(url).toContain("id=v1")
+                expect(url).not.toContain("v2")
+                return {
+                    ok: true,
+                    json: async () => ({
+                        items: [{ statistics: { viewCount: "321" } }],
                     }),
                 }
             }
@@ -141,11 +235,19 @@ describe("real-platform-stats", () => {
         })
         vi.stubGlobal("fetch", mockFetch)
 
-        const stats = await getRealPlatformStats("user-1", "youtube")
+        const stats = await getRealPlatformStats(
+            "user-1",
+            "youtube",
+            undefined,
+            {
+                sinceMs: Date.parse("2026-03-01T00:00:00Z"),
+                untilMs: Date.parse("2026-04-01T00:00:00Z"),
+            }
+        )
 
         expect(stats?.platform).toBe("youtube")
         expect(stats?.followers).toBe(9001)
-        expect(stats?.views).toBe(1234567)
+        expect(stats?.views).toBe(321)
     })
 
     it("returns null for platforms without stats support", async () => {
@@ -184,17 +286,23 @@ describe("real-platform-stats", () => {
                     }),
                 }
             }
+            if (url.includes("/helix/clips")) {
+                return {
+                    ok: true,
+                    json: async () => ({ data: [], pagination: {} }),
+                }
+            }
             return { ok: false, json: async () => ({}) }
         })
         vi.stubGlobal("fetch", mockFetch)
 
         await getRealPlatformStats("user-cache", "twitch")
-        // Twitch stats = 2 API calls (helix/users + channels/followers)
-        expect(mockFetch).toHaveBeenCalledTimes(2)
+        // Twitch stats = 3 API calls (users + followers + clips)
+        expect(mockFetch).toHaveBeenCalledTimes(3)
 
         // Second call hits the 1h cache — no additional fetch
         const cached = await getRealPlatformStats("user-cache", "twitch")
-        expect(mockFetch).toHaveBeenCalledTimes(2)
+        expect(mockFetch).toHaveBeenCalledTimes(3)
         expect(getCachedStats("user-cache", "twitch")).toBe(cached)
     })
 })

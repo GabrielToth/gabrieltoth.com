@@ -343,6 +343,9 @@ describe("Accessibility - WCAG 2.1 AA Compliance", () => {
                 <TimePeriodSelector
                     selectedPeriod="7d"
                     onPeriodChange={() => {}}
+                    dateFrom=""
+                    dateTo=""
+                    onDateRangeChange={() => {}}
                 />
             )
 
@@ -357,6 +360,9 @@ describe("Accessibility - WCAG 2.1 AA Compliance", () => {
                 <TimePeriodSelector
                     selectedPeriod="7d"
                     onPeriodChange={() => {}}
+                    dateFrom=""
+                    dateTo=""
+                    onDateRangeChange={() => {}}
                 />
             )
 

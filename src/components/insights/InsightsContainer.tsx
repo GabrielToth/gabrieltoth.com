@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl"
 import React, { useCallback, useEffect, useState } from "react"
 import { ChannelGraphs } from "./ChannelGraphs"
 import { MetricsGrid } from "./MetricsGrid"
-import { TimePeriodSelector } from "./TimePeriodSelector"
+import { TimePeriodSelector, type InsightsPeriod } from "./TimePeriodSelector"
 import { Filter, Layers, LayoutGrid, SlidersHorizontal } from "lucide-react"
 
 export interface SocialChannel {
@@ -59,7 +59,9 @@ export const InsightsContainer: React.FC<InsightsContainerProps> = ({
     const [selectedPlatform, setSelectedPlatform] = useState<string>("all")
     const [selectedGroup, setSelectedGroup] = useState<string>("all")
     const [viewMode, setViewMode] = useState<"simple" | "advanced">("simple")
-    const [timePeriod, setTimePeriod] = useState<"7d" | "30d" | "90d">("7d")
+    const [timePeriod, setTimePeriod] = useState<InsightsPeriod>("7d")
+    const [dateFrom, setDateFrom] = useState("")
+    const [dateTo, setDateTo] = useState("")
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const t = useTranslations("dashboard.insights")
@@ -86,13 +88,23 @@ export const InsightsContainer: React.FC<InsightsContainerProps> = ({
             setIsLoading(true)
             setError(null)
 
-            let url = `/api/platform/analytics?period=${timePeriod}`
+            const params = new URLSearchParams()
+            if (timePeriod === "custom" && dateFrom && dateTo) {
+                params.set("from", dateFrom)
+                params.set("to", dateTo)
+            } else {
+                params.set(
+                    "period",
+                    timePeriod === "custom" ? "7d" : timePeriod
+                )
+            }
             if (selectedPlatform !== "all") {
-                url += `&platform=${selectedPlatform}`
+                params.set("platform", selectedPlatform)
             }
             if (selectedGroup !== "all") {
-                url += `&groupId=${selectedGroup}`
+                params.set("groupId", selectedGroup)
             }
+            const url = `/api/platform/analytics?${params.toString()}`
 
             const res = await fetch(url)
             if (!res.ok) {
@@ -114,10 +126,20 @@ export const InsightsContainer: React.FC<InsightsContainerProps> = ({
         } finally {
             setIsLoading(false)
         }
-    }, [timePeriod, selectedPlatform, selectedGroup])
+    }, [timePeriod, dateFrom, dateTo, selectedPlatform, selectedGroup])
 
     const handleTimePeriodChange = (period: "7d" | "30d" | "90d") => {
         setTimePeriod(period)
+        setDateFrom("")
+        setDateTo("")
+    }
+
+    const handleDateRangeChange = (from: string, to: string) => {
+        setDateFrom(from)
+        setDateTo(to)
+        if (from && to && to >= from) {
+            setTimePeriod("custom")
+        }
     }
 
     const handleRetry = () => {
@@ -229,6 +251,9 @@ export const InsightsContainer: React.FC<InsightsContainerProps> = ({
                 <TimePeriodSelector
                     selectedPeriod={timePeriod}
                     onPeriodChange={handleTimePeriodChange}
+                    dateFrom={dateFrom}
+                    dateTo={dateTo}
+                    onDateRangeChange={handleDateRangeChange}
                 />
             )}
 

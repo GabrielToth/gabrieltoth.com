@@ -25,13 +25,13 @@ Main container component for the Insights tab. Manages state for metrics and ana
 
 ### TimePeriodSelector
 
-Component for selecting the time period for analytics (Last 7 days, Last 30 days, Last 90 days).
+Component for selecting an analytics time period (Last 7 days, Last 30 days, Last 90 days) or a custom inclusive date range. Video views are counted for clips/videos published inside the selected window.
 
 **Features:**
 
-- Select time period
-- Update metrics and graphs when period changes
-- Display selected period
+- Select a preset time period or custom start/end dates
+- Update metrics and graphs when the selected window changes
+- Display the selected period
 - Responsive design
 
 **Props:**
