@@ -260,7 +260,9 @@
             "more": "Mehr",
             "detailedLogs": "Detaillierte Benutzeraktionsprotokolle ({count})",
             "auditPolicy": "0-Client-Richtlinie aktiv • Standardaudit"
-        }
+        },
+        "dateFrom": "Von",
+        "dateTo": "Bis"
     },
     "credits": {
         "title": "Credits ",

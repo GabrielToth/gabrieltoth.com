@@ -260,7 +260,9 @@
             "more": "Plus",
             "detailedLogs": "Journaux détaillés des actions ({count})",
             "auditPolicy": "Politique 0-client active • audit standard"
-        }
+        },
+        "dateFrom": "Du",
+        "dateTo": "Au"
     },
     "credits": {
         "title": "Crédits de plateforme",

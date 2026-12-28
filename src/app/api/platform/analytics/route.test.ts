@@ -51,17 +51,19 @@ vi.mock("@supabase/supabase-js", () => ({
                 }
             }
             // platform_stats_snapshots (delete/insert/select chains)
+            const snapshotSelect = {
+                eq: vi.fn(() => snapshotSelect),
+                gte: vi.fn(() => snapshotSelect),
+                lt: vi.fn(() => snapshotSelect),
+                order: vi.fn(() => Promise.resolve({ data: [], error: null })),
+            }
             return {
-                select: vi.fn(() => ({
-                    eq: vi.fn(() => ({
-                        gte: vi.fn(() =>
-                            Promise.resolve({ data: [], error: null })
-                        ),
-                    })),
-                })),
+                select: vi.fn(() => snapshotSelect),
                 delete: vi.fn(() => ({
                     eq: vi.fn(() => ({
-                        gte: vi.fn(() => Promise.resolve({ error: null })),
+                        eq: vi.fn(() => ({
+                            gte: vi.fn(() => Promise.resolve({ error: null })),
+                        })),
                     })),
                 })),
                 insert: vi.fn(() => Promise.resolve({ error: null })),
@@ -190,5 +192,55 @@ describe("Platform Analytics API Route", () => {
         expect(json.success).toBe(true)
         expect(json.data.simpleMetrics).toEqual([])
         expect(json.data.platformStats.twitch.followers).toBeNull()
+    })
+
+    it("passes the custom date window to the stats lookup", async () => {
+        const { getRealPlatformStats } =
+            await import("@/lib/analytics/real-platform-stats")
+        networksRows.push({
+            platform: "twitch",
+            platform_username: "ogabrieltoth",
+        })
+        realStatsByPlatform.twitch = {
+            platform: "twitch",
+            followers: 10,
+            views: 42,
+            channelName: "GabrielToth",
+            fetchedAt: Date.now(),
+        }
+
+        const req = new NextRequest(
+            "http://localhost/api/platform/analytics?from=2026-03-01&to=2026-03-31",
+            { headers: { authorization: "Bearer valid-token" } }
+        )
+        const res = await GET(req)
+        expect(res.status).toBe(200)
+        const json = await res.json()
+
+        expect(json.data.timePeriod).toBe("custom")
+        expect(
+            json.data.simpleMetrics.find(
+                (m: { id: string }) => m.id === "views"
+            )?.value
+        ).toBe(42)
+        expect(getRealPlatformStats).toHaveBeenCalledWith(
+            "user-123",
+            "twitch",
+            "ogabrieltoth",
+            {
+                sinceMs: Date.parse("2026-03-01"),
+                untilMs: Date.parse("2026-03-31") + 24 * 60 * 60 * 1000,
+            }
+        )
+    })
+
+    it("rejects an inverted custom date range and falls back to 7 days", async () => {
+        const req = new NextRequest(
+            "http://localhost/api/platform/analytics?from=2026-04-01&to=2026-03-01",
+            { headers: { authorization: "Bearer valid-token" } }
+        )
+        const res = await GET(req)
+        const json = await res.json()
+        expect(json.data.timePeriod).toBe("7d")
     })
 })

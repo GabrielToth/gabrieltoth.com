@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react"
+import { fireEvent, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import { renderInsights } from "@/test-utils/insights-render"
@@ -11,6 +11,9 @@ describe("TimePeriodSelector", () => {
             <TimePeriodSelector
                 selectedPeriod="7d"
                 onPeriodChange={mockOnChange}
+                dateFrom=""
+                dateTo=""
+                onDateRangeChange={vi.fn()}
             />
         )
 
@@ -25,6 +28,9 @@ describe("TimePeriodSelector", () => {
             <TimePeriodSelector
                 selectedPeriod="30d"
                 onPeriodChange={mockOnChange}
+                dateFrom=""
+                dateTo=""
+                onDateRangeChange={vi.fn()}
             />
         )
 
@@ -39,6 +45,9 @@ describe("TimePeriodSelector", () => {
             <TimePeriodSelector
                 selectedPeriod="7d"
                 onPeriodChange={mockOnChange}
+                dateFrom=""
+                dateTo=""
+                onDateRangeChange={vi.fn()}
             />
         )
 
@@ -54,9 +63,37 @@ describe("TimePeriodSelector", () => {
             <TimePeriodSelector
                 selectedPeriod="7d"
                 onPeriodChange={mockOnChange}
+                dateFrom=""
+                dateTo=""
+                onDateRangeChange={vi.fn()}
             />
         )
 
         expect(screen.getByText("Time Period:")).toBeInTheDocument()
+    })
+
+    it("reports a custom date range from the date inputs", () => {
+        const onDateRangeChange = vi.fn()
+        renderInsights(
+            <TimePeriodSelector
+                selectedPeriod="custom"
+                onPeriodChange={vi.fn()}
+                dateFrom="2026-01-01"
+                dateTo="2026-01-31"
+                onDateRangeChange={onDateRangeChange}
+            />
+        )
+
+        const fromInput = screen.getByLabelText("From") as HTMLInputElement
+        const toInput = screen.getByLabelText("To") as HTMLInputElement
+        expect(fromInput.value).toBe("2026-01-01")
+        expect(toInput.value).toBe("2026-01-31")
+
+        fireEvent.change(fromInput, { target: { value: "2026-02-01" } })
+
+        expect(onDateRangeChange).toHaveBeenCalledWith(
+            "2026-02-01",
+            "2026-01-31"
+        )
     })
 })

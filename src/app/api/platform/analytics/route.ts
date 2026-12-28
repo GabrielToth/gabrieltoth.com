@@ -4,9 +4,11 @@
  * platform, channel and channel group filtering.
  *
  * Real data sources:
- * - Twitch: Helix users (view_count) + channels/followers (total)
- * - Kick: public API channels/{username} (followersCount)
- * - YouTube: Data API channels?part=statistics&mine=true (1 unit, 1h cache)
+ * - Twitch: Helix channels/followers + helix/clips view_count in the window
+ *   (Helix no longer returns a channel lifetime view_count)
+ * - Kick: public API channels/{username} (followersCount) + clip views
+ * - YouTube: Data API channels statistics; with a date window, views of
+ *   videos published inside it (uploads playlist + videos.list)
  * - Historical deltas: platform_stats_snapshots table (per-day snapshots)
  *
  * Metrics without a live source or persisted snapshot are omitted from the UI.
@@ -39,7 +41,36 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         const period = searchParams.get("period") || "7d"
         const platformFilter = searchParams.get("platform") || ""
         const groupId = searchParams.get("groupId") || ""
-        const days = period === "30d" ? 30 : period === "90d" ? 90 : 7
+        const fromParam = searchParams.get("from") || ""
+        const toParam = searchParams.get("to") || ""
+
+        // Date window. A custom from/to pair wins over the preset period and
+        // is what actually scopes video/clip views (followers stay lifetime).
+        const DAY_MS = 24 * 60 * 60 * 1000
+        const now = Date.now()
+        let sinceMs = now - 7 * DAY_MS
+        let untilMs = now
+        let days = 7
+        let appliedPeriod = period
+
+        const fromMs = Date.parse(fromParam)
+        const toMs = Date.parse(toParam)
+        const customRange =
+            !Number.isNaN(fromMs) && !Number.isNaN(toMs) && toMs > fromMs
+
+        if (customRange) {
+            sinceMs = fromMs
+            // `to` is a calendar date; include the whole day.
+            untilMs = toMs + DAY_MS
+            days = Math.max(1, Math.ceil((untilMs - sinceMs) / DAY_MS))
+            appliedPeriod = "custom"
+        } else {
+            days = period === "30d" ? 30 : period === "90d" ? 90 : 7
+            sinceMs = now - days * DAY_MS
+            appliedPeriod = days === 30 ? "30d" : days === 90 ? "90d" : "7d"
+        }
+
+        const statsWindow = { sinceMs, untilMs }
 
         const supabase = createClient(
             process.env.NEXT_PUBLIC_SUPABASE_URL || "",
@@ -121,7 +152,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
                 const stats = await getRealPlatformStats(
                     userId,
                     platform,
-                    platformUsernames.get(platform)
+                    platformUsernames.get(platform),
+                    statsWindow
                 )
                 statsByPlatform.set(
                     platform,
@@ -190,7 +222,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         let previousViews: number | null = null
 
         try {
-            const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+            const since = new Date(sinceMs)
             const { data: snapshots } = await supabase
                 .from("platform_stats_snapshots")
                 .select("platform, followers, views, captured_at")
@@ -241,7 +273,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         const graphData = await buildGraphFromSnapshots(
             supabase,
             userId,
-            days,
+            sinceMs,
+            untilMs,
             platformFilter || "all"
         )
 
@@ -252,7 +285,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
                 advancedMetrics,
                 graphData,
                 channelsCount,
-                timePeriod: period,
+                timePeriod: appliedPeriod,
+                dateRange: {
+                    from: new Date(sinceMs).toISOString(),
+                    to: new Date(untilMs).toISOString(),
+                },
                 appliedFilters: {
                     platform: platformFilter || "all",
                     groupId: groupId || "all",
@@ -292,7 +329,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 async function buildGraphFromSnapshots(
     supabase: ReturnType<typeof createClient<any>>,
     userId: string,
-    days: number,
+    sinceMs: number,
+    untilMs: number,
     platformFilter: string
 ): Promise<
     Array<{
@@ -302,21 +340,20 @@ async function buildGraphFromSnapshots(
         channel: string
     }>
 > {
-    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
-
     try {
         let query = supabase
             .from("platform_stats_snapshots")
             .select("platform, followers, views, captured_at")
             .eq("user_id", userId)
-            .gte("captured_at", since.toISOString())
-            .order("captured_at", { ascending: true })
 
         if (platformFilter !== "all") {
             query = query.eq("platform", platformFilter)
         }
 
         const { data: snapshots } = await query
+            .gte("captured_at", new Date(sinceMs).toISOString())
+            .lt("captured_at", new Date(untilMs).toISOString())
+            .order("captured_at", { ascending: true })
 
         if (!snapshots || snapshots.length === 0) {
             return []

@@ -260,7 +260,9 @@
             "more": "Mais",
             "detailedLogs": "Registros Detalhados de Ações ({count})",
             "auditPolicy": "Política 0-client ativa • auditoria padrão"
-        }
+        },
+        "dateFrom": "De",
+        "dateTo": "Até"
     },
     "credits": {
         "title": "Créditos",

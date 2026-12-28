@@ -7,9 +7,15 @@ import React from "react"
 /**
  * TimePeriodSelectorProps
  */
+export type InsightsPeriod = "7d" | "30d" | "90d" | "custom"
+
 export interface TimePeriodSelectorProps {
-    selectedPeriod: "7d" | "30d" | "90d"
+    selectedPeriod: InsightsPeriod
     onPeriodChange: (period: "7d" | "30d" | "90d") => void
+    /** Custom range, inclusive calendar dates as YYYY-MM-DD. */
+    dateFrom: string
+    dateTo: string
+    onDateRangeChange: (from: string, to: string) => void
 }
 
 /**
@@ -25,6 +31,9 @@ export interface TimePeriodSelectorProps {
 export const TimePeriodSelector: React.FC<TimePeriodSelectorProps> = ({
     selectedPeriod,
     onPeriodChange,
+    dateFrom,
+    dateTo,
+    onDateRangeChange,
 }) => {
     const t = useTranslations("dashboard.insights")
 
@@ -62,6 +71,32 @@ export const TimePeriodSelector: React.FC<TimePeriodSelectorProps> = ({
                         {period.label}
                     </Button>
                 ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    {t("dateFrom")}
+                    <input
+                        type="date"
+                        value={dateFrom}
+                        max={dateTo || undefined}
+                        onChange={e =>
+                            onDateRangeChange(e.target.value, dateTo)
+                        }
+                        className="h-9 rounded-md border border-input bg-card px-2 text-xs text-foreground"
+                    />
+                </label>
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    {t("dateTo")}
+                    <input
+                        type="date"
+                        value={dateTo}
+                        min={dateFrom || undefined}
+                        onChange={e =>
+                            onDateRangeChange(dateFrom, e.target.value)
+                        }
+                        className="h-9 rounded-md border border-input bg-card px-2 text-xs text-foreground"
+                    />
+                </label>
             </div>
         </div>
     )

@@ -260,7 +260,9 @@
             "more": "More",
             "detailedLogs": "Detailed User Action Logs ({count})",
             "auditPolicy": "0-client policy active • standard audit"
-        }
+        },
+        "dateFrom": "From",
+        "dateTo": "To"
     },
     "credits": {
         "title": "Credits",
