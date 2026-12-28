@@ -8,6 +8,15 @@
     "generate": "Generate",
     "missingTagError": "Missing affiliate tag. Set NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG",
     "invalidUrl": "Invalid URL",
+    "hotmart": {
+        "urlLabel": "Hotmart product URL",
+        "helper": "Paste a public Hotmart product URL. If an operator saved the Hotlink Hotmart already issued for that product, it is shown unchanged. Unknown products are not converted into affiliate links.",
+        "notConfigured": "No Hotmart Hotlinks are configured yet.",
+        "notFound": "No saved Hotmart Hotlink matches this product.",
+        "invalidUrl": "Enter a public Hotmart product URL",
+        "rateLimited": "Too many requests. Please try again later.",
+        "generating": "Looking up..."
+    },
     "platforms": {
         "title": "Supported platforms",
         "subtitle": "We are expanding support to the major affiliate programs. New platforms are coming soon.",
@@ -39,5 +48,24 @@
                 "description": "Digital products and infoproducts marketplace."
             }
         }
-    }
+    },
+    "sharedUrlLabel": "Amazon, Mercado Livre, Hotmart, Shopee, or AliExpress product URL",
+    "urlPlaceholder": "Paste an Amazon, Mercado Livre, Hotmart, Shopee, or AliExpress product URL",
+    "mercadoLivreUnavailable": "No Mercado Livre affiliate link is configured for this product yet.",
+    "shopee": {
+        "title": "Shopee affiliate link",
+        "instructions": "Paste an Amazon or Shopee Brazil product URL. Shopee links use the official API when configured, then fall back to an exact owner-provided preissued link.",
+        "generating": "Generating…",
+        "placeholder": "https://shopee.com.br/...",
+        "inputLabel": "Shopee product URL",
+        "action": "Find Shopee affiliate link",
+        "noMatchError": "Shopee could not generate a link and no exact owner-provided preissued link was found. Ask the owner to add the exact source/link pair to SHOPEE_AFFILIATE_LINK_MAP or use the official Shopee affiliate portal."
+    },
+    "aliexpress": {
+        "inputLabel": "AliExpress product URL",
+        "generating": "Generating...",
+        "serviceUnavailable": "AliExpress affiliate service is unavailable",
+        "generate": "Generate AliExpress link"
+    },
+    "generating": "Generating..."
 }

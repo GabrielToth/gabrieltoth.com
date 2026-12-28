@@ -8,6 +8,15 @@
     "generate": "Générer",
     "missingTagError": "Tag d'affiliation manquant. Définissez NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG",
     "invalidUrl": "URL invalide",
+    "hotmart": {
+        "urlLabel": "URL du produit Hotmart",
+        "helper": "Collez l'URL publique d'un produit Hotmart. Si un opérateur a enregistré le Hotlink déjà émis par Hotmart pour ce produit, il s'affiche sans modification. Les produits inconnus ne sont pas convertis en liens d'affiliation.",
+        "notConfigured": "Aucun Hotlink Hotmart n’est encore configuré.",
+        "notFound": "Aucun Hotlink Hotmart enregistré ne correspond à ce produit.",
+        "invalidUrl": "Saisissez une URL publique de produit Hotmart",
+        "rateLimited": "Trop de demandes. Réessayez plus tard.",
+        "generating": "Recherche..."
+    },
     "platforms": {
         "title": "Plateformes prises en charge",
         "subtitle": "Nous étendons la prise en charge aux principaux programmes d'affiliation. De nouvelles plateformes arrivent bientôt.",
@@ -39,5 +48,24 @@
                 "description": "Marketplace de produits numériques et d'infoproduits."
             }
         }
-    }
+    },
+    "urlPlaceholder": "Collez une URL de produit Amazon, Mercado Livre, Hotmart, Shopee ou AliExpress",
+    "mercadoLivreUnavailable": "Aucun lien affilié Mercado Livre n’est encore configuré pour ce produit.",
+    "sharedUrlLabel": "URL de produit Amazon, Mercado Livre, Hotmart, Shopee ou AliExpress",
+    "shopee": {
+        "title": "Lien d'affiliation Shopee",
+        "instructions": "Collez une URL de produit Amazon ou Shopee Brésil. Les liens Shopee utilisent l'API officielle si elle est configurée, puis un lien préémis exact fourni par le propriétaire en solution de repli.",
+        "generating": "Génération…",
+        "placeholder": "https://shopee.com.br/...",
+        "inputLabel": "URL du produit Shopee",
+        "action": "Rechercher un lien d'affiliation Shopee",
+        "noMatchError": "Shopee n'a pas pu générer le lien et aucun lien préémis exact du propriétaire n'a été trouvé. Demandez au propriétaire d'ajouter la paire exacte source/lien à SHOPEE_AFFILIATE_LINK_MAP ou utilisez le portail officiel d'affiliation Shopee."
+    },
+    "aliexpress": {
+        "inputLabel": "URL du produit AliExpress",
+        "generating": "Génération...",
+        "serviceUnavailable": "Le service d'affiliation AliExpress est indisponible",
+        "generate": "Générer un lien AliExpress"
+    },
+    "generating": "Génération..."
 }

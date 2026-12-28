@@ -8,6 +8,15 @@
     "generate": "Generar",
     "missingTagError": "Falta la etiqueta de afiliado. Configura NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG",
     "invalidUrl": "URL no válida",
+    "hotmart": {
+        "urlLabel": "URL del producto en Hotmart",
+        "helper": "Pega la URL pública de un producto de Hotmart. Si un operador guardó el Hotlink que Hotmart ya emitió para ese producto, se muestra sin cambios. Los productos desconocidos no se convierten en enlaces de afiliado.",
+        "notConfigured": "Todavía no hay Hotlinks de Hotmart configurados.",
+        "notFound": "Ningún Hotlink guardado de Hotmart coincide con este producto.",
+        "invalidUrl": "Introduce una URL pública de producto de Hotmart",
+        "rateLimited": "Demasiadas solicitudes. Inténtalo de nuevo más tarde.",
+        "generating": "Buscando..."
+    },
     "platforms": {
         "title": "Plataformas compatibles",
         "subtitle": "Estamos expandiendo el soporte a los principales programas de afiliados. Nuevas plataformas llegarán pronto.",
@@ -39,5 +48,24 @@
                 "description": "Marketplace de productos digitales e infoproductos."
             }
         }
-    }
+    },
+    "urlPlaceholder": "Pega una URL de producto de Amazon, Mercado Livre, Hotmart, Shopee o AliExpress",
+    "mercadoLivreUnavailable": "Todavía no hay un enlace de afiliado configurado para este producto de Mercado Livre.",
+    "sharedUrlLabel": "URL de producto de Amazon, Mercado Livre, Hotmart, Shopee o AliExpress",
+    "shopee": {
+        "title": "Enlace de afiliado Shopee",
+        "instructions": "Pega una URL de producto de Amazon o Shopee Brasil. Los enlaces Shopee usan la API oficial cuando está configurada y luego recurren a un enlace preemitido exacto del propietario.",
+        "generating": "Generando…",
+        "placeholder": "https://shopee.com.br/...",
+        "inputLabel": "URL del producto Shopee",
+        "action": "Buscar enlace de afiliado Shopee",
+        "noMatchError": "Shopee no pudo generar el enlace y no se encontró un enlace preemitido exacto del propietario. Pide al propietario que añada el par exacto de origen/enlace a SHOPEE_AFFILIATE_LINK_MAP o usa el portal oficial de afiliados de Shopee."
+    },
+    "aliexpress": {
+        "inputLabel": "URL del producto de AliExpress",
+        "generating": "Generando...",
+        "serviceUnavailable": "El servicio de afiliados de AliExpress no está disponible",
+        "generate": "Generar enlace de AliExpress"
+    },
+    "generating": "Generando..."
 }

@@ -16,12 +16,20 @@ interface Platform {
 
 const platforms: Platform[] = [
     { key: "amazon", status: "supported" },
-    { key: "mercado-livre", status: "comingSoon" },
-    { key: "shopee", status: "comingSoon" },
-    { key: "aliexpress", status: "comingSoon" },
-    { key: "hotmart", status: "comingSoon" },
+    { key: "mercado-livre", status: "supported" },
+    { key: "hotmart", status: "supported" },
+    { key: "shopee", status: "supported" },
+    { key: "aliexpress", status: "supported" },
     { key: "eduzz", status: "comingSoon" },
 ]
+
+interface AffiliateLookupResponse {
+    available?: boolean
+    affiliateUrl?: string
+    code?: string
+    success?: boolean
+    data?: { affiliateUrl?: string }
+}
 
 export default function AmazonAffiliatePage() {
     const { locale: _locale } = useLocale()
@@ -29,21 +37,196 @@ export default function AmazonAffiliatePage() {
     const [inputUrl, setInputUrl] = useState("")
     const [affiliateUrl, setAffiliateUrl] = useState("")
     const [error, setError] = useState<string | null>(null)
+    const [isGenerating, setIsGenerating] = useState(false)
 
     const tag = process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG || ""
 
-    const onGenerate = () => {
+    const onGenerate = async () => {
         setError(null)
+        setAffiliateUrl("")
+
+        const trimmedUrl = inputUrl.trim()
+        let inputHostname: string
+        try {
+            inputHostname = new URL(trimmedUrl).hostname.toLowerCase()
+        } catch {
+            setError(t("invalidUrl"))
+            return
+        }
+
+        const mercadoLivreHosts = [
+            "mercadolivre.com.br",
+            "mercadolibre.com",
+            "mercadolibre.com.ar",
+            "mercadolibre.com.mx",
+            "mercadolibre.cl",
+            "mercadolibre.com.co",
+            "mercadolibre.com.uy",
+            "mercadolibre.com.pe",
+            "mercadolibre.com.ec",
+            "mercadolibre.com.ve",
+            "mercadolibre.com.bo",
+        ]
+        const isMercadoLivre = mercadoLivreHosts.some(
+            host => inputHostname === host || inputHostname.endsWith(`.${host}`)
+        )
+
+        const isHotmart = [
+            "hotmart.com",
+            "www.hotmart.com",
+            "pay.hotmart.com",
+        ].includes(inputHostname)
+
+        const isShopee =
+            inputHostname === "shopee.com.br" ||
+            inputHostname.endsWith(".shopee.com.br")
+        const isAliExpress = [
+            "aliexpress.com",
+            "www.aliexpress.com",
+            "m.aliexpress.com",
+            "pt.aliexpress.com",
+        ].includes(inputHostname)
+
+        if (isShopee) {
+            setIsGenerating(true)
+            try {
+                const response = await fetch(
+                    "/api/affiliates/shopee/short-link",
+                    {
+                        method: "POST",
+                        headers: {
+                            "content-type": "application/json",
+                            accept: "application/json",
+                        },
+                        body: JSON.stringify({ originUrl: trimmedUrl }),
+                    }
+                )
+                const data = (await response.json().catch(() => null)) as {
+                    shortLink?: string
+                } | null
+                if (
+                    response.ok &&
+                    typeof data?.shortLink === "string" &&
+                    data.shortLink.startsWith("https://")
+                ) {
+                    setAffiliateUrl(data.shortLink)
+                    return
+                }
+            } catch {
+                // The API returns owner-issued map results when configured.
+            } finally {
+                setIsGenerating(false)
+            }
+            setError(t("shopee.noMatchError"))
+            return
+        }
+
+        if (isAliExpress) {
+            setIsGenerating(true)
+            try {
+                const response = await fetch("/api/affiliates/aliexpress", {
+                    method: "POST",
+                    headers: {
+                        "content-type": "application/json",
+                        accept: "application/json",
+                    },
+                    body: JSON.stringify({ url: trimmedUrl }),
+                })
+                const data = (await response.json().catch(() => null)) as {
+                    success?: boolean
+                    affiliateUrl?: string
+                } | null
+                if (
+                    response.ok &&
+                    data?.success &&
+                    typeof data.affiliateUrl === "string" &&
+                    data.affiliateUrl.startsWith("https://")
+                ) {
+                    setAffiliateUrl(data.affiliateUrl)
+                    return
+                }
+            } catch {
+                // API errors are reported with localized copy below.
+            } finally {
+                setIsGenerating(false)
+            }
+            setError(t("aliexpress.serviceUnavailable"))
+            return
+        }
+
+        if (isMercadoLivre || isHotmart) {
+            setIsGenerating(true)
+            try {
+                const response = await fetch(
+                    isHotmart
+                        ? "/api/affiliates/hotmart"
+                        : "/api/affiliates/mercado-livre",
+                    {
+                        method: "POST",
+                        headers: {
+                            "content-type": "application/json",
+                            accept: "application/json",
+                        },
+                        body: JSON.stringify({ url: trimmedUrl }),
+                    }
+                )
+                const data = (await response
+                    .json()
+                    .catch(() => null)) as AffiliateLookupResponse | null
+                const link = isHotmart
+                    ? data?.data?.affiliateUrl
+                    : data?.affiliateUrl
+                if (
+                    response.ok &&
+                    typeof link === "string" &&
+                    link.startsWith("https://")
+                ) {
+                    setAffiliateUrl(link)
+                    return
+                }
+                if (isHotmart) {
+                    const code = data?.code
+                    setError(
+                        code === "not_configured" || code === "invalid_config"
+                            ? t("hotmart.notConfigured")
+                            : code === "not_found"
+                              ? t("hotmart.notFound")
+                              : t("hotmart.invalidUrl")
+                    )
+                } else {
+                    setError(t("mercadoLivreUnavailable"))
+                }
+            } catch {
+                setError(
+                    isHotmart
+                        ? t("hotmart.invalidUrl")
+                        : t("mercadoLivreUnavailable")
+                )
+            } finally {
+                setIsGenerating(false)
+            }
+            return
+        }
+
+        if (
+            inputHostname !== "amazon.com" &&
+            !inputHostname.endsWith(".amazon.com") &&
+            !/^amazon\.[a-z.]+$/.test(inputHostname)
+        ) {
+            setError(t("invalidUrl"))
+            return
+        }
+
         try {
             if (!tag) {
                 setError(t("missingTagError"))
                 return
             }
 
-            const out = generateAmazonAffiliateLink({ url: inputUrl, tag })
+            const out = generateAmazonAffiliateLink({ url: trimmedUrl, tag })
             setAffiliateUrl(out)
-        } catch (e: unknown) {
-            setError((e as Error)?.message || t("invalidUrl"))
+        } catch {
+            setError(t("invalidUrl"))
         }
     }
 
@@ -110,13 +293,13 @@ export default function AmazonAffiliatePage() {
                 </div>
             </section>
 
-            {/* Amazon link generator */}
+            {/* Shared affiliate link generator */}
             <section className="max-w-2xl mx-auto px-4 pb-16">
                 <div className="rounded-xl border border-border bg-card p-6 space-y-4">
                     <div className="flex items-center gap-2">
                         <ExternalLink className="h-5 w-5 text-primary" />
                         <h2 className="text-xl font-semibold text-foreground">
-                            {t("platforms.items.amazon.name")}
+                            {t("generate")}
                         </h2>
                     </div>
                     <div className="space-y-3">
@@ -124,14 +307,16 @@ export default function AmazonAffiliatePage() {
                             type="url"
                             value={inputUrl}
                             onChange={e => setInputUrl(e.target.value)}
-                            placeholder="https://www.amazon.com/dp/..."
+                            placeholder={t("urlPlaceholder")}
+                            aria-label={t("sharedUrlLabel")}
                             className="w-full border border-input dark:border-border rounded-md p-2 bg-card text-foreground dark:text-foreground"
                         />
                         <button
                             onClick={onGenerate}
+                            disabled={isGenerating}
                             className="px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary"
                         >
-                            {t("generate")}
+                            {isGenerating ? t("generating") : t("generate")}
                         </button>
                         {error && (
                             <div className="text-sm text-red-600" role="alert">

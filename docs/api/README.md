@@ -7,6 +7,7 @@
 - [Authentication](#-authentication)
 - [Auth Endpoints](#auth-endpoints)
 - [OAuth Endpoints](#oauth-endpoints)
+- [Affiliate Endpoints](#affiliate-endpoints)
 - [Social Media Endpoints](#social-media-endpoints)
 - [Publishing Endpoints](#publishing-endpoints)
 - [Analytics Endpoints](#analytics-endpoints)
@@ -25,6 +26,32 @@ Authorization: Bearer <token>
 ```
 https://gabrieltoth.com/api
 ```
+
+---
+
+## Affiliate Endpoints
+
+### POST `/api/affiliates/shopee/short-link`
+
+Generates a Shopee Brazil affiliate short link through Shopee's official `generateShortLink` GraphQL operation. The shared affiliate page dispatches Shopee URLs here. If the official API is unavailable, the server checks the exact owner-issued URL map in `SHOPEE_AFFILIATE_LINK_MAP`; the map is never sent to the browser.
+
+The official API request is sent to `https://open-api.affiliate.shopee.com.br/graphql`.
+
+**Request Body (JSON):**
+```json
+{
+  "originUrl": "https://shopee.com.br/product/123/456",
+  "subIds": ["campaign_1"]
+}
+```
+
+`originUrl` must be an HTTPS URL on `shopee.com.br` or a subdomain, no longer than 2048 characters. Optional `subIds` accepts at most five values of up to 50 alphanumeric, underscore, or hyphen characters. Only JSON bodies up to 8 KB are accepted; extra fields are rejected.
+
+**Responses:** `200` returns `{ "success": true, "available": true, "shortLink": "https://shopee.com.br/..." }`. When server credentials are absent, an exact owner-issued map match returns `200` with `source: "owner_map"`; otherwise `200` returns `available: false` and `error: "UNAVAILABLE"`. Invalid requests return `400`, shared rate limiting returns `429`, and upstream failures return `502`.
+
+Configure `SHOPEE_AFFILIATE_LINK_MAP`, `SHOPEE_AFFILIATE_APP_ID`, and `SHOPEE_AFFILIATE_SECRET` as server-only environment variables. Never use a `NEXT_PUBLIC_` prefix for the secret. Shopee publishes a 2000-request/hour quota and rate-limit code 10030; its public docs do not describe credential eligibility/prerequisites. This route does not call Shopee when credentials are absent.
+
+CSRF is not required because this public conversion does not mutate user state or require an account; production same-origin checks are handled by the shared firewall. The endpoint has a separate application rate-limit key and accepts only JSON.
 
 ---
 
