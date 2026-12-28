@@ -89,18 +89,16 @@ describe("AliExpress affiliate links", () => {
     })
 
     it("rejects an unsafe API-returned affiliate destination", async () => {
-        const fetcher = vi
-            .fn<typeof fetch>()
-            .mockResolvedValue(
-                response({
-                    promotion_links: [
-                        {
-                            source_value: productUrl,
-                            promotion_link: "https://evil.example/",
-                        },
-                    ],
-                })
-            )
+        const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+            response({
+                promotion_links: [
+                    {
+                        source_value: productUrl,
+                        promotion_link: "https://evil.example/",
+                    },
+                ],
+            })
+        )
         await expect(
             generateAliExpressAffiliateLink(productUrl, config, fetcher)
         ).rejects.toThrow("invalid affiliate link")
@@ -130,15 +128,13 @@ describe("AliExpress affiliate links", () => {
 
     it("prefers the API over a configured fallback", async () => {
         const apiUrl = "https://a.aliexpress.com/_api"
-        const fetcher = vi
-            .fn<typeof fetch>()
-            .mockResolvedValue(
-                response({
-                    promotion_links: [
-                        { source_value: productUrl, promotion_link: apiUrl },
-                    ],
-                })
-            )
+        const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+            response({
+                promotion_links: [
+                    { source_value: productUrl, promotion_link: apiUrl },
+                ],
+            })
+        )
         await expect(
             resolveAliExpressAffiliateLink(
                 productUrl,
