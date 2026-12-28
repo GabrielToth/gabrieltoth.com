@@ -105,7 +105,7 @@ function signRequest(params: Record<string, string>, secret: string): string {
         .map(key => `${key}${params[key]}`)
         .join("")
     return createHmac("sha256", secret)
-        .update(`${API_NAME}${canonical}`)
+        .update(canonical)
         .digest("hex")
         .toUpperCase()
 }
@@ -116,13 +116,23 @@ interface PromotionLink {
 }
 
 interface AffiliateResponse {
+    aliexpress_affiliate_link_generate_response?: {
+        resp_result?: AffiliateResponseResult
+    }
     resp_result?: {
         resp_code?: unknown
-        result?: {
-            tracking_id?: unknown
-            promotion_links?: PromotionLink[]
-        }
+        result?: AffiliateResponseData
     }
+}
+
+interface AffiliateResponseResult {
+    resp_code?: unknown
+    result?: AffiliateResponseData
+}
+
+interface AffiliateResponseData {
+    tracking_id?: unknown
+    promotion_links?: PromotionLink[] | { promotion_link?: PromotionLink[] }
 }
 
 export async function generateAliExpressAffiliateLink(
@@ -184,18 +194,23 @@ export async function generateAliExpressAffiliateLink(
             "AliExpress returned an invalid response"
         )
     }
-    const apiResult = result.resp_result
+    const apiResult =
+        result.aliexpress_affiliate_link_generate_response?.resp_result ??
+        result.resp_result
     const generated = apiResult?.result
+    const promotionLinks = Array.isArray(generated?.promotion_links)
+        ? generated.promotion_links
+        : generated?.promotion_links?.promotion_link
     if (
         String(apiResult?.resp_code) !== "200" ||
         generated?.tracking_id !== config.trackingId ||
-        !Array.isArray(generated.promotion_links)
+        !Array.isArray(promotionLinks)
     ) {
         throw new AliExpressAffiliateError(
             "AliExpress could not verify the affiliate link"
         )
     }
-    const link = generated.promotion_links.find(
+    const link = promotionLinks.find(
         item => item.source_value === validatedUrl.toString()
     )?.promotion_link
     if (typeof link !== "string") {

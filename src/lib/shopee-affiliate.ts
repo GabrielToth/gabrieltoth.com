@@ -6,7 +6,7 @@ import { normalizeShopeeSourceUrl } from "@/lib/shopee"
  *
  * Endpoint and operation come from Shopee-hosted docs
  * (https://affiliate.shopee.com.br/openapi and the open_api assets):
- * POST https://open-api.affiliate.br/graphql
+ * POST https://open-api.affiliate.shopee.com.br/graphql
  * generateShortLink(input: { originUrl: String!, subIds: [String] }) { shortLink }
  *
  * Authorization header:
@@ -21,7 +21,7 @@ import { normalizeShopeeSourceUrl } from "@/lib/shopee"
  */
 
 export const SHOPEE_AFFILIATE_GRAPHQL_URL =
-    "https://open-api.affiliate.br/graphql"
+    "https://open-api.affiliate.shopee.com.br/graphql"
 
 export function buildShopeeGraphqlQuery(input: GenerateShortLinkInput): string {
     const subIds = input.subIds ?? []

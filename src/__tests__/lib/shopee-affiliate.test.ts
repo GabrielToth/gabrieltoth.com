@@ -81,7 +81,7 @@ describe("Shopee official affiliate short-link client", () => {
         expect(result).toEqual({ ok: true, shortLink })
         const [url, init] = (fetchImpl as unknown as ReturnType<typeof vi.fn>)
             .mock.calls[0]
-        expect(url).toBe("https://open-api.affiliate.br/graphql")
+        expect(url).toBe("https://open-api.affiliate.shopee.com.br/graphql")
         expect(init.method).toBe("POST")
         expect(init.headers.Authorization).toContain("Credential=app-123")
         expect(init.body).toContain("generateShortLink")

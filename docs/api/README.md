@@ -35,6 +35,8 @@ https://gabrieltoth.com/api
 
 Generates a Shopee Brazil affiliate short link through Shopee's official `generateShortLink` GraphQL operation. The shared affiliate page dispatches Shopee URLs here. If the official API is unavailable, the server checks the exact owner-issued URL map in `SHOPEE_AFFILIATE_LINK_MAP`; the map is never sent to the browser.
 
+The official API request is sent to `https://open-api.affiliate.shopee.com.br/graphql`.
+
 **Request Body (JSON):**
 ```json
 {

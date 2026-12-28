@@ -20,6 +20,7 @@ This document describes all API routes available in the system, their authentica
 ### `POST /api/affiliates/shopee/short-link`
 - **Auth:** Public, same-origin protected by the shared firewall, and rate limited
 - **Description:** Calls Shopee Brazil's official Affiliate Open API `generateShortLink` mutation. If the official API is unavailable, it may return an exact Shopee URL pair already issued by the owner.
+- **Upstream:** `https://open-api.affiliate.shopee.com.br/graphql`
 - **Configuration:** `SHOPEE_AFFILIATE_APP_ID` and `SHOPEE_AFFILIATE_SECRET` are server-only API credentials. `SHOPEE_AFFILIATE_LINK_MAP` is a server-only JSON object of exact product URLs to owner-issued Shopee links; no `NEXT_PUBLIC_` variable is used.
 - **Request Body:** `{ originUrl: string, subIds?: string[] }` (JSON; maximum 8 KB)
 - **Success:** `{ success: true, available: boolean, shortLink: string, source?: "owner_map" }`
@@ -135,6 +136,7 @@ This document describes all API routes available in the system, their authentica
 - **Request Body:** `{ "url": "https://www.aliexpress.com/item/..." }`
 - **Response:** `{ "success": true, "affiliateUrl": "https://s.click.aliexpress.com/..." }`
 - **Description:** Uses the documented AliExpress `aliexpress.affiliate.link.generate` API. Server-only credentials `ALIEXPRESS_APP_KEY`, `ALIEXPRESS_APP_SECRET`, and `ALIEXPRESS_TRACKING_ID` must belong to/be authorized for the affiliate owner. Optional `ALIEXPRESS_OWNER_ISSUED_LINKS` is a JSON array of exact `{ "sourceUrl": "...", "affiliateUrl": "..." }` pairs for official owner-issued AliExpress links. The API takes precedence; an exact-match fallback is used only when the API is unavailable/fails or credentials are absent. Fallback destinations must use an approved official AliExpress affiliate host; no URL is synthesized and no un-attributed link is presented as commission-bearing.
+- **Response validation:** Accepts the documented `aliexpress_affiliate_link_generate_response.resp_result` envelope, checks the owner tracking ID and exact source URL, then validates the official affiliate destination host before returning it. The request signature uses HMAC-SHA256 over the sorted parameter key/value concatenation, with `method` included once.
 
 ## 🌐 OAuth & Social Network Connection APIs
 

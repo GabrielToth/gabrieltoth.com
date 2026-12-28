@@ -8,7 +8,10 @@ import {
     validateAliExpressProductUrl,
 } from "./aliexpress-affiliate"
 
-afterEach(() => vi.unstubAllEnvs())
+afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+})
 
 const config = {
     appKey: "app-key",
@@ -21,17 +24,21 @@ const fallback = [{ sourceUrl: productUrl, affiliateUrl: ownerIssuedUrl }]
 const response = (overrides: Record<string, unknown> = {}) =>
     new Response(
         JSON.stringify({
-            resp_result: {
-                resp_code: "200",
-                result: {
-                    tracking_id: "owner-track",
-                    promotion_links: [
-                        {
-                            source_value: productUrl,
-                            promotion_link: ownerIssuedUrl,
+            aliexpress_affiliate_link_generate_response: {
+                resp_result: {
+                    resp_code: 200,
+                    result: {
+                        tracking_id: "owner-track",
+                        promotion_links: {
+                            promotion_link: [
+                                {
+                                    source_value: productUrl,
+                                    promotion_link: ownerIssuedUrl,
+                                },
+                            ],
                         },
-                    ],
-                    ...overrides,
+                        ...overrides,
+                    },
                 },
             },
         }),
@@ -67,6 +74,7 @@ describe("AliExpress affiliate links", () => {
     })
 
     it("sends owner tracking ID and returns the verified API response", async () => {
+        vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000)
         const fetcher = vi.fn<typeof fetch>().mockResolvedValue(response())
         await expect(
             generateAliExpressAffiliateLink(productUrl, config, fetcher)
@@ -76,13 +84,58 @@ describe("AliExpress affiliate links", () => {
         expect((options!.body as URLSearchParams).get("tracking_id")).toBe(
             "owner-track"
         )
-        expect((options!.body as URLSearchParams).has("sign")).toBe(true)
+        expect((options!.body as URLSearchParams).get("sign")).toBe(
+            "911EC6E352D6165D31EE27633C35BF97A28E2A57E501DD8DBABC6EDF000AAF2A"
+        )
+    })
+
+    it("accepts the official AliExpress response envelope and promotion link shape", async () => {
+        const fetcher = vi.fn<typeof fetch>().mockResolvedValue(response())
+        await expect(
+            generateAliExpressAffiliateLink(productUrl, config, fetcher)
+        ).resolves.toBe(ownerIssuedUrl)
+    })
+
+    it("continues to accept the root resp_result format", async () => {
+        const legacyResponse = new Response(
+            JSON.stringify({
+                resp_result: {
+                    resp_code: "200",
+                    result: {
+                        tracking_id: config.trackingId,
+                        promotion_links: [
+                            {
+                                source_value: productUrl,
+                                promotion_link: ownerIssuedUrl,
+                            },
+                        ],
+                    },
+                },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+        const fetcher = vi.fn<typeof fetch>().mockResolvedValue(legacyResponse)
+        await expect(
+            generateAliExpressAffiliateLink(productUrl, config, fetcher)
+        ).resolves.toBe(ownerIssuedUrl)
     })
 
     it("rejects a response without the configured tracking ID", async () => {
         const fetcher = vi
             .fn<typeof fetch>()
             .mockResolvedValue(response({ tracking_id: "other" }))
+        await expect(
+            generateAliExpressAffiliateLink(productUrl, config, fetcher)
+        ).rejects.toThrow("could not verify")
+    })
+
+    it("rejects an error response envelope", async () => {
+        const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+            new Response(JSON.stringify({ error_response: { code: 50 } }), {
+                status: 200,
+                headers: { "Content-Type": "application/json" },
+            })
+        )
         await expect(
             generateAliExpressAffiliateLink(productUrl, config, fetcher)
         ).rejects.toThrow("could not verify")
@@ -149,6 +202,20 @@ describe("AliExpress affiliate links", () => {
         const fetcher = vi
             .fn<typeof fetch>()
             .mockRejectedValue(new Error("offline"))
+        await expect(
+            resolveAliExpressAffiliateLink(
+                productUrl,
+                config,
+                fallback,
+                fetcher
+            )
+        ).resolves.toBe(ownerIssuedUrl)
+    })
+
+    it("falls back to the exact owner-issued link when API tracking does not match", async () => {
+        const fetcher = vi
+            .fn<typeof fetch>()
+            .mockResolvedValue(response({ tracking_id: "other" }))
         await expect(
             resolveAliExpressAffiliateLink(
                 productUrl,
