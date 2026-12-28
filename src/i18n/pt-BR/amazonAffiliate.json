@@ -66,5 +66,6 @@
         "generating": "Gerando...",
         "serviceUnavailable": "O serviço de afiliados do AliExpress está indisponível",
         "generate": "Gerar link AliExpress"
-    }
+    },
+    "generating": "Gerando..."
 }

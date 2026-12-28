@@ -1,10 +1,7 @@
 import { basicFirewall, getClientIp } from "@/lib/firewall"
 import { buildClientKey, rateLimitByKey } from "@/lib/rate-limit"
 import { generateShopeeShortLink } from "@/lib/shopee-affiliate"
-import {
-    findShopeeAffiliateLink,
-    normalizeShopeeSourceUrl,
-} from "@/lib/shopee"
+import { findShopeeAffiliateLink, normalizeShopeeSourceUrl } from "@/lib/shopee"
 import { NextRequest, NextResponse } from "next/server"
 
 /**

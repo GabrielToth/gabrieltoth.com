@@ -28,12 +28,12 @@ describe("hotmart lookup on the affiliates page", () => {
         const mod = await import("@/app/[locale]/affiliates/page")
         render(React.createElement(mod.default))
 
-        fireEvent.change(screen.getByLabelText("Hotmart product URL"), {
+        fireEvent.change(screen.getByRole("textbox"), {
             target: {
                 value: "https://hotmart.com/pt-br/products/example-course",
             },
         })
-        fireEvent.click(screen.getAllByRole("button", { name: "Generate" })[1])
+        fireEvent.click(screen.getByRole("button", { name: "Generate" }))
 
         await waitFor(() => {
             expect(
@@ -62,7 +62,12 @@ describe("hotmart lookup on the affiliates page", () => {
         )
         const mod = await import("@/app/[locale]/affiliates/page")
         const view = render(React.createElement(mod.default))
-        fireEvent.click(screen.getAllByRole("button", { name: "Generate" })[1])
+        fireEvent.change(screen.getByRole("textbox"), {
+            target: {
+                value: "https://hotmart.com/pt-br/products/example-course",
+            },
+        })
+        fireEvent.click(screen.getByRole("button", { name: "Generate" }))
         expect(
             await screen.findByText(/No saved Hotmart Hotlink/i)
         ).toBeInTheDocument()
@@ -80,7 +85,12 @@ describe("hotmart lookup on the affiliates page", () => {
         )
         view.unmount()
         render(React.createElement(mod.default))
-        fireEvent.click(screen.getAllByRole("button", { name: "Generate" })[1])
+        fireEvent.change(screen.getByRole("textbox"), {
+            target: {
+                value: "https://hotmart.com/pt-br/products/example-course",
+            },
+        })
+        fireEvent.click(screen.getByRole("button", { name: "Generate" }))
         expect(
             await screen.findByText(/No Hotmart Hotlinks are configured/i)
         ).toBeInTheDocument()

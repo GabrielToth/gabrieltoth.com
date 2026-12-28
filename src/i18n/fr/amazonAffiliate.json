@@ -66,5 +66,6 @@
         "generating": "Génération...",
         "serviceUnavailable": "Le service d'affiliation AliExpress est indisponible",
         "generate": "Générer un lien AliExpress"
-    }
+    },
+    "generating": "Génération..."
 }

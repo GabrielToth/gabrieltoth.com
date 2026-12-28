@@ -15,6 +15,17 @@ This document describes all API routes available in the system, their authentica
 - **No mapping:** `{ available: false, code: "unavailable" }`
 - Invalid input is rejected. This endpoint does not fetch customer-provided URLs.
 
+## Shopee Affiliate Link
+
+### `POST /api/affiliates/shopee/short-link`
+- **Auth:** Public, same-origin protected by the shared firewall, and rate limited
+- **Description:** Calls Shopee Brazil's official Affiliate Open API `generateShortLink` mutation. If the official API is unavailable, it may return an exact Shopee URL pair already issued by the owner.
+- **Configuration:** `SHOPEE_AFFILIATE_APP_ID` and `SHOPEE_AFFILIATE_SECRET` are server-only API credentials. `SHOPEE_AFFILIATE_LINK_MAP` is a server-only JSON object of exact product URLs to owner-issued Shopee links; no `NEXT_PUBLIC_` variable is used.
+- **Request Body:** `{ originUrl: string, subIds?: string[] }` (JSON; maximum 8 KB)
+- **Success:** `{ success: true, available: boolean, shortLink: string, source?: "owner_map" }`
+- **Unavailable:** `{ success: false, available: false, error: "UNAVAILABLE" }`
+- Invalid inputs are rejected; upstream failures return a generic error without exposing credentials.
+
 ## 🔐 Authentication & Session APIs
 
 ### `POST /api/auth/login`

@@ -155,6 +155,7 @@ export default function AmazonAffiliatePage() {
         }
 
         if (isMercadoLivre || isHotmart) {
+            setIsGenerating(true)
             try {
                 const response = await fetch(
                     isHotmart
@@ -201,6 +202,8 @@ export default function AmazonAffiliatePage() {
                         ? t("hotmart.invalidUrl")
                         : t("mercadoLivreUnavailable")
                 )
+            } finally {
+                setIsGenerating(false)
             }
             return
         }
@@ -313,7 +316,7 @@ export default function AmazonAffiliatePage() {
                             disabled={isGenerating}
                             className="px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary"
                         >
-                            {isGenerating ? t("shopee.generating") : t("generate")}
+                            {isGenerating ? t("generating") : t("generate")}
                         </button>
                         {error && (
                             <div className="text-sm text-red-600" role="alert">
@@ -338,7 +341,6 @@ export default function AmazonAffiliatePage() {
                     </div>
                 </div>
             </section>
-
         </main>
     )
 }

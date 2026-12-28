@@ -12,11 +12,13 @@ describe("amazon-affiliate page success flow", () => {
         process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG = "mytag-20"
         const mod = await import("@/app/[locale]/affiliates/page")
         render(React.createElement(mod.default))
-        const input = screen.getByPlaceholderText(/amazon\.com\/dp/i)
+        const input = screen.getByRole("textbox", {
+            name: /amazon, mercado livre, hotmart, shopee, or aliexpress/i,
+        })
         fireEvent.change(input, {
             target: { value: "https://www.amazon.com/dp/ASDF1234" },
         })
-        fireEvent.click(screen.getAllByRole("button", { name: /Generate/i })[0])
+        fireEvent.click(screen.getByRole("button", { name: /Generate/i }))
         expect(screen.queryByRole("alert")).toBeNull()
         expect(screen.getByText(/Open link/i)).toBeInTheDocument()
         process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG = original

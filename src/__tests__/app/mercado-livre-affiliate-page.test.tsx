@@ -24,7 +24,7 @@ describe("affiliate page shared customer URL field", () => {
         const { default: Page } = await import("@/app/[locale]/affiliates/page")
         render(React.createElement(Page))
         const input = screen.getByLabelText(
-            "Amazon, Mercado Livre, or Hotmart product URL"
+            "Amazon, Mercado Livre, Hotmart, Shopee, or AliExpress product URL"
         )
         expect(screen.getAllByRole("textbox")).toHaveLength(1)
         fireEvent.change(input, { target: { value: fakeProduct } })
@@ -55,7 +55,7 @@ describe("affiliate page shared customer URL field", () => {
         render(React.createElement(Page))
         fireEvent.change(
             screen.getByLabelText(
-                "Amazon, Mercado Livre, or Hotmart product URL"
+                "Amazon, Mercado Livre, Hotmart, Shopee, or AliExpress product URL"
             ),
             { target: { value: fakeProduct } }
         )
@@ -82,7 +82,7 @@ describe("affiliate page shared customer URL field", () => {
         const { default: Page } = await import("@/app/[locale]/affiliates/page")
         render(React.createElement(Page))
         const input = screen.getByLabelText(
-            "Amazon, Mercado Livre, or Hotmart product URL"
+            "Amazon, Mercado Livre, Hotmart, Shopee, or AliExpress product URL"
         )
         fireEvent.change(input, {
             target: {
@@ -101,6 +101,61 @@ describe("affiliate page shared customer URL field", () => {
                 body: JSON.stringify({
                     url: "https://hotmart.com/pt-br/products/example-course",
                 }),
+            })
+        )
+        vi.unstubAllGlobals()
+    })
+
+    it("uses the shared URL field for Shopee and displays its official short link", async () => {
+        const sourceUrl = "https://shopee.com.br/product/123/456"
+        const shortLink = "https://shopee.com.br/u/owner-issued"
+        const fetchMock = vi.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({ success: true, shortLink }),
+        })
+        vi.stubGlobal("fetch", fetchMock)
+        const { default: Page } = await import("@/app/[locale]/affiliates/page")
+        render(React.createElement(Page))
+        const input = screen.getByRole("textbox")
+        expect(screen.getAllByRole("textbox")).toHaveLength(1)
+        fireEvent.change(input, { target: { value: sourceUrl } })
+        fireEvent.click(screen.getByRole("button", { name: /generate/i }))
+        await waitFor(() =>
+            expect(screen.getByText(shortLink)).toBeInTheDocument()
+        )
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/api/affiliates/shopee/short-link",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({ originUrl: sourceUrl }),
+            })
+        )
+        vi.unstubAllGlobals()
+    })
+
+    it("uses the shared URL field for AliExpress and displays its official link", async () => {
+        const sourceUrl =
+            "https://www.aliexpress.com/item/1005001234567890.html"
+        const affiliateUrl = "https://s.click.aliexpress.com/e/owner-issued"
+        const fetchMock = vi.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({ success: true, affiliateUrl }),
+        })
+        vi.stubGlobal("fetch", fetchMock)
+        const { default: Page } = await import("@/app/[locale]/affiliates/page")
+        render(React.createElement(Page))
+        const input = screen.getByRole("textbox")
+        expect(screen.getAllByRole("textbox")).toHaveLength(1)
+        fireEvent.change(input, { target: { value: sourceUrl } })
+        fireEvent.click(screen.getByRole("button", { name: /generate/i }))
+        await waitFor(() =>
+            expect(screen.getByText(affiliateUrl)).toBeInTheDocument()
+        )
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/api/affiliates/aliexpress",
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({ url: sourceUrl }),
             })
         )
         vi.unstubAllGlobals()
