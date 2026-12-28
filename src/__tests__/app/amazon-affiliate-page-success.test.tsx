@@ -20,7 +20,12 @@ describe("amazon-affiliate page success flow", () => {
         })
         fireEvent.click(screen.getByRole("button", { name: /Generate/i }))
         expect(screen.queryByRole("alert")).toBeNull()
-        expect(screen.getByText(/Open link/i)).toBeInTheDocument()
+        const link = screen.getByRole("link", { name: /Open link/i })
+        expect(link).toBeInTheDocument()
+        expect(link).toHaveAttribute(
+            "href",
+            "https://www.amazon.com/dp/ASDF1234?tag=mytag-20"
+        )
         process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG = original
     })
 })
