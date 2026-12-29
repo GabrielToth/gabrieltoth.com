@@ -31,6 +31,8 @@ https://gabrieltoth.com/api
 
 ## Affiliate Endpoints
 
+The public affiliates page uses the request-status flow in [Affiliate request status](affiliate-request-status.md) only after an existing platform lookup reports an eligible unavailable or missing-configuration result.
+
 ### POST `/api/affiliates/shopee/short-link`
 
 Generates a Shopee Brazil affiliate short link through Shopee's official `generateShortLink` GraphQL operation. The shared affiliate page dispatches Shopee URLs here. If the official API is unavailable, the server checks the exact owner-issued URL map in `SHOPEE_AFFILIATE_LINK_MAP`; the map is never sent to the browser.

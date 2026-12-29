@@ -1,6 +1,10 @@
 "use client"
 
 import PageHeader from "@/components/layout/page-header"
+import {
+    useAffiliateRequestStatus,
+    type AffiliateRequestPlatform,
+} from "@/hooks/use-affiliate-request-status"
 import { useLocale } from "@/hooks/use-locale"
 import { generateAmazonAffiliateLink } from "@/lib/amazon"
 import { CheckCircle2, Clock, ExternalLink, Link2 } from "lucide-react"
@@ -31,19 +35,160 @@ interface AffiliateLookupResponse {
     data?: { affiliateUrl?: string }
 }
 
+const MERCADO_LIVRE_HOSTS = [
+    "mercadolivre.com.br",
+    "mercadolibre.com",
+    "mercadolibre.com.ar",
+    "mercadolibre.com.mx",
+    "mercadolibre.cl",
+    "mercadolibre.com.co",
+    "mercadolibre.com.uy",
+    "mercadolibre.com.pe",
+    "mercadolibre.com.ec",
+    "mercadolibre.com.ve",
+    "mercadolibre.com.bo",
+]
+
+function isOfficialHost(hostname: string, allowedHosts: string[]): boolean {
+    const normalizedHost = hostname.toLowerCase().replace(/\.$/, "")
+    return allowedHosts.some(
+        allowedHost =>
+            normalizedHost === allowedHost ||
+            normalizedHost.endsWith(`.${allowedHost}`)
+    )
+}
+
+function isExpectedAffiliateUrl(platform: string, value: string): boolean {
+    try {
+        const url = new URL(value)
+        if (
+            url.protocol !== "https:" ||
+            url.username ||
+            url.password ||
+            url.port
+        ) {
+            return false
+        }
+
+        switch (platform) {
+            case "mercado-livre":
+                return isOfficialHost(url.hostname, MERCADO_LIVRE_HOSTS)
+            case "hotmart":
+                return url.hostname.toLowerCase() === "go.hotmart.com"
+            case "shopee":
+                return isOfficialHost(url.hostname, ["shopee.com.br"])
+            case "aliexpress":
+                return ["s.click.aliexpress.com", "a.aliexpress.com"].includes(
+                    url.hostname.toLowerCase()
+                )
+            default:
+                return false
+        }
+    } catch {
+        return false
+    }
+}
+
+function isRequestableProductUrl(
+    platform: AffiliateRequestPlatform,
+    value: string
+): boolean {
+    if (value.length > 2048) return false
+    try {
+        const url = new URL(value)
+        if (
+            url.protocol !== "https:" ||
+            url.username ||
+            url.password ||
+            url.port ||
+            /(?:^|\/)(?:account|accounts|cart|carrinho|checkout|login|logout|meus-pedidos|minha-conta|my-account|my-orders|order|orders|pedido|pedidos|perfil|profile|settings|user|users|wishlist)(?:\/|$)/i.test(
+                url.pathname
+            )
+        ) {
+            return false
+        }
+
+        switch (platform) {
+            case "mercado-livre":
+                return (
+                    isOfficialHost(url.hostname, MERCADO_LIVRE_HOSTS) &&
+                    /(?:^|\/)ML[A-Z]-?\d{6,}(?:[-/.]|$)/i.test(
+                        url.pathname
+                    )
+                )
+            case "hotmart":
+                return (
+                    ["hotmart.com", "www.hotmart.com"].includes(
+                        url.hostname.toLowerCase()
+                    ) &&
+                    /^\/(?:products|product)\/[^/]+(?:\/|$)/i.test(
+                        url.pathname
+                    )
+                )
+            case "shopee":
+                return (
+                    isOfficialHost(url.hostname, ["shopee.com.br"]) &&
+                    (/^\/product\/\d+\/\d+(?:\/|$)/i.test(url.pathname) ||
+                        /^\/i\.\d+\.\d+(?:\/|$)/i.test(url.pathname))
+                )
+            case "aliexpress":
+                return (
+                    [
+                        "aliexpress.com",
+                        "www.aliexpress.com",
+                        "m.aliexpress.com",
+                        "pt.aliexpress.com",
+                    ].includes(url.hostname.toLowerCase()) &&
+                    /^\/item\/\d+(?:\.html)?(?:\/|$)/i.test(url.pathname)
+                )
+            default:
+                return false
+        }
+    } catch {
+        return false
+    }
+}
+
 export default function AmazonAffiliatePage() {
     const { locale: _locale } = useLocale()
     const t = useTranslations("amazonAffiliate")
     const [inputUrl, setInputUrl] = useState("")
     const [affiliateUrl, setAffiliateUrl] = useState("")
     const [error, setError] = useState<string | null>(null)
+    const [fallbackError, setFallbackError] = useState<string | null>(null)
     const [isGenerating, setIsGenerating] = useState(false)
+    const [showRequestState, setShowRequestState] = useState(false)
+    const { state: requestState, submitRequest, cancelRequest } =
+        useAffiliateRequestStatus()
+
+    const isWaitingForRequest =
+        showRequestState &&
+        (requestState.status === "submitting" ||
+            requestState.status === "pending")
+    const displayedAffiliateUrl =
+        affiliateUrl ||
+        (showRequestState && requestState.status === "ready"
+            ? requestState.affiliateUrl
+            : "")
+
+    const copyAffiliateUrl = async () => {
+        if (!displayedAffiliateUrl) return
+        try {
+            await navigator.clipboard.writeText(displayedAffiliateUrl)
+            setError(t("request.copied"))
+        } catch {
+            setError(t("request.copyFailed"))
+        }
+    }
 
     const tag = process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG || ""
 
     const onGenerate = async () => {
+        cancelRequest()
         setError(null)
         setAffiliateUrl("")
+        setFallbackError(null)
+        setShowRequestState(false)
 
         const trimmedUrl = inputUrl.trim()
         let inputHostname: string
@@ -102,18 +247,44 @@ export default function AmazonAffiliatePage() {
                     }
                 )
                 const data = (await response.json().catch(() => null)) as {
+                    available?: boolean
+                    error?: string
                     shortLink?: string
+                    success?: boolean
                 } | null
+                if (response.status === 429) {
+                    setError(t("hotmart.rateLimited"))
+                    return
+                }
                 if (
                     response.ok &&
-                    typeof data?.shortLink === "string" &&
-                    data.shortLink.startsWith("https://")
+                    data?.success &&
+                    typeof data.shortLink === "string" &&
+                    isExpectedAffiliateUrl("shopee", data.shortLink)
                 ) {
                     setAffiliateUrl(data.shortLink)
                     return
                 }
+                if (
+                    response.ok &&
+                    data?.success === false &&
+                    data.available === false &&
+                    data.error === "UNAVAILABLE"
+                ) {
+                    if (
+                        isRequestableProductUrl("shopee", trimmedUrl)
+                    ) {
+                        setFallbackError(t("shopee.noMatchError"))
+                        setShowRequestState(true)
+                        await submitRequest({
+                            platform: "shopee",
+                            url: trimmedUrl,
+                        })
+                        return
+                    }
+                }
             } catch {
-                // The API returns owner-issued map results when configured.
+                // Preserve the existing fallback message after transport errors.
             } finally {
                 setIsGenerating(false)
             }
@@ -136,13 +307,30 @@ export default function AmazonAffiliatePage() {
                     success?: boolean
                     affiliateUrl?: string
                 } | null
+                if (response.status === 429) {
+                    setError(t("hotmart.rateLimited"))
+                    return
+                }
                 if (
                     response.ok &&
                     data?.success &&
                     typeof data.affiliateUrl === "string" &&
-                    data.affiliateUrl.startsWith("https://")
+                    isExpectedAffiliateUrl("aliexpress", data.affiliateUrl)
                 ) {
                     setAffiliateUrl(data.affiliateUrl)
+                    return
+                }
+                if (
+                    response.status === 502 &&
+                    data?.error === "AliExpress affiliate configuration is missing" &&
+                    isRequestableProductUrl("aliexpress", trimmedUrl)
+                ) {
+                    setFallbackError(t("aliexpress.serviceUnavailable"))
+                    setShowRequestState(true)
+                    await submitRequest({
+                        platform: "aliexpress",
+                        url: trimmedUrl,
+                    })
                     return
                 }
             } catch {
@@ -173,15 +361,56 @@ export default function AmazonAffiliatePage() {
                 const data = (await response
                     .json()
                     .catch(() => null)) as AffiliateLookupResponse | null
+                if (response.status === 429) {
+                    setError(t("hotmart.rateLimited"))
+                    return
+                }
                 const link = isHotmart
                     ? data?.data?.affiliateUrl
                     : data?.affiliateUrl
                 if (
                     response.ok &&
                     typeof link === "string" &&
-                    link.startsWith("https://")
+                    isExpectedAffiliateUrl(
+                        isHotmart ? "hotmart" : "mercado-livre",
+                        link
+                    )
                 ) {
                     setAffiliateUrl(link)
+                    return
+                }
+                if (
+                    !isHotmart &&
+                    response.ok &&
+                    data?.available === false &&
+                    data.code === "unavailable" &&
+                    isRequestableProductUrl("mercado-livre", trimmedUrl)
+                ) {
+                    setFallbackError(t("mercadoLivreUnavailable"))
+                    setShowRequestState(true)
+                    await submitRequest({
+                        platform: "mercado-livre",
+                        url: trimmedUrl,
+                    })
+                    return
+                }
+                if (
+                    isHotmart &&
+                    ((data?.code === "not_found" && response.status === 404) ||
+                        (data?.code === "not_configured" &&
+                            response.status === 503)) &&
+                    isRequestableProductUrl("hotmart", trimmedUrl)
+                ) {
+                    setFallbackError(
+                        data.code === "not_found"
+                            ? t("hotmart.notFound")
+                            : t("hotmart.notConfigured")
+                    )
+                    setShowRequestState(true)
+                    await submitRequest({
+                        platform: "hotmart",
+                        url: trimmedUrl,
+                    })
                     return
                 }
                 if (isHotmart) {
@@ -302,43 +531,134 @@ export default function AmazonAffiliatePage() {
                             {t("generate")}
                         </h2>
                     </div>
-                    <div className="space-y-3">
+                    <form
+                        onSubmit={event => {
+                            event.preventDefault()
+                            void onGenerate()
+                        }}
+                        className="space-y-3"
+                    >
                         <input
                             type="url"
                             value={inputUrl}
-                            onChange={e => setInputUrl(e.target.value)}
+                            onChange={e => {
+                                setInputUrl(e.target.value)
+                                setFallbackError(null)
+                                setShowRequestState(false)
+                            }}
                             placeholder={t("urlPlaceholder")}
                             aria-label={t("sharedUrlLabel")}
+                            aria-describedby="affiliate-request-status"
                             className="w-full border border-input dark:border-border rounded-md p-2 bg-card text-foreground dark:text-foreground"
                         />
                         <button
-                            onClick={onGenerate}
-                            disabled={isGenerating}
+                            type="submit"
+                            disabled={isGenerating || isWaitingForRequest}
                             className="px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary"
                         >
-                            {isGenerating ? t("generating") : t("generate")}
+                            {isGenerating ||
+                            (showRequestState &&
+                                requestState.status === "submitting")
+                                ? t("generating")
+                                : t("generate")}
                         </button>
                         {error && (
                             <div className="text-sm text-red-600" role="alert">
                                 {error}
                             </div>
                         )}
-                        {affiliateUrl && (
+                        {displayedAffiliateUrl && (
                             <div className="mt-4 p-3 rounded-md border border-border dark:border-border">
                                 <div className="text-sm text-foreground dark:text-foreground break-all">
-                                    {affiliateUrl}
+                                    {displayedAffiliateUrl}
                                 </div>
                                 <a
-                                    href={affiliateUrl}
+                                    href={displayedAffiliateUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="inline-block mt-2 text-primary hover:underline"
                                 >
                                     {t("openLink")}
                                 </a>
+                                <button
+                                    type="button"
+                                    onClick={() => void copyAffiliateUrl()}
+                                    className="inline-block mt-2 ml-4 text-primary hover:underline"
+                                >
+                                    {t("request.copy")}
+                                </button>
                             </div>
                         )}
-                    </div>
+                        {showRequestState && (
+                        <div
+                            id="affiliate-request-status"
+                            aria-live="polite"
+                            aria-atomic="true"
+                            className="space-y-2 text-sm"
+                        >
+                            {requestState.status === "submitting" && (
+                                <p role="status">{t("request.pending")}</p>
+                            )}
+                            {requestState.status === "pending" && (
+                                <div className="space-y-2">
+                                    <h3 className="font-semibold">
+                                        {t("request.pendingTitle")}
+                                    </h3>
+                                    <p role="status">{t("request.waiting")}</p>
+                                    <p>{t("request.pending")}</p>
+                                    <p className="text-muted-foreground">
+                                        {t("request.commissionNote")}
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            cancelRequest()
+                                        }}
+                                        className="px-3 py-2 rounded-md border border-border text-foreground"
+                                    >
+                                        {t("request.cancel")}
+                                    </button>
+                                </div>
+                            )}
+                            {requestState.status === "ready" && (
+                                <p role="status">
+                                    {t("request.ready")} {t("request.commissionNote")}
+                                </p>
+                            )}
+                            {requestState.status === "unavailable" && (
+                                <p role="alert">{t("request.unavailable")}</p>
+                            )}
+                            {requestState.status === "expired" && (
+                                <p role="alert">{t("request.expired")}</p>
+                            )}
+                            {requestState.status === "disabled" && (
+                                <p role="alert">
+                                    {fallbackError || t("request.disabled")}
+                                </p>
+                            )}
+                            {requestState.status === "timeout" && (
+                                <p role="alert">{t("request.timeout")}</p>
+                            )}
+                            {requestState.status === "error" && (
+                                <p role="alert">{t("request.error")}</p>
+                            )}
+                            {requestState.status === "cancelled" && (
+                                <p role="status">{t("request.cancelled")}</p>
+                            )}
+                            {["unavailable", "expired", "disabled", "timeout", "error", "cancelled"].includes(
+                                requestState.status
+                            ) && (
+                                <button
+                                    type="button"
+                                    onClick={() => void onGenerate()}
+                                    className="px-3 py-2 rounded-md border border-border text-foreground"
+                                >
+                                    {t("request.retry")}
+                                </button>
+                            )}
+                        </div>
+                        )}
+                    </form>
                 </div>
             </section>
         </main>
