@@ -9,11 +9,13 @@ import {
     claimRequest,
     finishClaim,
     importCatalogFile,
+    loadSettings,
     loadCatalog,
     parseCatalog,
     postOperatorRequest,
     registerPair,
     revokePair,
+    saveSettings,
     validateApiOrigin,
 } from "../client.mjs"
 import {
@@ -57,6 +59,46 @@ test("validates exact trusted API origins", () => {
         "http://example.com:3000",
     ])
         assert.equal(validateApiOrigin(origin), null, origin)
+})
+
+test("automatic partner generation settings are explicit and restricted", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "affiliate-operator-"))
+    try {
+        await saveSettings(directory, {
+            apiOrigin: "http://localhost:3000",
+            automaticPlatforms: ["shopee"],
+        })
+        assert.deepEqual(await loadSettings(directory, {}), {
+            apiOrigin: "http://localhost:3000",
+            automaticPlatforms: ["shopee"],
+        })
+        assert.deepEqual(
+            await loadSettings(directory, {
+                AFFILIATE_OPERATOR_API_ORIGIN: "https://www.gabrieltoth.com",
+            }),
+            {
+                apiOrigin: "https://www.gabrieltoth.com",
+                automaticPlatforms: ["shopee"],
+            }
+        )
+        await assert.rejects(
+            saveSettings(directory, {
+                apiOrigin: "http://localhost:3000",
+                automaticPlatforms: ["hotmart"],
+            }),
+            /supported automatic partner platforms/u
+        )
+        await writeFile(
+            join(directory, "settings.json"),
+            JSON.stringify({
+                apiOrigin: "http://localhost:3000",
+                automaticPlatforms: ["shopee", "shopee"],
+            })
+        )
+        await assert.rejects(loadSettings(directory, {}), /automaticPlatforms/u)
+    } finally {
+        await rm(directory, { recursive: true, force: true })
+    }
 })
 
 test("accepts only HTTPS URLs on the selected marketplace", () => {

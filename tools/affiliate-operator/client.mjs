@@ -11,6 +11,7 @@ import {
 const API_PATH = "/api/affiliates/requests"
 const MAX_RESPONSE_BYTES = 32 * 1024
 const CLAIM_MAX_AGE_MS = 30 * 60 * 1000
+const AUTOMATIC_PARTNER_PLATFORMS = Object.freeze(["aliexpress", "shopee"])
 
 export const safeApiOrigins = Object.freeze([
     "https://www.gabrieltoth.com",
@@ -44,13 +45,13 @@ export function settingsPath(dataDir) {
 
 export async function loadSettings(dataDir, env = process.env) {
     const environmentOrigin = env.AFFILIATE_OPERATOR_API_ORIGIN
+    let approvedEnvironmentOrigin
     if (environmentOrigin) {
-        const apiOrigin = validateApiOrigin(environmentOrigin)
-        if (!apiOrigin)
+        approvedEnvironmentOrigin = validateApiOrigin(environmentOrigin)
+        if (!approvedEnvironmentOrigin)
             throw new Error(
                 "AFFILIATE_OPERATOR_API_ORIGIN is not an approved exact origin"
             )
-        return { apiOrigin }
     }
 
     try {
@@ -58,18 +59,36 @@ export async function loadSettings(dataDir, env = process.env) {
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
             throw new Error("Settings must be a JSON object")
         }
-        if (Object.keys(parsed).some(key => key !== "apiOrigin")) {
+        if (
+            Object.keys(parsed).some(
+                key => !["apiOrigin", "automaticPlatforms"].includes(key)
+            )
+        ) {
             throw new Error("Settings may contain only apiOrigin")
         }
-        const apiOrigin = validateApiOrigin(parsed.apiOrigin)
+        const apiOrigin =
+            approvedEnvironmentOrigin || validateApiOrigin(parsed.apiOrigin)
         if (!apiOrigin)
             throw new Error(
                 "Settings apiOrigin is not an approved exact origin"
             )
-        return { apiOrigin }
+        const automaticPlatforms = parsed.automaticPlatforms ?? []
+        if (
+            !Array.isArray(automaticPlatforms) ||
+            automaticPlatforms.some(
+                platform => !AUTOMATIC_PARTNER_PLATFORMS.includes(platform)
+            ) ||
+            new Set(automaticPlatforms).size !== automaticPlatforms.length
+        ) {
+            throw new Error("Settings automaticPlatforms value is invalid")
+        }
+        return { apiOrigin, automaticPlatforms }
     } catch (error) {
         if (error.code === "ENOENT")
-            return { apiOrigin: "http://localhost:3000" }
+            return {
+                apiOrigin: approvedEnvironmentOrigin || "http://localhost:3000",
+                automaticPlatforms: [],
+            }
         throw error
     }
 }
@@ -77,13 +96,27 @@ export async function loadSettings(dataDir, env = process.env) {
 export async function saveSettings(dataDir, settings) {
     const apiOrigin = validateApiOrigin(settings?.apiOrigin)
     if (!apiOrigin) throw new Error("Use an approved exact API origin")
+    const automaticPlatforms = settings.automaticPlatforms ?? []
+    if (
+        !Array.isArray(automaticPlatforms) ||
+        automaticPlatforms.some(
+            platform => !AUTOMATIC_PARTNER_PLATFORMS.includes(platform)
+        ) ||
+        new Set(automaticPlatforms).size !== automaticPlatforms.length
+    ) {
+        throw new Error("Use only supported automatic partner platforms")
+    }
     await mkdir(dataDir, { recursive: true, mode: 0o700 })
     const path = settingsPath(dataDir)
     const temporary = `${path}.${process.pid}.tmp`
-    await writeFile(temporary, `${JSON.stringify({ apiOrigin }, null, 2)}\n`, {
-        mode: 0o600,
-        flag: "wx",
-    })
+    await writeFile(
+        temporary,
+        `${JSON.stringify({ apiOrigin, automaticPlatforms }, null, 2)}\n`,
+        {
+            mode: 0o600,
+            flag: "wx",
+        }
+    )
     await rename(temporary, path)
     await chmod(path, 0o600)
 }

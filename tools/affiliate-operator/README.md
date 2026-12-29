@@ -76,6 +76,22 @@ Import validates the full file before writing. Duplicate sources, unsupported fi
 
 The extension does not scrape page content or infer whether a generated result corresponds to the source. The human operator must verify that association before registering it. If the official interface changes, requires a challenge, displays an agreement, or does not expose a normal focused text field, stop and use the platform's manual workflow. AliExpress and Shopee remain CLI-only manual workflows.
 
+## Opt-in licensed partner worker
+
+AliExpress and Shopee can use the site's existing documented affiliate API routes from a one-request local worker. This is separate from marketplace page automation: it uses the server-side partner credentials already configured for the site and never opens a marketplace page. The routes are fixed in code to `POST /api/affiliates/aliexpress` and `POST /api/affiliates/shopee/short-link`; no partner endpoint or credential is supplied by the worker. See the API Wiki for the exact request fields and server-side credential names.
+
+The worker is disabled by default. In a terminal, explicitly enable one platform after checking the site's partner account authorization and terms:
+
+```sh
+node tools/affiliate-operator/cli.mjs worker enable shopee
+node tools/affiliate-operator/cli.mjs worker once shopee
+node tools/affiliate-operator/cli.mjs worker disable shopee
+```
+
+`worker enable` requires the owner confirmation phrase and stores only the selected platform in the owner-only settings file. Each `worker once` can claim at most one exact queue item. It sends that exact source URL to the documented API using a no-store request with redirects and ambient credentials disabled, validates the returned affiliate URL against the same platform allowlist, and completes the same lease. A failed generation attempts to release the lease. If completion fails, the existing lease remains for explicit operator reconciliation. Shopee's documented exact owner-issued fallback map may be returned when the official API is unavailable; the API response must still be successful and contain a valid Shopee URL.
+
+This unattended path is limited to these two contracted partner routes. Mercado Livre and Hotmart stay owner-confirmed/manual because this toolkit has no approved automated generation contract for them. The extension continues to fill only the currently focused text field after a user click; it does not submit forms or read results. No sign-in, terms acceptance, enrollment, credential entry, cookies, CAPTCHA handling, purchases, or private marketplace endpoints are automated.
+
 ## Queue protocol expected by the worker
 
 Requests are JSON `POST /api/affiliates/requests` with `Authorization: Bearer <platform token>` and a platform value of `mercado-livre`, `hotmart`, `aliexpress`, or `shopee`.
@@ -95,3 +111,5 @@ node --test tools/affiliate-operator/test/*.test.mjs tools/affiliate-operator/ex
 ```
 
 Tests use fictitious URLs/tokens and mocked `fetch`; they do not contact marketplace accounts or the website API.
+
+Partner worker tests also verify the fixed documented endpoint paths, exact claimed source payload, no-store and redirect protections, explicit opt-in, and rejection of unavailable or cross-platform results.

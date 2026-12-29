@@ -13,6 +13,8 @@ import {
     revokePair,
     saveSettings,
 } from "./client.mjs"
+import { automaticPartnerPlatforms } from "./partner-adapter.mjs"
+import { runAutomaticWorkerOnce } from "./worker.mjs"
 import { PLATFORMS } from "./platforms.mjs"
 
 const CONFIRMATION = "I VERIFIED AND APPROVE"
@@ -49,6 +51,9 @@ Usage:
   node ${basename(import.meta.filename)} catalog import <verified-json-file>
   node ${basename(import.meta.filename)} catalog list
   node ${basename(import.meta.filename)} catalog register <platform>
+  node ${basename(import.meta.filename)} worker enable <aliexpress|shopee>
+  node ${basename(import.meta.filename)} worker disable <aliexpress|shopee>
+  node ${basename(import.meta.filename)} worker once <aliexpress|shopee>
 
 Platforms: ${PLATFORMS.join(", ")}
 Tokens are read from the per-platform AFFILIATE_OPERATOR_TOKEN_* environment variables.
@@ -64,6 +69,62 @@ async function main() {
             throw new Error("Provide one approved API origin")
         await saveSettings(root, { apiOrigin: rest[0] })
         stdout.write(`Saved approved API origin in ${root}/settings.json\n`)
+        return
+    }
+
+    if (command === "worker") {
+        const [action, platform] = rest
+        if (
+            rest.length !== 2 ||
+            !automaticPartnerPlatforms().includes(platform)
+        ) {
+            throw new Error(
+                `Use worker enable|disable|once with: ${automaticPartnerPlatforms().join(" or ")}`
+            )
+        }
+        const settings = await loadSettings(root)
+        const enabled = new Set(settings.automaticPlatforms || [])
+        if (action === "enable") {
+            await confirm(
+                `Enable unattended one-at-a-time generation for ${platform}, using the site's documented licensed partner API and its configured credentials. This allows worker once to claim a matching request and complete it from a fresh response. No marketplace page, account, form, terms, or purchase will be automated.`
+            )
+            enabled.add(platform)
+            await saveSettings(root, {
+                apiOrigin: settings.apiOrigin,
+                automaticPlatforms: [...enabled].sort(),
+            })
+            stdout.write(`Automatic partner worker enabled for ${platform}.\n`)
+            return
+        }
+        if (action === "disable") {
+            enabled.delete(platform)
+            await saveSettings(root, {
+                apiOrigin: settings.apiOrigin,
+                automaticPlatforms: [...enabled].sort(),
+            })
+            stdout.write(`Automatic partner worker disabled for ${platform}.\n`)
+            return
+        }
+        if (action !== "once")
+            throw new Error("Use worker enable, disable, or once")
+        if (!enabled.has(platform)) {
+            throw new Error(
+                `Automatic generation is not explicitly enabled for ${platform}`
+            )
+        }
+
+        const completed = await runAutomaticWorkerOnce({
+            settings,
+            platform,
+            dataDir: root,
+        })
+        if (completed.status === "empty") {
+            stdout.write(`No ${platform} requests are ready.\n`)
+            return
+        }
+        stdout.write(
+            `Completed fresh ${platform} request ${completed.id} for the exact claimed source.\n`
+        )
         return
     }
 
