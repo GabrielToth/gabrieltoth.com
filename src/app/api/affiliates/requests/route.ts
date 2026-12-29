@@ -180,6 +180,23 @@ function configuredOperatorTokens(): string[] {
         .filter((token): token is string => Boolean(token))
 }
 
+function operatorTokenConfiguration(
+    platform: AffiliateRequestPlatform
+): boolean | null {
+    const configured = process.env[operatorEnvName(platform)]
+    if (
+        !configured ||
+        configured.length < 32 ||
+        /[\u0000-\u0020\u007f]/.test(configured)
+    ) {
+        return null
+    }
+
+    const configuredTokens = configuredOperatorTokens()
+    if (new Set(configuredTokens).size !== configuredTokens.length) return false
+    return true
+}
+
 function trustedClientIp(request: NextRequest): string {
     // Vercel overwrites this platform header with the connection IP. Do not
     // trust X-Forwarded-For or other client-controlled headers here.
@@ -194,17 +211,9 @@ function hasStrongOperatorToken(
     request: NextRequest,
     platform: AffiliateRequestPlatform
 ): boolean | null {
-    const configured = process.env[operatorEnvName(platform)]
-    if (
-        !configured ||
-        configured.length < 32 ||
-        /[\u0000-\u0020\u007f]/.test(configured)
-    ) {
-        return null
-    }
-
-    const configuredTokens = configuredOperatorTokens()
-    if (new Set(configuredTokens).size !== configuredTokens.length) return false
+    const configuration = operatorTokenConfiguration(platform)
+    if (configuration !== true) return configuration
+    const configured = process.env[operatorEnvName(platform)]!
 
     const authorization = request.headers.get("authorization") || ""
     const match = /^Bearer ([A-Za-z0-9._~+/-]+)$/i.exec(authorization)
@@ -498,6 +507,9 @@ async function handleSubmit(
         !validateAffiliateProductUrl(body.platform, body.url)
     ) {
         return publicStatus("unavailable", {}, 400)
+    }
+    if (operatorTokenConfiguration(body.platform) !== true) {
+        return publicStatus("unavailable")
     }
 
     const token = randomBytes(32).toString("base64url")

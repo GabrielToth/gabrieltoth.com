@@ -67,10 +67,17 @@ bounded `retryAfterSeconds` value. The endpoint never fetches customer URLs.
 Operator calls use `Authorization: Bearer <token>` with the server-side token
 for the request's platform. There is no cookie or browser-session fallback.
 Use a unique, randomly generated token of at least 32 characters for each
-platform. Configured platform tokens must be mutually distinct; ambiguous
-configuration causes operator requests to be rejected. Authenticated operator
-requests are limited to 120 per token and platform per 15 minutes before any
-database work.
+platform. A platform can accept new public queue submissions only when its own
+token is present, at least 32 characters long, and contains no whitespace or
+control characters. Configured platform tokens must be mutually distinct;
+ambiguous configuration blocks new submissions and operator actions. Other
+platform tokens may remain unset; this does not disable a platform with a
+valid token. Missing or invalid credentials return the generic
+`{ "status": "unavailable" }` response without writing a queue request.
+Existing capability status checks continue to work when operator credentials
+are absent, so already-issued capabilities can collect a completed result.
+Authenticated operator requests are limited to 120 per token and platform per
+15 minutes before any database work.
 
 ```text
 AFFILIATE_OPERATOR_TOKEN_MERCADO_LIVRE
@@ -78,6 +85,13 @@ AFFILIATE_OPERATOR_TOKEN_HOTMART
 AFFILIATE_OPERATOR_TOKEN_ALIEXPRESS
 AFFILIATE_OPERATOR_TOKEN_SHOPEE
 ```
+
+Configure only the platform tokens you can actively service. For example,
+Shopee submissions require `AFFILIATE_OPERATOR_TOKEN_SHOPEE`; the Mercado
+Livre, Hotmart, and AliExpress tokens can remain unset. Each configured value
+must be a distinct random secret of at least 32 characters with no whitespace
+or control characters. Do not enable the queue for a platform until its
+operator is ready to claim and process requests.
 
 All operator requests include `platform` and `action`:
 

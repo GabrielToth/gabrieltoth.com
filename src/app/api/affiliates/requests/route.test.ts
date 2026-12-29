@@ -197,6 +197,75 @@ describe("POST /api/affiliates/requests", () => {
         }
     )
 
+    it.each([
+        ["missing", ""],
+        ["weak", "short-operator-token"],
+    ])(
+        "does not enqueue a %s-token platform request",
+        async (_name, token) => {
+            vi.stubEnv("AFFILIATE_OPERATOR_TOKEN_SHOPEE", token)
+            const response = await POST(
+                publicRequest({
+                    action: "submit",
+                    platform: "shopee",
+                    url: validProducts.shopee,
+                })
+            )
+            expect(response.status).toBe(200)
+            expect(await response.json()).toEqual({ status: "unavailable" })
+            expect(rpcMock).not.toHaveBeenCalled()
+        }
+    )
+
+    it("does not enqueue when the selected platform token is duplicated", async () => {
+        vi.stubEnv("AFFILIATE_OPERATOR_TOKEN_HOTMART", operatorTokens.shopee)
+        const response = await POST(
+            publicRequest({
+                action: "submit",
+                platform: "shopee",
+                url: validProducts.shopee,
+            })
+        )
+        expect(await response.json()).toEqual({ status: "unavailable" })
+        expect(rpcMock).not.toHaveBeenCalled()
+    })
+
+    it("allows a staffed platform when other platform operator tokens are omitted", async () => {
+        vi.stubEnv("AFFILIATE_OPERATOR_TOKEN_MERCADO_LIVRE", "")
+        vi.stubEnv("AFFILIATE_OPERATOR_TOKEN_HOTMART", "")
+        vi.stubEnv("AFFILIATE_OPERATOR_TOKEN_ALIEXPRESS", "")
+        const response = await POST(
+            publicRequest({
+                action: "submit",
+                platform: "shopee",
+                url: validProducts.shopee,
+            })
+        )
+        expect((await response.json()).status).toBe("pending")
+        expect(rpcMock).toHaveBeenCalledWith(
+            "affiliate_request_submit",
+            expect.objectContaining({ p_platform: "shopee" })
+        )
+    })
+
+    it("allows existing capabilities to collect results when operator credentials are removed", async () => {
+        vi.stubEnv("AFFILIATE_OPERATOR_TOKEN_SHOPEE", "")
+        rpcResult({ status: "ready", affiliateUrl: validAffiliateUrls.shopee })
+        const response = await POST(
+            publicRequest({ action: "status", token: "d".repeat(43) })
+        )
+        expect(await response.json()).toEqual({
+            status: "ready",
+            affiliateUrl: validAffiliateUrls.shopee,
+        })
+        expect(rpcMock).toHaveBeenCalledWith(
+            "affiliate_request_status",
+            expect.objectContaining({
+                p_capability_hash: expect.stringMatching(/^[a-f0-9]{64}$/),
+            })
+        )
+    })
+
     it("returns a catalog hit as ready without creating a request capability", async () => {
         rpcResult({ status: "ready", affiliateUrl: validAffiliateUrls.shopee })
         const response = await POST(
