@@ -22,7 +22,7 @@ This repository ships no product entries. Until the variable contains at least o
 
 ## Offline product and offer catalog
 
-The existing public endpoint continues to use `HOTMART_AFFILIATE_LINKS` and keeps its current response. The opt-in `HOTMART_AFFILIATE_CATALOG` is a separate owner/operator path exposed through `loadHotmartOfferCatalog` and `resolveHotmartOffer` in `src/lib/hotmart.ts`; the public route does not read this catalog. This lets a planned operator workflow inspect enrollment and queue states without changing the current API contract.
+The public endpoint uses `HOTMART_AFFILIATE_CATALOG` when it is configured. The catalog is server-only and can be supplied directly from the normalized JSON printed by `scripts/hotmart-catalog.mjs normalize`. When catalog mode is absent, the endpoint retains the existing `HOTMART_AFFILIATE_LINKS` behavior and response. A configured catalog is authoritative for runtime lookups: pending or absent products/offers return `not_found` for queue handling, while inactive, ambiguous, or not-affiliated products are blocked. These results never fall through to a product-only legacy mapping, which could select a different offer.
 
 The catalog is a JSON object with `version: 1`, explicit `externalHosts`, and registered products. Every product binds explicitly owner-verified input aliases to a product id and slug, records affiliation state, and contains offers with their own offer identifiers and explicitly owner-verified aliases. Each offer has one or more exact owner-verified links and owner-verified link aliases. Offer aliases match Hotmart's `off` query value. Product aliases can be exact URLs or `slug:<product-slug>` keys. Offer parameters are retained during URL matching; non-`off` query parameters and fragments require an exact registered product alias. No offer is inferred when multiple offers exist.
 
@@ -78,7 +78,7 @@ node scripts/hotmart-catalog.mjs validate ./hotmart-catalog.json
 node scripts/hotmart-catalog.mjs normalize ./hotmart-catalog.json
 ```
 
-`validate` prints counts only. `normalize` prints the validated catalog JSON for an operator to save or load into the planned operator system. There are no sample owner links in the repository; replace placeholders only with links issued to the owner.
+`validate` prints counts only. `normalize` prints catalog JSON that the runtime can consume directly. There are no sample owner links in the repository; replace placeholders only with links issued to the owner.
 
 ## Request
 
@@ -115,6 +115,7 @@ No session and no CSRF token. The handler does not write state.
 | 400 | `invalid_url`, `unsupported_host`, `unrecognized_product`, `invalid_json`, `invalid_body`, `url_type`, `unexpected_field`, `invalid_content_type` | Body or URL cannot be used |
 | 403 | `forbidden` | Empty user agent, or declared body above 2 MB |
 | 404 | `not_found` | Product is valid but not in the allowlist |
+| 409 | `inactive_offer`, `ambiguous_offer`, `enrollment_required` | Catalog selection is blocked and cannot safely resolve to one active authorized offer |
 | 429 | `rate_limited` | Shared IP rate limit exceeded |
 | 503 | `not_configured`, `invalid_config` | Allowlist is missing, empty, or invalid |
 

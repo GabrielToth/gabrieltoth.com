@@ -3,9 +3,14 @@ import {
     loadHotmartAllowlist,
     loadHotmartOfferCatalog,
     lookupHotmartAffiliateLink,
+    lookupHotmartRuntimeAffiliateLink,
     normalizeHotmartProductUrl,
     resolveHotmartOffer,
 } from "@/lib/hotmart"
+import { execFileSync } from "node:child_process"
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 const MAP = JSON.stringify({
@@ -62,8 +67,13 @@ const CATALOG = JSON.stringify({
                     status: "active",
                     links: [
                         {
-                            url: "https://go.hotmart.com/ISSUED-PREMIUM",
-                            aliases: [],
+                            url: "https://producer.example/course/premium?price=199",
+                            aliases: [
+                                {
+                                    value: "https://producer.example/course/premium?price=199&campaign=approved",
+                                    ownerVerified: true,
+                                },
+                            ],
                             kind: "dynamic_destination",
                             status: "active",
                             ownerVerified: true,
@@ -161,6 +171,132 @@ describe("hotmart allowlist lookup", () => {
 })
 
 describe("Hotmart verified offer catalog", () => {
+    it("serves the exact active catalog offer through the runtime resolver", () => {
+        expect(
+            lookupHotmartRuntimeAffiliateLink(
+                "https://hotmart.com/products/example-course?off=abc123",
+                CATALOG,
+                MAP
+            )
+        ).toEqual({
+            affiliateUrl: "https://go.hotmart.com/ISSUED-BASIC",
+            productSlug: "example-course",
+            source: "operator_allowlist",
+        })
+    })
+
+    it("does not let an unconfigured variant fall through to the legacy default", () => {
+        expect(() =>
+            lookupHotmartRuntimeAffiliateLink(
+                "https://hotmart.com/products/example-course?off=unknown",
+                CATALOG,
+                MAP
+            )
+        ).toThrow(expect.objectContaining({ code: "not_found" }))
+    })
+
+    it("does not fall back to legacy links when the configured catalog is invalid", () => {
+        expect(() =>
+            lookupHotmartRuntimeAffiliateLink(
+                "https://hotmart.com/products/example-course?off=abc123",
+                "{invalid-json",
+                MAP
+            )
+        ).toThrow(expect.objectContaining({ code: "invalid_config" }))
+    })
+
+    it("keeps valid missing products queueable without a legacy fallback", () => {
+        expect(() =>
+            lookupHotmartRuntimeAffiliateLink(
+                "https://hotmart.com/products/not-in-catalog",
+                CATALOG,
+                MAP
+            )
+        ).toThrow(expect.objectContaining({ code: "not_found" }))
+    })
+
+    it("blocks an inactive offer without using the legacy mapping", () => {
+        const input = JSON.parse(CATALOG)
+        input.products[0].offers[0].status = "inactive"
+        expect(() =>
+            lookupHotmartRuntimeAffiliateLink(
+                "https://hotmart.com/products/example-course?off=abc123",
+                JSON.stringify(input),
+                MAP
+            )
+        ).toThrow(expect.objectContaining({ code: "inactive_offer" }))
+    })
+
+    it("keeps unapproved affiliation blocked instead of queueable", () => {
+        const input = JSON.parse(CATALOG)
+        input.products[0].affiliationStatus = "not_affiliated"
+        expect(() =>
+            lookupHotmartRuntimeAffiliateLink(
+                "https://hotmart.com/products/example-course?off=abc123",
+                JSON.stringify(input),
+                MAP
+            )
+        ).toThrow(expect.objectContaining({ code: "enrollment_required" }))
+    })
+
+    it("blocks an inactive link without using the legacy mapping", () => {
+        const input = JSON.parse(CATALOG)
+        input.products[0].offers[0].links[0].status = "inactive"
+        expect(() =>
+            lookupHotmartRuntimeAffiliateLink(
+                "https://hotmart.com/products/example-course?off=abc123",
+                JSON.stringify(input),
+                MAP
+            )
+        ).toThrow(expect.objectContaining({ code: "inactive_offer" }))
+    })
+
+    it("blocks an ambiguous product without using the legacy mapping", () => {
+        expect(() =>
+            lookupHotmartRuntimeAffiliateLink(
+                "https://hotmart.com/products/example-course",
+                CATALOG,
+                MAP
+            )
+        ).toThrow(expect.objectContaining({ code: "ambiguous_offer" }))
+    })
+
+    it("preserves legacy response behavior when catalog mode is not enabled", () => {
+        expect(
+            lookupHotmartRuntimeAffiliateLink(
+                "https://hotmart.com/products/example-course?off=abc123",
+                undefined,
+                MAP
+            )
+        ).toEqual({
+            affiliateUrl: "https://go.hotmart.com/ISSUED",
+            productSlug: "example-course",
+            source: "operator_allowlist",
+        })
+    })
+
+    it("consumes JSON printed by the normalize CLI command", () => {
+        const directory = mkdtempSync(join(tmpdir(), "hotmart-catalog-"))
+        const inputPath = join(directory, "catalog.json")
+        try {
+            writeFileSync(inputPath, CATALOG)
+            const normalized = execFileSync(
+                process.execPath,
+                ["scripts/hotmart-catalog.mjs", "normalize", inputPath],
+                { encoding: "utf8" }
+            )
+            expect(
+                lookupHotmartRuntimeAffiliateLink(
+                    "https://hotmart.com/products/example-course?off=premium",
+                    normalized,
+                    MAP
+                ).affiliateUrl
+            ).toBe("https://producer.example/course/premium?price=199")
+        } finally {
+            rmSync(directory, { recursive: true, force: true })
+        }
+    })
+
     it("matches a specific product and offer without changing the issued Hotlink", () => {
         expect(
             resolveHotmartOffer(
@@ -197,6 +333,30 @@ describe("Hotmart verified offer catalog", () => {
             affiliateUrl: "https://go.hotmart.com/ISSUED-BASIC",
             offerId: "offer-basic",
         })
+    })
+
+    it("matches an explicitly authorized dynamic destination with its price query", () => {
+        expect(
+            lookupHotmartRuntimeAffiliateLink(
+                "https://producer.example/course/premium?price=199",
+                CATALOG,
+                MAP
+            )
+        ).toEqual({
+            affiliateUrl: "https://producer.example/course/premium?price=199",
+            productSlug: "example-course",
+            source: "operator_allowlist",
+        })
+    })
+
+    it("matches a separately authorized exact dynamic destination alias", () => {
+        expect(
+            lookupHotmartRuntimeAffiliateLink(
+                "https://producer.example/course/premium?price=199&campaign=approved",
+                CATALOG,
+                MAP
+            ).affiliateUrl
+        ).toBe("https://producer.example/course/premium?price=199")
     })
 
     it("keeps multiple offers distinct and refuses a product-only ambiguous request", () => {

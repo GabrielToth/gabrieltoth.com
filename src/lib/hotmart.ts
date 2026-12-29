@@ -38,6 +38,9 @@ export type HotmartLookupCode =
     | "not_configured"
     | "invalid_config"
     | "not_found"
+    | "inactive_offer"
+    | "ambiguous_offer"
+    | "enrollment_required"
 
 export class HotmartLookupError extends Error {
     readonly code: HotmartLookupCode
@@ -451,6 +454,11 @@ export function resolveHotmartOffer(
     const matches = catalog.products.filter(
         product =>
             product.aliases.includes(alias) ||
+            product.offers.some(offer =>
+                offer.links.some(
+                    link => link.url === alias || link.aliases.includes(alias)
+                )
+            ) ||
             (!parsed.hash &&
                 (parsed.searchParams.size === 0 ||
                     [...parsed.searchParams.keys()].every(
@@ -487,10 +495,14 @@ export function resolveHotmartOffer(
                   offer.offerId === requestedOffer[0]
           )
         : product.offers.filter(offer =>
-                offer.links.some(link => link.aliases.includes(alias))
+                offer.links.some(
+                    link => link.url === alias || link.aliases.includes(alias)
+                )
             ).length
           ? product.offers.filter(offer =>
-                offer.links.some(link => link.aliases.includes(alias))
+                offer.links.some(
+                    link => link.url === alias || link.aliases.includes(alias)
+                )
             )
           : product.offers
     if (offers.length > 1)
@@ -687,4 +699,42 @@ export function lookupHotmartAffiliateLink(
         productSlug: product.productSlug,
         source: "operator_allowlist",
     }
+}
+
+/**
+ * Resolve a runtime Hotmart request through the opt-in verified offer catalog.
+ * The legacy allowlist remains active when no catalog is configured. Once a
+ * catalog is configured, unresolved catalog entries never fall through to a
+ * product-only legacy mapping that could select the wrong offer.
+ */
+export function lookupHotmartRuntimeAffiliateLink(
+    rawUrl: string,
+    rawCatalog: string | undefined = process.env[HOTMART_CATALOG_ENV],
+    rawAllowlist: string | undefined = process.env[HOTMART_LINKS_ENV]
+): HotmartLookupResult {
+    if (!rawCatalog?.trim()) {
+        return lookupHotmartAffiliateLink(rawUrl, rawAllowlist)
+    }
+
+    const resolution = resolveHotmartOffer(rawUrl, rawCatalog)
+    if (resolution.status === "matched") {
+        return {
+            affiliateUrl: resolution.affiliateUrl,
+            productSlug: resolution.productSlug,
+            source: "operator_allowlist",
+        }
+    }
+    if (resolution.status === "inactive") {
+        throw new HotmartLookupError("inactive_offer")
+    }
+    if (resolution.status === "ambiguous") {
+        throw new HotmartLookupError("ambiguous_offer")
+    }
+    if (resolution.status === "enrollment_required") {
+        throw new HotmartLookupError("enrollment_required")
+    }
+
+    // Pending affiliation/offers and absent products are valid misses. A later
+    // queue integration can handle these without ever returning a wrong link.
+    throw new HotmartLookupError("not_found")
 }

@@ -34,6 +34,40 @@ const PRODUCT = "https://hotmart.com/pt-br/products/example-course?off=abc123"
 const ALLOWLIST = JSON.stringify({
     "slug:example-course": "https://go.hotmart.com/ISSUED",
 })
+const CATALOG = JSON.stringify({
+    version: 1,
+    externalHosts: [],
+    products: [
+        {
+            productId: "product-1",
+            slug: "example-course",
+            aliases: [
+                { value: "slug:example-course", ownerVerified: true },
+                {
+                    value: "https://hotmart.com/products/example-course",
+                    ownerVerified: true,
+                },
+            ],
+            affiliationStatus: "approved",
+            offers: [
+                {
+                    offerId: "offer-basic",
+                    aliases: [{ value: "abc123", ownerVerified: true }],
+                    status: "active",
+                    links: [
+                        {
+                            url: "https://go.hotmart.com/ISSUED-BASIC",
+                            aliases: [],
+                            kind: "standard",
+                            status: "active",
+                            ownerVerified: true,
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+})
 
 function call(
     body: unknown,
@@ -62,6 +96,7 @@ function call(
 describe("POST /api/affiliates/hotmart", () => {
     beforeEach(() => {
         process.env.HOTMART_AFFILIATE_LINKS = ALLOWLIST
+        delete process.env.HOTMART_AFFILIATE_CATALOG
         rateLimit.mockResolvedValue({
             success: true,
             limit: 5,
@@ -81,6 +116,43 @@ describe("POST /api/affiliates/hotmart", () => {
         expect(body.data.affiliateUrl).not.toContain("owner")
         expect(fetchSpy).not.toHaveBeenCalled()
         fetchSpy.mockRestore()
+    })
+
+    it("serves an exact catalog offer while retaining the successful envelope", async () => {
+        process.env.HOTMART_AFFILIATE_CATALOG = CATALOG
+        const response = await call({ url: PRODUCT })
+        const body = await response.json()
+
+        expect(response.status).toBe(200)
+        expect(body).toMatchObject({
+            success: true,
+            data: {
+                affiliateUrl: "https://go.hotmart.com/ISSUED-BASIC",
+                productSlug: "example-course",
+                source: "operator_allowlist",
+            },
+        })
+    })
+
+    it("does not use the legacy default when a catalog variant is unconfigured", async () => {
+        process.env.HOTMART_AFFILIATE_CATALOG = CATALOG
+        const response = await call({
+            url: "https://hotmart.com/products/example-course?off=unknown",
+        })
+
+        expect(response.status).toBe(404)
+        expect((await response.json()).code).toBe("not_found")
+    })
+
+    it("returns a blocked response for a product without approved affiliation", async () => {
+        process.env.HOTMART_AFFILIATE_CATALOG = CATALOG.replace(
+            '"affiliationStatus":"approved"',
+            '"affiliationStatus":"not_affiliated"'
+        )
+        const response = await call({ url: PRODUCT })
+
+        expect(response.status).toBe(409)
+        expect((await response.json()).code).toBe("enrollment_required")
     })
 
     it("fails closed when no allowlist is configured", async () => {
