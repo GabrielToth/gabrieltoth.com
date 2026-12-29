@@ -134,6 +134,73 @@ describe("POST /api/affiliates/hotmart", () => {
         })
     })
 
+    it("serves an explicitly approved long destination URL from the public route", async () => {
+        const catalog = JSON.parse(CATALOG)
+        catalog.externalHosts = ["producer.example"]
+        catalog.products[0].offers[0].links = [
+            {
+                url: "https://producer.example/course/standard",
+                aliases: [],
+                kind: "standard",
+                status: "active",
+                ownerVerified: true,
+            },
+            {
+                url: "https://producer.example/course/long-destination?campaign=approved",
+                aliases: [],
+                kind: "dynamic_destination",
+                status: "active",
+                ownerVerified: true,
+                dynamicDestinationAuthorized: true,
+            },
+        ]
+        process.env.HOTMART_AFFILIATE_CATALOG = JSON.stringify(catalog)
+        const fetchSpy = vi.spyOn(globalThis, "fetch")
+
+        const response = await call({
+            url: "https://producer.example/course/long-destination?campaign=approved",
+        })
+
+        expect(response.status).toBe(200)
+        expect((await response.json()).data.affiliateUrl).toBe(
+            "https://producer.example/course/long-destination?campaign=approved"
+        )
+        expect(fetchSpy).not.toHaveBeenCalled()
+        fetchSpy.mockRestore()
+    })
+
+    it("blocks ambiguous catalog destinations through the public route", async () => {
+        const catalog = JSON.parse(CATALOG)
+        catalog.externalHosts = ["producer.example"]
+        catalog.products[0].offers[0].links.push({
+            url: "https://producer.example/course/second-destination",
+            aliases: [],
+            kind: "producer_alternative",
+            status: "active",
+            ownerVerified: true,
+        })
+        process.env.HOTMART_AFFILIATE_CATALOG = JSON.stringify(catalog)
+
+        const response = await call({ url: PRODUCT })
+
+        expect(response.status).toBe(409)
+        expect((await response.json()).code).toBe("ambiguous_offer")
+    })
+
+    it("does not resolve an unlisted external destination", async () => {
+        process.env.HOTMART_AFFILIATE_CATALOG = CATALOG
+        const fetchSpy = vi.spyOn(globalThis, "fetch")
+
+        const response = await call({
+            url: "https://unlisted.example/course/long-destination",
+        })
+
+        expect(response.status).toBe(404)
+        expect((await response.json()).code).toBe("not_found")
+        expect(fetchSpy).not.toHaveBeenCalled()
+        fetchSpy.mockRestore()
+    })
+
     it("does not use the legacy default when a catalog variant is unconfigured", async () => {
         process.env.HOTMART_AFFILIATE_CATALOG = CATALOG
         const response = await call({

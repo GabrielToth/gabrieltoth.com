@@ -86,6 +86,33 @@ const CATALOG = JSON.stringify({
     ],
 })
 
+const createTwoDestinationCatalog = (secondLinkStatus = "active") => {
+    const catalog = JSON.parse(CATALOG)
+    catalog.products[0].offers[0].links = [
+        {
+            url: "https://producer.example/course/standard",
+            aliases: [
+                {
+                    value: "https://producer.example/course/standard-alias",
+                    ownerVerified: true,
+                },
+            ],
+            kind: "standard",
+            status: "active",
+            ownerVerified: true,
+        },
+        {
+            url: "https://producer.example/course/long-destination?campaign=approved",
+            aliases: [],
+            kind: "dynamic_destination",
+            status: secondLinkStatus,
+            ownerVerified: true,
+            dynamicDestinationAuthorized: true,
+        },
+    ]
+    return JSON.stringify(catalog)
+}
+
 describe("hotmart allowlist lookup", () => {
     it("normalizes locale, host, and query to the canonical product", () => {
         expect(
@@ -333,6 +360,51 @@ describe("Hotmart verified offer catalog", () => {
             affiliateUrl: "https://go.hotmart.com/ISSUED-BASIC",
             offerId: "offer-basic",
         })
+    })
+
+    it("selects an exact approved destination URL when an offer has multiple active links", () => {
+        expect(
+            resolveHotmartOffer(
+                "https://producer.example/course/long-destination?campaign=approved",
+                createTwoDestinationCatalog()
+            )
+        ).toMatchObject({
+            status: "matched",
+            affiliateUrl:
+                "https://producer.example/course/long-destination?campaign=approved",
+            linkKind: "dynamic_destination",
+        })
+    })
+
+    it("selects a registered alias when an offer has multiple active links", () => {
+        expect(
+            resolveHotmartOffer(
+                "https://producer.example/course/standard-alias",
+                createTwoDestinationCatalog()
+            )
+        ).toMatchObject({
+            status: "matched",
+            affiliateUrl: "https://producer.example/course/standard",
+            linkKind: "standard",
+        })
+    })
+
+    it("does not fall through from an exact inactive destination URL to another active link", () => {
+        expect(
+            resolveHotmartOffer(
+                "https://producer.example/course/long-destination?campaign=approved",
+                createTwoDestinationCatalog("inactive")
+            )
+        ).toMatchObject({ status: "inactive", offerId: "offer-basic" })
+    })
+
+    it("blocks an offer with multiple active links when no exact link or alias is selected", () => {
+        expect(
+            resolveHotmartOffer(
+                "https://hotmart.com/products/example-course?off=abc123",
+                createTwoDestinationCatalog()
+            )
+        ).toEqual({ status: "ambiguous", productSlug: "example-course" })
     })
 
     it("matches an explicitly authorized dynamic destination with its price query", () => {

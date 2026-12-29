@@ -522,8 +522,8 @@ export function resolveHotmartOffer(
             productSlug: product.slug,
             offerId: offer.offerId,
         }
-    const linksForAlias = offer.links.filter(link =>
-        link.aliases.includes(alias)
+    const linksForAlias = offer.links.filter(
+        link => link.url === alias || link.aliases.includes(alias)
     )
     const links = (linksForAlias.length ? linksForAlias : offer.links).filter(
         link => link.status === "active" && link.ownerVerified
