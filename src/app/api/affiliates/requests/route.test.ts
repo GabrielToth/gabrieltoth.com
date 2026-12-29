@@ -200,22 +200,19 @@ describe("POST /api/affiliates/requests", () => {
     it.each([
         ["missing", ""],
         ["weak", "short-operator-token"],
-    ])(
-        "does not enqueue a %s-token platform request",
-        async (_name, token) => {
-            vi.stubEnv("AFFILIATE_OPERATOR_TOKEN_SHOPEE", token)
-            const response = await POST(
-                publicRequest({
-                    action: "submit",
-                    platform: "shopee",
-                    url: validProducts.shopee,
-                })
-            )
-            expect(response.status).toBe(200)
-            expect(await response.json()).toEqual({ status: "unavailable" })
-            expect(rpcMock).not.toHaveBeenCalled()
-        }
-    )
+    ])("does not enqueue a %s-token platform request", async (_name, token) => {
+        vi.stubEnv("AFFILIATE_OPERATOR_TOKEN_SHOPEE", token)
+        const response = await POST(
+            publicRequest({
+                action: "submit",
+                platform: "shopee",
+                url: validProducts.shopee,
+            })
+        )
+        expect(response.status).toBe(200)
+        expect(await response.json()).toEqual({ status: "unavailable" })
+        expect(rpcMock).not.toHaveBeenCalled()
+    })
 
     it("does not enqueue when the selected platform token is duplicated", async () => {
         vi.stubEnv("AFFILIATE_OPERATOR_TOKEN_HOTMART", operatorTokens.shopee)
