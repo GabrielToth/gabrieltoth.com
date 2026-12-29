@@ -1,0 +1,25 @@
+{
+    "manifest_version": 3,
+    "name": "Affiliate Operator Assistant",
+    "version": "0.1.0",
+    "description": "A user-triggered form helper for owner-approved affiliate link registration.",
+    "minimum_chrome_version": "102",
+    "permissions": ["activeTab", "scripting", "storage"],
+    "host_permissions": [
+        "https://mercadolivre.com.br/*",
+        "https://*.mercadolivre.com.br/*",
+        "https://mercadolivre.com/*",
+        "https://*.mercadolivre.com/*",
+        "https://hotmart.com/*",
+        "https://*.hotmart.com/*",
+        "http://127.0.0.1:4317/*"
+    ],
+    "background": {
+        "service_worker": "src/background.js",
+        "type": "module"
+    },
+    "action": {
+        "default_title": "Affiliate Operator Assistant",
+        "default_popup": "src/popup.html"
+    }
+}
