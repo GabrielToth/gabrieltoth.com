@@ -353,10 +353,6 @@ BEGIN
         v_capability_expires_at := v_req.expires_at;
     END IF;
 
-    IF v_capability_expires_at <= NOW() THEN
-        RETURN jsonb_build_object('status', 'expired');
-    END IF;
-
     IF v_req.status IN ('pending', 'claimed') AND v_req.expires_at <= NOW() THEN
         UPDATE public.affiliate_requests
         SET status = 'expired', lease_hash = NULL, lease_expires_at = NULL, updated_at = NOW()
@@ -370,6 +366,10 @@ BEGIN
             WHERE platform = v_req.platform AND client_hash = v_req.client_hash;
         END IF;
         v_req.status := 'expired';
+    END IF;
+
+    IF v_capability_expires_at <= NOW() THEN
+        RETURN jsonb_build_object('status', 'expired');
     END IF;
 
     RETURN jsonb_build_object(
