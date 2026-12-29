@@ -8,6 +8,8 @@ import {
     finishClaim,
     importCatalogFile,
     loadCatalog,
+    readLocalClaim,
+    reviewLocalClaim,
     loadSettings,
     registerPair,
     revokePair,
@@ -16,6 +18,14 @@ import {
 import { automaticPartnerPlatforms } from "./partner-adapter.mjs"
 import { runAutomaticWorkerOnce } from "./worker.mjs"
 import { PLATFORMS } from "./platforms.mjs"
+import {
+    loadFormConfig,
+    openDedicatedChromiumProfile,
+    openDedicatedLoginProfile,
+    saveFormConfig,
+} from "./form-adapter.mjs"
+import { notifyLocal, runFormWorkerOnce } from "./form-worker.mjs"
+import { readFile } from "node:fs/promises"
 
 const CONFIRMATION = "I VERIFIED AND APPROVE"
 const args = process.argv.slice(2)
@@ -54,6 +64,10 @@ Usage:
   node ${basename(import.meta.filename)} worker enable <aliexpress|shopee>
   node ${basename(import.meta.filename)} worker disable <aliexpress|shopee>
   node ${basename(import.meta.filename)} worker once <aliexpress|shopee>
+  node ${basename(import.meta.filename)} form configure <mercado-livre|hotmart> <local-config.json>
+  node ${basename(import.meta.filename)} form login <mercado-livre|hotmart>
+  node ${basename(import.meta.filename)} form once <mercado-livre|hotmart>
+  node ${basename(import.meta.filename)} form review|release <mercado-livre|hotmart>
 
 Platforms: ${PLATFORMS.join(", ")}
 Tokens are read from the per-platform AFFILIATE_OPERATOR_TOKEN_* environment variables.
@@ -126,6 +140,121 @@ async function main() {
             `Completed fresh ${platform} request ${completed.id} for the exact claimed source.\n`
         )
         return
+    }
+
+    if (command === "form") {
+        const [action, platform, file] = rest
+        if (!["mercado-livre", "hotmart"].includes(platform))
+            throw new Error("Form actions support mercado-livre or hotmart")
+        if (action === "configure" && rest.length === 3) {
+            const config = JSON.parse(await readFile(file, "utf8"))
+            const saved = await saveFormConfig(root, platform, config)
+            stdout.write(
+                `Saved the exact ${platform} generator origin, path, and selectors under ${root}/forms/.\n`
+            )
+            return saved
+        }
+        if (action === "login" && rest.length === 2) {
+            const config = await loadFormConfig(root, platform)
+            stdout.write(
+                `Opening the dedicated local ${platform} profile. Sign in yourself, resolve any platform challenge manually, then close the browser window. The tool will not read credentials or cookies.\n`
+            )
+            await openDedicatedLoginProfile({
+                dataDir: root,
+                platform,
+                url: `${config.origin}${config.path}`,
+            })
+            return
+        }
+        if (action === "review" && rest.length === 2) {
+            const claim = await readLocalClaim({ platform, dataDir: root })
+            await confirm(
+                `Review held request ${claim.id} for ${platform}. Confirm that you verified the signed-in owner and any required enrollment or producer approval manually in the official account, and no agreement was accepted by this tool.`
+            )
+            await reviewLocalClaim({ platform, dataDir: root })
+            stdout.write(
+                `Marked ${claim.id} reviewed. Run form once to continue.\n`
+            )
+            return
+        }
+        if (action === "release" && rest.length === 2) {
+            const settings = await loadSettings(root)
+            const result = await finishClaim({
+                ...settings,
+                platform,
+                action: "release",
+                dataDir: root,
+            })
+            stdout.write(`Released ${result.id} (${platform}).\n`)
+            return
+        }
+        if (action === "once" && rest.length === 2) {
+            const config = await loadFormConfig(root, platform)
+            const settings = await loadSettings(root)
+            const open = () =>
+                openDedicatedChromiumProfile({
+                    dataDir: root,
+                    platform,
+                    url: `${config.origin}${config.path}`,
+                })
+            const result = await runFormWorkerOnce({
+                settings,
+                platform,
+                dataDir: root,
+                browser: open,
+                onClaimed: claim => {
+                    notifyLocal(
+                        `Pending request notification: ${claim.id} (${platform}) was claimed for local review.`,
+                        {
+                            write: text => stdout.write(text),
+                            beep: stdout.isTTY,
+                        }
+                    )
+                },
+                confirm: async ({ sourceUrl, identity }) => {
+                    await confirm(
+                        `Use the verified account and the configured ${platform} form for claimed source ${sourceUrl} (identity ${identity}). Only the exact source field will be filled; the platform form will not be submitted.`
+                    )
+                    return true
+                },
+                waitForOperator: async () => {
+                    if (!stdin.isTTY || !stdout.isTTY)
+                        throw new Error(
+                            "Form generation requires an interactive terminal"
+                        )
+                    const readline = createInterface({
+                        input: stdin,
+                        output: stdout,
+                    })
+                    try {
+                        await readline.question(
+                            "Review the exact source and offer in Chromium, submit the official form yourself if eligible, then press Enter here.\n"
+                        )
+                    } finally {
+                        readline.close()
+                    }
+                },
+            })
+            if (result.status === "empty") {
+                stdout.write(`No ${platform} requests are ready.\n`)
+                return
+            }
+            if (result.status === "held") {
+                notifyLocal(
+                    `Local notification: request ${result.id} is on hold. ${result.reason}\nUse form review after manual approval, or form release.`,
+                    { write: text => stdout.write(text), beep: stdout.isTTY }
+                )
+                return
+            }
+            notifyLocal(
+                `Local notification: completed fresh ${platform} request ${result.id}.`,
+                { write: text => stdout.write(text), beep: stdout.isTTY }
+            )
+            return
+        }
+        throw new Error(
+            "Use form configure <platform> <file>, form login|once|review|release <platform>"
+        )
     }
 
     if (command === "catalog") {

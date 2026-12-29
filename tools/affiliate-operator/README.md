@@ -40,6 +40,46 @@ node tools/affiliate-operator/cli.mjs revoke hotmart https://hotmart.com/pt-br/p
 
 Mercado Livre and Hotmart generation stays in their official signed-in interfaces. Hotmart's normal or alternate/dynamic link is pasted exactly as issued and paired with the exact product/offer URL. AliExpress and Shopee use manual operator-provided pairs here. No URL is synthesized or rewritten.
 
+## Controlled Mercado Livre and Hotmart form worker
+
+The optional local form worker uses a dedicated Playwright Chromium profile for one exact official generator page. It stays disabled unless the operator configures a form and runs the one-shot command. No account, cookie, password, or browser storage is read by the tool. The signed-in profile is stored under the local operator data directory and is used only by Chromium.
+
+Use the official account UI yourself to identify the current generator page, exact displayed owner identity, product/offer identity field, eligibility indicator, result field, and any challenge indicator. Create a local JSON file outside the repository, for example `~/ml-form.json`:
+
+```json
+{
+    "origin": "https://www.mercadolivre.com.br",
+    "path": "/REPLACE_WITH_THE_EXACT_GENERATOR_PATH_FROM_THE_OFFICIAL_UI",
+    "ownerValue": "REPLACE_WITH_THE_EXACT_OWNER_LABEL_SHOWN_IN_YOUR_ACCOUNT",
+    "eligibleValue": "REPLACE_WITH_THE_EXACT_ELIGIBLE_STATUS_TEXT",
+    "identityMode": "path-tail",
+    "selectors": {
+        "source": "REPLACE_WITH_EXACT_SOURCE_INPUT_SELECTOR",
+        "identity": "REPLACE_WITH_EXACT_PRODUCT_ID_SELECTOR",
+        "owner": "REPLACE_WITH_EXACT_OWNER_LABEL_SELECTOR",
+        "eligibility": "REPLACE_WITH_EXACT_ELIGIBILITY_SELECTOR",
+        "result": "REPLACE_WITH_EXACT_NEW_LINK_SELECTOR",
+        "challenge": "REPLACE_WITH_EXACT_CHALLENGE_INDICATOR_SELECTOR"
+    }
+}
+```
+
+For Hotmart, use an official account origin and set `identityMode` to `query:off`, `query:offer`, `query:id`, or `path-tail`, according to the exact product/offer URL in the request. Each configured selector must match one element. The origin must be HTTPS on the selected platform's official domain; the path is stored and checked exactly. Configuration files contain no credentials or profile data.
+
+```sh
+node tools/affiliate-operator/cli.mjs form configure mercado-livre ~/ml-form.json
+node tools/affiliate-operator/cli.mjs form login mercado-livre
+node tools/affiliate-operator/cli.mjs form once mercado-livre
+```
+
+`form login` opens the separate local browser profile. Sign in yourself, complete any platform challenge yourself, and close the browser window. `form once` claims at most one request, opens only the exact configured origin/path, verifies the configured owner, product/offer identity, and eligibility value, asks for explicit operator approval, and fills only the configured source field. The operator reviews and submits the official form manually. The CLI then verifies that the owner and product/offer identity still match and that a fresh result appeared on an allowed platform destination. It completes only that same lease and source. It does not click submit, enroll, accept terms, enter credentials, access cookies, purchase, or call a private marketplace endpoint.
+
+If the configured owner identity or eligibility value is absent or different, the request is saved as a local hold without filling or submitting the form. Verify the account, resolve enrollment or producer approval manually in the official UI, then use `form review` to explicitly clear the local hold and `form once` to retry. Use `form release` to release the held queue lease. Review records operator intent only; it cannot accept an agreement or establish platform eligibility. A visible login/session challenge or page redirect fails closed and attempts to release the lease.
+
+The CLI prints a local pending/completion/hold notification and emits a terminal bell when attached to a TTY. No external notification service is used. For an already-issued HotLink or an authorized alternate destination, use the existing `complete`, `register`, or verified catalog workflow and copy the exact link from the official account. Those manual paths remain available when a generator does not expose a new result field.
+
+No Mercado Livre partner endpoint or Hotmart generation contract is configured by this repository. The `createLicensedPartnerAdapter` interface accepts an injected transport only for a future officially provisioned contract and checks exact HTTPS origin, source, platform, and returned destination. It does not invent or call an endpoint. The existing automatic partner worker remains limited to documented AliExpress and Shopee routes.
+
 ## Catalog preload
 
 Prepare a local JSON array. `verified: true` means the operator has checked the exact product/offer identity and confirmed the affiliate URL was issued to the account.
@@ -90,7 +130,7 @@ node tools/affiliate-operator/cli.mjs worker disable shopee
 
 `worker enable` requires the owner confirmation phrase and stores only the selected platform in the owner-only settings file. Each `worker once` can claim at most one exact queue item. It sends that exact source URL to the documented API using a no-store request with redirects and ambient credentials disabled, validates the returned affiliate URL against the same platform allowlist, and completes the same lease. A failed generation attempts to release the lease. If completion fails, the existing lease remains for explicit operator reconciliation. Shopee's documented exact owner-issued fallback map may be returned when the official API is unavailable; the API response must still be successful and contain a valid Shopee URL.
 
-This unattended path is limited to these two contracted partner routes. Mercado Livre and Hotmart stay owner-confirmed/manual because this toolkit has no approved automated generation contract for them. The extension continues to fill only the currently focused text field after a user click; it does not submit forms or read results. No sign-in, terms acceptance, enrollment, credential entry, cookies, CAPTCHA handling, purchases, or private marketplace endpoints are automated.
+This unattended path is limited to these two contracted partner routes. Mercado Livre and Hotmart use the separate operator-controlled one-shot form worker above; the worker requires a human to submit the official form. The extension continues to fill only the currently focused text field after a user click; it does not submit forms or read results. No sign-in, terms acceptance, enrollment, credential entry, cookies, CAPTCHA handling, purchases, or private marketplace endpoints are automated.
 
 ## Queue protocol expected by the worker
 
@@ -111,5 +151,7 @@ node --test tools/affiliate-operator/test/*.test.mjs tools/affiliate-operator/ex
 ```
 
 Tests use fictitious URLs/tokens and mocked `fetch`; they do not contact marketplace accounts or the website API.
+
+Controlled form tests use deterministic local fake pages and selector fixtures. When Chromium is available, one test launches it against a local fake page; no real accounts or marketplace interaction are used.
 
 Partner worker tests also verify the fixed documented endpoint paths, exact claimed source payload, no-store and redirect protections, explicit opt-in, and rejection of unavailable or cross-platform results.

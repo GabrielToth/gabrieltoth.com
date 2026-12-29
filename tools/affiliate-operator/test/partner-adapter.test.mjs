@@ -1,6 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import {
+    createLicensedPartnerAdapter,
     automaticPartnerPlatforms,
     generatePartnerLink,
 } from "../partner-adapter.mjs"
@@ -13,6 +14,70 @@ const jsonResponse = (body, status = 200) =>
 
 test("exposes only documented licensed partner adapters", () => {
     assert.deepEqual(automaticPartnerPlatforms(), ["aliexpress", "shopee"])
+})
+
+test("reusable licensed adapter binds injected Mercado Livre transport to exact origin and source", async () => {
+    const calls = []
+    const adapter = createLicensedPartnerAdapter({
+        platform: "mercado-livre",
+        origin: "https://partner.example.test",
+        transport: async request => {
+            calls.push(request)
+            return {
+                origin: request.origin,
+                platform: request.platform,
+                sourceUrl: request.sourceUrl,
+                affiliateUrl: "https://mercadolivre.com.br/sec/OWNER-ISSUED",
+            }
+        },
+    })
+    const sourceUrl = "https://www.mercadolivre.com.br/item/MLB123"
+    const result = await adapter({ sourceUrl, approved: true })
+    assert.deepEqual(calls, [
+        {
+            origin: "https://partner.example.test",
+            platform: "mercado-livre",
+            sourceUrl,
+        },
+    ])
+    assert.equal(result.sourceUrl, sourceUrl)
+    assert.equal(result.platform, "mercado-livre")
+})
+
+test("future licensed adapter rejects unsafe origin, unapproved use, and mismatched results", async () => {
+    assert.throws(
+        () =>
+            createLicensedPartnerAdapter({
+                platform: "mercado-livre",
+                origin: "http://partner.example.test",
+                transport: async () => ({}),
+            }),
+        /HTTPS origin/u
+    )
+    const adapter = createLicensedPartnerAdapter({
+        platform: "mercado-livre",
+        origin: "https://partner.example.test",
+        transport: async request => ({
+            origin: request.origin,
+            platform: request.platform,
+            sourceUrl: "https://www.mercadolivre.com.br/item/OTHER",
+            affiliateUrl: "https://mercadolivre.com.br/sec/OWNER-ISSUED",
+        }),
+    })
+    await assert.rejects(
+        adapter({
+            sourceUrl: "https://www.mercadolivre.com.br/item/MLB123",
+            approved: false,
+        }),
+        /approved exact source/u
+    )
+    await assert.rejects(
+        adapter({
+            sourceUrl: "https://www.mercadolivre.com.br/item/MLB123",
+            approved: true,
+        }),
+        /did not match/u
+    )
 })
 
 test("requires explicit approval and a valid exact source before transport", async () => {

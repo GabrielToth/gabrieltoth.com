@@ -326,6 +326,11 @@ export async function finishClaim({
         now,
         action !== "complete"
     )
+    if (action === "complete" && claim.heldReason && !claim.reviewedAt) {
+        throw new Error(
+            "This claim is on hold; review it after resolving enrollment or producer approval"
+        )
+    }
     const body = {
         action,
         platform,
@@ -344,6 +349,36 @@ export async function finishClaim({
     const { unlink } = await import("node:fs/promises")
     await unlink(path)
     return { action, platform, id: claim.id }
+}
+
+export async function readLocalClaim({ platform, dataDir, now = Date.now }) {
+    const { claim } = await readClaim(dataDir, platform, now)
+    return {
+        id: claim.id,
+        platform: claim.platform,
+        url: claim.url,
+        claimedAt: claim.claimedAt,
+        heldReason: claim.heldReason ?? null,
+        reviewedAt: claim.reviewedAt ?? null,
+    }
+}
+
+export async function holdLocalClaim({ platform, dataDir, reason }) {
+    const { path, claim } = await readClaim(dataDir, platform)
+    claim.heldReason = String(reason).slice(0, 256)
+    delete claim.reviewedAt
+    await writeFile(path, `${JSON.stringify(claim)}\n`, { mode: 0o600 })
+    await chmod(path, 0o600)
+    return { id: claim.id, platform, held: true }
+}
+
+export async function reviewLocalClaim({ platform, dataDir }) {
+    const { path, claim } = await readClaim(dataDir, platform)
+    if (!claim.heldReason) throw new Error("The local claim is not on hold")
+    claim.reviewedAt = Date.now()
+    await writeFile(path, `${JSON.stringify(claim)}\n`, { mode: 0o600 })
+    await chmod(path, 0o600)
+    return { id: claim.id, platform, reviewed: true }
 }
 
 export async function registerPair({

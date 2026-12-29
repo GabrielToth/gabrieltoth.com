@@ -16,6 +16,66 @@ const PARTNER_ROUTES = Object.freeze({
     }),
 })
 
+/**
+ * Build a reusable adapter only after an officially licensed transport exists.
+ * The caller supplies the transport and exact HTTPS origin; this module does
+ * not invent or contact a marketplace endpoint.
+ */
+export function createLicensedPartnerAdapter({ platform, origin, transport }) {
+    let approvedOrigin
+    try {
+        const parsed = new URL(origin)
+        if (
+            parsed.protocol !== "https:" ||
+            parsed.origin !== origin ||
+            parsed.username ||
+            parsed.password ||
+            parsed.port
+        )
+            throw new Error()
+        approvedOrigin = parsed.origin
+    } catch {
+        throw new Error("Licensed adapter requires one exact HTTPS origin")
+    }
+    if (!PARTNER_PLATFORMS.includes(platform))
+        throw new Error("Unsupported licensed partner platform")
+    if (typeof transport !== "function")
+        throw new Error("Licensed adapter requires an injected transport")
+    return async ({ sourceUrl, approved = false }) => {
+        if (approved !== true || !validateSourceUrl(platform, sourceUrl))
+            throw new Error(
+                "Licensed partner generation requires an approved exact source"
+            )
+        const result = await transport({
+            origin: approvedOrigin,
+            platform,
+            sourceUrl,
+        })
+        if (
+            result?.origin !== approvedOrigin ||
+            result?.platform !== platform ||
+            result?.sourceUrl !== sourceUrl ||
+            !validatePair(platform, sourceUrl, result?.affiliateUrl)
+        ) {
+            throw new Error(
+                "Licensed partner result did not match its approved origin and source"
+            )
+        }
+        return {
+            platform,
+            sourceUrl,
+            affiliateUrl: result.affiliateUrl,
+        }
+    }
+}
+
+const PARTNER_PLATFORMS = Object.freeze([
+    "mercado-livre",
+    "hotmart",
+    "aliexpress",
+    "shopee",
+])
+
 async function readPartnerJson(response) {
     if (
         !(response.headers.get("content-type") || "")
