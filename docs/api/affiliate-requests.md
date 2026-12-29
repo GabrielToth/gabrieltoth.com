@@ -54,16 +54,23 @@ IDs, other submissions, or operator information. Requests are JSON only,
 limited to 8 KiB, same-origin, rate limited, and returned with `no-store`.
 Product and destination URLs must use HTTPS, match the selected platform, and
 contain no credentials, fragment, sensitive query fields, or control chars.
-Submission requests use the shared application rate limiter. Status checks are
-keyed by the 256-bit capability and do not use the lower shared submit limit.
-The endpoint never fetches customer URLs.
+Submissions use the shared application limit of 5 requests per 15 minutes.
+Status checks allow 40 requests per 15 minutes per capability and 240 requests
+per 15 minutes per trusted client. Both keys are hashed before storage. The
+client limit prevents random capability probes from creating fresh buckets;
+the per-capability limit prevents one leaked token from consuming a visitor's
+whole budget. When a status check is limited, the generic response includes a
+bounded `retryAfterSeconds` value. The endpoint never fetches customer URLs.
 
 ## Operator requests
 
 Operator calls use `Authorization: Bearer <token>` with the server-side token
 for the request's platform. There is no cookie or browser-session fallback.
 Use a unique, randomly generated token of at least 32 characters for each
-platform.
+platform. Configured platform tokens must be mutually distinct; ambiguous
+configuration causes operator requests to be rejected. Authenticated operator
+requests are limited to 120 per token and platform per 15 minutes before any
+database work.
 
 ```text
 AFFILIATE_OPERATOR_TOKEN_MERCADO_LIVRE

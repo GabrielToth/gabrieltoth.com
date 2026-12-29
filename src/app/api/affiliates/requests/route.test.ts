@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { rpcMock, rateLimitMock, clientIpMock } = vi.hoisted(() => ({
+const { rpcMock, rateLimitMock } = vi.hoisted(() => ({
     rpcMock: vi.fn(),
     rateLimitMock: vi.fn(),
-    clientIpMock: vi.fn(),
 }))
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -15,17 +14,18 @@ vi.mock("@/lib/rate-limit", () => ({
     ),
     rateLimitByKey: (...args: unknown[]) => rateLimitMock(...args),
 }))
-vi.mock("@/lib/firewall", () => ({
-    getClientIp: (...args: unknown[]) => clientIpMock(...args),
-}))
-
 import { POST } from "./route"
 import {
     validateAffiliateDestination,
     validateAffiliateProductUrl,
 } from "@/lib/affiliates/request-validation"
 
-const operatorToken = "operator-token-for-tests-with-more-than-32-characters"
+const operatorTokens = {
+    "mercado-livre": "mercado-livre-operator-token-for-tests-over-32-chars",
+    hotmart: "hotmart-operator-token-for-tests-over-32-characters",
+    aliexpress: "aliexpress-operator-token-for-tests-over-32-chars",
+    shopee: "shopee-operator-token-for-tests-over-32-characters",
+} as const
 const validProducts = {
     "mercado-livre": "https://www.mercadolivre.com.br/p/MLB1234567890",
     hotmart: "https://hotmart.com/pt-br/products/example-course",
@@ -46,6 +46,7 @@ interface RequestOptions {
     host?: string
     forwardedHost?: string
     forwardedFor?: string
+    realIp?: string
     cookie?: string
     method?: string
     contentLength?: string
@@ -71,6 +72,7 @@ function request(body: string, options: RequestOptions = {}) {
     if (options.forwardedFor) {
         headers.set("x-forwarded-for", options.forwardedFor)
     }
+    if (options.realIp) headers.set("x-real-ip", options.realIp)
     if (options.cookie) headers.set("cookie", options.cookie)
     if (options.contentLength) {
         headers.set("content-length", options.contentLength)
@@ -92,7 +94,7 @@ function publicRequest(
 function operatorRequest(
     body: Record<string, unknown>,
     platform: keyof typeof validProducts,
-    token = operatorToken
+    token = operatorTokens[platform]
 ) {
     return publicRequest(body, {
         authorization: `Bearer ${token}`,
@@ -114,10 +116,16 @@ describe("POST /api/affiliates/requests", () => {
         vi.stubEnv("AFFILIATE_REQUESTS_ENABLED", "true")
         vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://supabase.example.test")
         vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key")
-        vi.stubEnv("AFFILIATE_OPERATOR_TOKEN_MERCADO_LIVRE", operatorToken)
-        vi.stubEnv("AFFILIATE_OPERATOR_TOKEN_HOTMART", operatorToken)
-        vi.stubEnv("AFFILIATE_OPERATOR_TOKEN_ALIEXPRESS", operatorToken)
-        vi.stubEnv("AFFILIATE_OPERATOR_TOKEN_SHOPEE", operatorToken)
+        vi.stubEnv(
+            "AFFILIATE_OPERATOR_TOKEN_MERCADO_LIVRE",
+            operatorTokens["mercado-livre"]
+        )
+        vi.stubEnv("AFFILIATE_OPERATOR_TOKEN_HOTMART", operatorTokens.hotmart)
+        vi.stubEnv(
+            "AFFILIATE_OPERATOR_TOKEN_ALIEXPRESS",
+            operatorTokens.aliexpress
+        )
+        vi.stubEnv("AFFILIATE_OPERATOR_TOKEN_SHOPEE", operatorTokens.shopee)
         vi.stubEnv("AFFILIATE_REQUEST_TTL_HOURS", "168")
         vi.stubEnv("AFFILIATE_REQUEST_LEASE_SECONDS", "300")
         vi.stubEnv("AFFILIATE_REQUEST_QUEUE_MAX", "500")
@@ -125,7 +133,6 @@ describe("POST /api/affiliates/requests", () => {
         rpcMock.mockReset()
         rpcMock.mockResolvedValue({ data: { status: "pending" }, error: null })
         rateLimitMock.mockReset().mockResolvedValue({ success: true })
-        clientIpMock.mockReset().mockReturnValue("192.0.2.10")
     })
 
     it("fails closed when the feature flag is not enabled or private Supabase config is missing", async () => {
@@ -243,6 +250,7 @@ describe("POST /api/affiliates/requests", () => {
         ],
         ["expired", {}, { status: "expired" }],
         ["rejected", {}, { status: "unavailable" }],
+        ["revoked", {}, { status: "unavailable" }],
         ["unknown", {}, { status: "unavailable" }],
     ])(
         "maps private status %s to the public status contract",
@@ -279,14 +287,23 @@ describe("POST /api/affiliates/requests", () => {
     )
 
     it("does not accept one platform operator token for another platform", async () => {
-        vi.stubEnv(
-            "AFFILIATE_OPERATOR_TOKEN_SHOPEE",
-            "a-different-operator-token-that-is-also-long"
+        const response = await POST(
+            operatorRequest(
+                { action: "claim", platform: "shopee" },
+                "shopee",
+                operatorTokens.hotmart
+            )
         )
+        expect(response.status).toBe(401)
+    })
+
+    it("rejects all operator actions while configured platform credentials are ambiguous", async () => {
+        vi.stubEnv("AFFILIATE_OPERATOR_TOKEN_HOTMART", operatorTokens.shopee)
         const response = await POST(
             operatorRequest({ action: "claim", platform: "shopee" }, "shopee")
         )
         expect(response.status).toBe(401)
+        expect(rpcMock).not.toHaveBeenCalled()
     })
 
     it("claims the oldest platform request with a new opaque lease capability", async () => {
@@ -587,6 +604,100 @@ describe("POST /api/affiliates/requests", () => {
         ).toBe(200)
     })
 
+    it("limits status lookups by a private capability key and exposes a bounded retry delay", async () => {
+        rateLimitMock.mockResolvedValueOnce({
+            success: true,
+        })
+        rateLimitMock.mockResolvedValueOnce({
+            success: false,
+            reset: Date.now() + 75_000,
+        })
+        const denied = await POST(
+            publicRequest({ action: "status", token: "f".repeat(43) })
+        )
+        expect(denied.status).toBe(429)
+        expect(denied.headers.get("cache-control")).toBe("no-store, max-age=0")
+        expect(await denied.json()).toEqual({
+            status: "unavailable",
+            retryAfterSeconds: 75,
+        })
+        expect(rpcMock).not.toHaveBeenCalled()
+
+        rateLimitMock
+            .mockResolvedValueOnce({ success: true })
+            .mockResolvedValueOnce({ success: true })
+        rpcResult({ status: "pending" })
+        const retried = await POST(
+            publicRequest({ action: "status", token: "f".repeat(43) })
+        )
+        expect(retried.status).toBe(200)
+        expect(await retried.json()).toEqual({
+            status: "pending",
+            retryAfterSeconds: 30,
+        })
+        expect(rateLimitMock.mock.calls[1][1]).toEqual({
+            limit: 40,
+            window: "15 m",
+        })
+        const key = rateLimitMock.mock.calls[1][0] as string
+        expect(key).toContain(":/api/affiliates/requests:status")
+        expect(key).not.toContain("f".repeat(43))
+    })
+
+    it("caps arbitrary capability probes by trusted client identity", async () => {
+        rateLimitMock
+            .mockResolvedValueOnce({ success: true })
+            .mockResolvedValueOnce({ success: true })
+            .mockResolvedValueOnce({
+                success: false,
+                reset: Date.now() + 60_000,
+            })
+        rpcResult({ status: "pending" })
+
+        const first = await POST(
+            publicRequest({ action: "status", token: "a".repeat(43) })
+        )
+        const second = await POST(
+            publicRequest({ action: "status", token: "b".repeat(43) })
+        )
+
+        expect(first.status).toBe(200)
+        expect(second.status).toBe(429)
+        expect(rpcMock).toHaveBeenCalledTimes(1)
+        expect(rateLimitMock.mock.calls[0][1]).toEqual({
+            limit: 240,
+            window: "15 m",
+        })
+        expect(rateLimitMock.mock.calls[2][1]).toEqual({
+            limit: 240,
+            window: "15 m",
+        })
+        expect(rateLimitMock.mock.calls[0][0]).toBe(
+            rateLimitMock.mock.calls[2][0]
+        )
+    })
+
+    it("limits authenticated operator work before calling the database", async () => {
+        rateLimitMock.mockResolvedValueOnce({
+            success: false,
+            reset: Date.now() + 1_000,
+        })
+        const response = await POST(
+            operatorRequest({ action: "claim", platform: "shopee" }, "shopee")
+        )
+        expect(response.status).toBe(429)
+        expect(await response.json()).toEqual({
+            status: "unavailable",
+            retryAfterSeconds: expect.any(Number),
+        })
+        expect(rpcMock).not.toHaveBeenCalled()
+        expect(rateLimitMock.mock.calls[0][0]).toContain(":operator:shopee")
+        expect(rateLimitMock.mock.calls[0][1]).toEqual({
+            limit: 120,
+            window: "15 m",
+        })
+    })
+
     it("rejects a concurrent burst after the shared limiter is exceeded", async () => {
         rateLimitMock.mockResolvedValue({ success: false })
         const responses = await Promise.all(
@@ -604,6 +715,30 @@ describe("POST /api/affiliates/requests", () => {
             Array(8).fill(429)
         )
         expect(rpcMock).not.toHaveBeenCalled()
+    })
+
+    it("uses only the Vercel supplied real IP and ignores client forwarded IP values", async () => {
+        vi.stubEnv("VERCEL", "1")
+        rpcResult({ status: "pending" })
+        await POST(
+            publicRequest(
+                {
+                    action: "submit",
+                    platform: "shopee",
+                    url: validProducts.shopee,
+                },
+                {
+                    realIp: "198.51.100.10",
+                    forwardedFor: "127.0.0.1",
+                }
+            )
+        )
+
+        const clientHash = rpcMock.mock.calls[0][1].p_client_hash
+        expect(clientHash).toEqual(expect.stringMatching(/^[a-f0-9]{64}$/))
+        expect(clientHash).not.toBe("127.0.0.1")
+        expect(rateLimitMock.mock.calls[0][0]).toContain("198.51.100.10")
+        expect(rateLimitMock.mock.calls[0][0]).not.toContain("127.0.0.1")
     })
 
     it("handles concurrent duplicate submissions through the atomic dedupe RPC", async () => {
@@ -668,7 +803,7 @@ describe("POST /api/affiliates/requests", () => {
         const response = await POST(
             request(JSON.stringify({ action: "claim", platform: "shopee" }), {
                 origin: null,
-                cookie: `affiliate_operator_token=${operatorToken}`,
+                cookie: `affiliate_operator_token=${operatorTokens.shopee}`,
             })
         )
         expect(response.status).toBe(401)
@@ -817,7 +952,7 @@ describe("POST /api/affiliates/requests", () => {
         const response = await POST(
             publicRequest(
                 { action: "status", token: "f".repeat(43) },
-                { authorization: `Bearer ${operatorToken}` }
+                { authorization: `Bearer ${operatorTokens.shopee}` }
             )
         )
         expect(response.status).toBe(401)
@@ -839,6 +974,9 @@ describe("POST /api/affiliates/requests", () => {
             })
         )
         expect(response.status).toBe(429)
-        expect(await response.text()).toBe('{"status":"unavailable"}')
+        expect(await response.json()).toEqual({
+            status: "unavailable",
+            retryAfterSeconds: 30,
+        })
     })
 })

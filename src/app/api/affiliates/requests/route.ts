@@ -4,7 +4,6 @@ import {
     randomBytes,
     timingSafeEqual,
 } from "node:crypto"
-import { getClientIp } from "@/lib/firewall"
 import {
     AffiliateRequestPlatform,
     isAffiliateRequestPlatform,
@@ -46,6 +45,9 @@ const NO_STORE_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     Vary: "Authorization, Origin",
 }
+const STATUS_RATE_LIMIT = { limit: 40, window: "15 m" } as const
+const STATUS_CLIENT_RATE_LIMIT = { limit: 240, window: "15 m" } as const
+const OPERATOR_RATE_LIMIT = { limit: 120, window: "15 m" } as const
 
 type RequestBody = Record<string, unknown>
 type RpcObject = Record<string, unknown>
@@ -165,6 +167,29 @@ function operatorEnvName(platform: AffiliateRequestPlatform): string {
     return `AFFILIATE_OPERATOR_TOKEN_${suffix[platform]}`
 }
 
+function configuredOperatorTokens(): string[] {
+    return (
+        [
+            "mercado-livre",
+            "hotmart",
+            "aliexpress",
+            "shopee",
+        ] as AffiliateRequestPlatform[]
+    )
+        .map(platform => process.env[operatorEnvName(platform)])
+        .filter((token): token is string => Boolean(token))
+}
+
+function trustedClientIp(request: NextRequest): string {
+    // Vercel overwrites this platform header with the connection IP. Do not
+    // trust X-Forwarded-For or other client-controlled headers here.
+    if (process.env.VERCEL === "1") {
+        const ip = request.headers.get("x-real-ip")?.trim()
+        if (ip && ip.length <= 128) return ip
+    }
+    return "unattributed-client"
+}
+
 function hasStrongOperatorToken(
     request: NextRequest,
     platform: AffiliateRequestPlatform
@@ -177,6 +202,9 @@ function hasStrongOperatorToken(
     ) {
         return null
     }
+
+    const configuredTokens = configuredOperatorTokens()
+    if (new Set(configuredTokens).size !== configuredTokens.length) return false
 
     const authorization = request.headers.get("authorization") || ""
     const match = /^Bearer ([A-Za-z0-9._~+/-]+)$/i.exec(authorization)
@@ -416,9 +444,9 @@ function operatorAuthorized(
 
 async function publicRateLimit(
     request: NextRequest,
-    action: "submit" | "status"
+    action: "submit"
 ): Promise<boolean> {
-    const ip = getClientIp(request).slice(0, 128)
+    const ip = trustedClientIp(request)
     const rate = await rateLimitByKey(
         buildClientKey({
             ip,
@@ -427,6 +455,14 @@ async function publicRateLimit(
         })
     )
     return rate.success
+}
+
+function limitedResponse(reset: number): NextResponse {
+    const secondsUntilReset = Number.isFinite(reset)
+        ? Math.ceil((reset - Date.now()) / 1000)
+        : 30
+    const retryAfterSeconds = Math.min(3600, Math.max(1, secondsUntilReset))
+    return publicStatus("unavailable", { retryAfterSeconds }, 429)
 }
 
 function validToken(value: unknown): value is string {
@@ -465,7 +501,7 @@ async function handleSubmit(
     }
 
     const token = randomBytes(32).toString("base64url")
-    const clientHash = hashClient(getClientIp(request))
+    const clientHash = hashClient(trustedClientIp(request))
     const result = await callRpc("affiliate_request_submit", {
         p_platform: body.platform,
         p_source_url: body.url,
@@ -492,6 +528,24 @@ async function handleStatus(
 ): Promise<NextResponse> {
     if (!hasSameOrigin(request)) return publicStatus("unavailable", {}, 403)
     if (!validToken(body.token)) return publicStatus("unavailable", {}, 400)
+
+    const clientRate = await rateLimitByKey(
+        buildClientKey({
+            ip: hashClient(trustedClientIp(request)),
+            path: `${PATH}:status:client`,
+        }),
+        STATUS_CLIENT_RATE_LIMIT
+    )
+    if (!clientRate.success) return limitedResponse(clientRate.reset)
+
+    const rate = await rateLimitByKey(
+        buildClientKey({
+            ip: hashToken(body.token),
+            path: `${PATH}:status`,
+        }),
+        STATUS_RATE_LIMIT
+    )
+    if (!rate.success) return limitedResponse(rate.reset)
 
     const result = await callRpc("affiliate_request_status", {
         p_capability_hash: hashToken(body.token),
@@ -523,6 +577,19 @@ async function handleOperator(
     const authorized = operatorAuthorized(request, body.platform)
     if (authorized === null) return publicStatus("disabled", {}, 503)
     if (!authorized) return publicStatus("unavailable", {}, 401)
+
+    const token = /^Bearer ([A-Za-z0-9._~+/-]+)$/i.exec(
+        request.headers.get("authorization") || ""
+    )?.[1]
+    if (!token) return publicStatus("unavailable", {}, 401)
+    const operatorRate = await rateLimitByKey(
+        buildClientKey({
+            ip: hashToken(token),
+            path: `${PATH}:operator:${body.platform}`,
+        }),
+        OPERATOR_RATE_LIMIT
+    )
+    if (!operatorRate.success) return limitedResponse(operatorRate.reset)
 
     const platform = body.platform
     if (body.action === "claim") {
@@ -649,7 +716,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         return publicStatus("unavailable", {}, 400)
     } catch (error) {
         if (error instanceof Error && error.message === "rate_limited") {
-            return publicStatus("unavailable", {}, 429)
+            return publicStatus("unavailable", { retryAfterSeconds: 30 }, 429)
         }
         return publicStatus("unavailable", {}, 503)
     }
