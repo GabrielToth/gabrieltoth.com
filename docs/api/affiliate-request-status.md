@@ -4,7 +4,9 @@ The public affiliates page first uses the platform's existing link-generation or
 
 The request endpoint is optional and is not part of the public affiliate lookup routes. Until it is deployed and configured, the page treats `404` or `503` as disabled and does not claim that a request was accepted.
 
-The page may ask the catalog to recheck Hotmart products only after the existing Hotmart lookup returns `not_found` or `not_configured`. An `invalid_config` response is an operator configuration problem and must not be queued.
+The browser uses the canonical same-origin URL `/api/affiliates/requests/` so production `trailingSlash` settings do not redirect a POST. The endpoint requires a same-origin `Origin` header for public submit and status actions; browser `fetch` supplies it automatically. The exact JSON contract below does not include a CSRF token, and the client must not add extra fields.
+
+The page may ask the catalog to recheck a valid Hotmart product only after the existing lookup returns `404` with `code: "not_found"`. Missing or invalid configuration, inactive offers, ambiguous offers, enrollment requirements, invalid input, and rate limits must not be queued.
 
 ## Submit
 
@@ -35,4 +37,4 @@ Send the opaque token in the JSON body. Do not put it in the URL, browser storag
 
 The response is `{"status":"pending","token":"opaque-token","retryAfterSeconds":5}`, `{"status":"ready","affiliateUrl":"https://..."}`, or one of the terminal states. The client must validate a ready URL as HTTPS and confirm that it belongs to the expected official affiliate destination for the selected platform before displaying it.
 
-The client polls only for a bounded period, keeps the request token in memory, and supports cancellation. It sends no affiliate credentials and performs no platform API call directly.
+The client honors each server-provided `retryAfterSeconds` without polling early, polls for a bounded period, and lets the user resume status checks after a timeout without submitting a duplicate request. The opaque token stays in memory and is never persisted. The client supports cancellation, sends no affiliate credentials, and performs no platform API call directly.

@@ -93,14 +93,43 @@ function isRequestableProductUrl(
     platform: AffiliateRequestPlatform,
     value: string
 ): boolean {
-    if (value.length > 2048) return false
+    if (
+        value.length > 2048 ||
+        value.trim() !== value ||
+        /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/u.test(
+            value
+        )
+    ) {
+        return false
+    }
     try {
         const url = new URL(value)
         if (
             url.protocol !== "https:" ||
             url.username ||
             url.password ||
+            url.hash ||
             url.port ||
+            [...url.searchParams.keys()].some(key =>
+                [
+                    "access_token",
+                    "auth",
+                    "authorization",
+                    "code",
+                    "cookie",
+                    "cpf",
+                    "customer",
+                    "document",
+                    "email",
+                    "key",
+                    "password",
+                    "passphrase",
+                    "phone",
+                    "session",
+                    "signature",
+                    "token",
+                ].includes(key.toLowerCase())
+            ) ||
             /(?:^|\/)(?:account|accounts|cart|carrinho|checkout|login|logout|meus-pedidos|minha-conta|my-account|my-orders|order|orders|pedido|pedidos|perfil|profile|settings|user|users|wishlist)(?:\/|$)/i.test(
                 url.pathname
             )
@@ -112,16 +141,21 @@ function isRequestableProductUrl(
             case "mercado-livre":
                 return (
                     isOfficialHost(url.hostname, MERCADO_LIVRE_HOSTS) &&
-                    /(?:^|\/)ML[A-Z]-?\d{6,}(?:[-/.]|$)/i.test(
-                        url.pathname
-                    )
+                    /(?:^|\/)ML[A-Z]-?\d{6,}(?:[-/.]|$)/i.test(url.pathname)
                 )
             case "hotmart":
-                return (
+                if (
                     ["hotmart.com", "www.hotmart.com"].includes(
                         url.hostname.toLowerCase()
-                    ) &&
-                    /^\/(?:products|product)\/[^/]+(?:\/|$)/i.test(
+                    )
+                ) {
+                    return /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:products|product)\/[^/]+(?:\/|$)/i.test(
+                        url.pathname
+                    )
+                }
+                return (
+                    url.hostname.toLowerCase() === "pay.hotmart.com" &&
+                    /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?[a-z0-9][a-z0-9-]{0,127}\/?$/i.test(
                         url.pathname
                     )
                 )
@@ -158,8 +192,12 @@ export default function AmazonAffiliatePage() {
     const [fallbackError, setFallbackError] = useState<string | null>(null)
     const [isGenerating, setIsGenerating] = useState(false)
     const [showRequestState, setShowRequestState] = useState(false)
-    const { state: requestState, submitRequest, cancelRequest } =
-        useAffiliateRequestStatus()
+    const {
+        state: requestState,
+        submitRequest,
+        cancelRequest,
+        resumeRequest,
+    } = useAffiliateRequestStatus()
 
     const isWaitingForRequest =
         showRequestState &&
@@ -271,9 +309,7 @@ export default function AmazonAffiliatePage() {
                     data.available === false &&
                     data.error === "UNAVAILABLE"
                 ) {
-                    if (
-                        isRequestableProductUrl("shopee", trimmedUrl)
-                    ) {
+                    if (isRequestableProductUrl("shopee", trimmedUrl)) {
                         setFallbackError(t("shopee.noMatchError"))
                         setShowRequestState(true)
                         await submitRequest({
@@ -306,6 +342,7 @@ export default function AmazonAffiliatePage() {
                 const data = (await response.json().catch(() => null)) as {
                     success?: boolean
                     affiliateUrl?: string
+                    error?: string
                 } | null
                 if (response.status === 429) {
                     setError(t("hotmart.rateLimited"))
@@ -322,7 +359,8 @@ export default function AmazonAffiliatePage() {
                 }
                 if (
                     response.status === 502 &&
-                    data?.error === "AliExpress affiliate configuration is missing" &&
+                    data?.error ===
+                        "AliExpress affiliate configuration is missing" &&
                     isRequestableProductUrl("aliexpress", trimmedUrl)
                 ) {
                     setFallbackError(t("aliexpress.serviceUnavailable"))
@@ -396,16 +434,11 @@ export default function AmazonAffiliatePage() {
                 }
                 if (
                     isHotmart &&
-                    ((data?.code === "not_found" && response.status === 404) ||
-                        (data?.code === "not_configured" &&
-                            response.status === 503)) &&
+                    data?.code === "not_found" &&
+                    response.status === 404 &&
                     isRequestableProductUrl("hotmart", trimmedUrl)
                 ) {
-                    setFallbackError(
-                        data.code === "not_found"
-                            ? t("hotmart.notFound")
-                            : t("hotmart.notConfigured")
-                    )
+                    setFallbackError(t("hotmart.notFound"))
                     setShowRequestState(true)
                     await submitRequest({
                         platform: "hotmart",
@@ -590,73 +623,99 @@ export default function AmazonAffiliatePage() {
                             </div>
                         )}
                         {showRequestState && (
-                        <div
-                            id="affiliate-request-status"
-                            aria-live="polite"
-                            aria-atomic="true"
-                            className="space-y-2 text-sm"
-                        >
-                            {requestState.status === "submitting" && (
-                                <p role="status">{t("request.pending")}</p>
-                            )}
-                            {requestState.status === "pending" && (
-                                <div className="space-y-2">
-                                    <h3 className="font-semibold">
-                                        {t("request.pendingTitle")}
-                                    </h3>
-                                    <p role="status">{t("request.waiting")}</p>
-                                    <p>{t("request.pending")}</p>
-                                    <p className="text-muted-foreground">
+                            <div
+                                id="affiliate-request-status"
+                                aria-live="polite"
+                                aria-atomic="true"
+                                className="space-y-2 text-sm"
+                            >
+                                {requestState.status === "submitting" && (
+                                    <p role="status">{t("request.pending")}</p>
+                                )}
+                                {requestState.status === "pending" && (
+                                    <div className="space-y-2">
+                                        <h3 className="font-semibold">
+                                            {t("request.pendingTitle")}
+                                        </h3>
+                                        <p role="status">
+                                            {t("request.waiting")}
+                                        </p>
+                                        <p>{t("request.pending")}</p>
+                                        <p className="text-muted-foreground">
+                                            {t("request.commissionNote")}
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                cancelRequest()
+                                            }}
+                                            className="px-3 py-2 rounded-md border border-border text-foreground"
+                                        >
+                                            {t("request.cancel")}
+                                        </button>
+                                    </div>
+                                )}
+                                {requestState.status === "ready" && (
+                                    <p role="status">
+                                        {t("request.ready")}{" "}
                                         {t("request.commissionNote")}
                                     </p>
+                                )}
+                                {requestState.status === "unavailable" && (
+                                    <p role="alert">
+                                        {t("request.unavailable")}
+                                    </p>
+                                )}
+                                {requestState.status === "expired" && (
+                                    <p role="alert">{t("request.expired")}</p>
+                                )}
+                                {requestState.status === "disabled" && (
+                                    <p role="alert">
+                                        {fallbackError || t("request.disabled")}
+                                    </p>
+                                )}
+                                {requestState.status === "timeout" && (
+                                    <p role="alert">{t("request.timeout")}</p>
+                                )}
+                                {requestState.status === "error" && (
+                                    <p role="alert">{t("request.error")}</p>
+                                )}
+                                {requestState.status === "cancelled" && (
+                                    <p role="status">
+                                        {t("request.cancelled")}
+                                    </p>
+                                )}
+                                {[
+                                    "unavailable",
+                                    "expired",
+                                    "disabled",
+                                    "timeout",
+                                    "error",
+                                    "cancelled",
+                                ].includes(requestState.status) && (
                                     <button
                                         type="button"
                                         onClick={() => {
-                                            cancelRequest()
+                                            if (
+                                                requestState.status ===
+                                                "timeout"
+                                            ) {
+                                                void resumeRequest()
+                                                return
+                                            }
+                                            void resumeRequest().then(
+                                                resumed => {
+                                                    if (!resumed)
+                                                        void onGenerate()
+                                                }
+                                            )
                                         }}
                                         className="px-3 py-2 rounded-md border border-border text-foreground"
                                     >
-                                        {t("request.cancel")}
+                                        {t("request.retry")}
                                     </button>
-                                </div>
-                            )}
-                            {requestState.status === "ready" && (
-                                <p role="status">
-                                    {t("request.ready")} {t("request.commissionNote")}
-                                </p>
-                            )}
-                            {requestState.status === "unavailable" && (
-                                <p role="alert">{t("request.unavailable")}</p>
-                            )}
-                            {requestState.status === "expired" && (
-                                <p role="alert">{t("request.expired")}</p>
-                            )}
-                            {requestState.status === "disabled" && (
-                                <p role="alert">
-                                    {fallbackError || t("request.disabled")}
-                                </p>
-                            )}
-                            {requestState.status === "timeout" && (
-                                <p role="alert">{t("request.timeout")}</p>
-                            )}
-                            {requestState.status === "error" && (
-                                <p role="alert">{t("request.error")}</p>
-                            )}
-                            {requestState.status === "cancelled" && (
-                                <p role="status">{t("request.cancelled")}</p>
-                            )}
-                            {["unavailable", "expired", "disabled", "timeout", "error", "cancelled"].includes(
-                                requestState.status
-                            ) && (
-                                <button
-                                    type="button"
-                                    onClick={() => void onGenerate()}
-                                    className="px-3 py-2 rounded-md border border-border text-foreground"
-                                >
-                                    {t("request.retry")}
-                                </button>
-                            )}
-                        </div>
+                                )}
+                            </div>
                         )}
                     </form>
                 </div>

@@ -97,27 +97,43 @@ describe("affiliate request fallback", () => {
             productUrl
         )
 
-        await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument())
+        await waitFor(() =>
+            expect(screen.getByRole("alert")).toBeInTheDocument()
+        )
+        expect(hook.submitRequest).not.toHaveBeenCalled()
+    })
+
+    it("does not queue product URLs that contain sensitive query values", async () => {
+        const productUrl =
+            "https://hotmart.com/pt-br/products/example-course?off=offer-basic&token=secret"
+        await renderPageWithResponse(
+            jsonResponse({ success: false, code: "not_found" }, 404),
+            productUrl
+        )
+
+        await waitFor(() =>
+            expect(screen.getByRole("alert")).toBeInTheDocument()
+        )
         expect(hook.submitRequest).not.toHaveBeenCalled()
     })
 
     it("does not queue a request after a CSRF or permission rejection", async () => {
         const productUrl =
             "https://www.mercadolivre.com.br/MLB-1234567890-example"
-        const fetchMock = vi.fn().mockResolvedValue(
-            jsonResponse({ error: "Forbidden" }, 403)
-        )
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValue(jsonResponse({ error: "Forbidden" }, 403))
         vi.stubGlobal("fetch", fetchMock)
-        const { default: Page } = await import(
-            "@/app/[locale]/affiliates/page"
-        )
+        const { default: Page } = await import("@/app/[locale]/affiliates/page")
         render(React.createElement(Page))
         fireEvent.change(screen.getByRole("textbox"), {
             target: { value: productUrl },
         })
         fireEvent.click(screen.getByRole("button", { name: /generate/i }))
 
-        await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument())
+        await waitFor(() =>
+            expect(screen.getByRole("alert")).toBeInTheDocument()
+        )
         expect(fetchMock).toHaveBeenCalledTimes(1)
         expect(hook.submitRequest).not.toHaveBeenCalled()
     })
@@ -129,7 +145,9 @@ describe("affiliate request fallback", () => {
             productUrl
         )
 
-        await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument())
+        await waitFor(() =>
+            expect(screen.getByRole("alert")).toBeInTheDocument()
+        )
         expect(hook.submitRequest).not.toHaveBeenCalled()
     })
 
@@ -147,6 +165,26 @@ describe("affiliate request fallback", () => {
             })
         )
     })
+
+    it.each([
+        "https://pay.hotmart.com/en/example-course?off=offer-basic",
+        "https://pay.hotmart.com/example-course?off=offer-basic",
+    ])(
+        "passes an exact Hotmart offer URL through unchanged: %s",
+        async productUrl => {
+            await renderPageWithResponse(
+                jsonResponse({ success: false, code: "not_found" }, 404),
+                productUrl
+            )
+
+            await waitFor(() =>
+                expect(hook.submitRequest).toHaveBeenCalledWith({
+                    platform: "hotmart",
+                    url: productUrl,
+                })
+            )
+        }
+    )
 
     it("queues only explicit unavailable Shopee and missing AliExpress configuration results", async () => {
         const shopeeUrl = "https://shopee.com.br/product/123/456"
@@ -199,8 +237,22 @@ describe("affiliate request fallback", () => {
         expect(hook.submitRequest).not.toHaveBeenCalled()
 
         await renderPageWithResponse(
+            jsonResponse({ success: false, code: "not_configured" }, 503),
+            "https://hotmart.com/pt-br/products/example-course"
+        )
+        await waitFor(() =>
+            expect(screen.getByRole("alert")).toHaveTextContent(
+                /No Hotmart Hotlinks are configured/i
+            )
+        )
+        expect(hook.submitRequest).not.toHaveBeenCalled()
+
+        await renderPageWithResponse(
             jsonResponse(
-                { success: false, error: "AliExpress affiliate service unavailable" },
+                {
+                    success: false,
+                    error: "AliExpress affiliate service unavailable",
+                },
                 502
             ),
             "https://www.aliexpress.com/item/1005001234567890.html"

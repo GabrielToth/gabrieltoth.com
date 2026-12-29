@@ -2,8 +2,15 @@ import { act, renderHook } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { useAffiliateRequestStatus } from "@/hooks/use-affiliate-request-status"
 
-const pending = { status: "pending", token: "secret-token", retryAfterSeconds: 1 }
-const ready = { status: "ready", affiliateUrl: "https://s.click.aliexpress.com/e/_abc" }
+const pending = {
+    status: "pending",
+    token: "secret-token",
+    retryAfterSeconds: 1,
+}
+const ready = {
+    status: "ready",
+    affiliateUrl: "https://s.click.aliexpress.com/e/_abc",
+}
 
 function response(data: unknown, ok = true, status = ok ? 200 : 500): Response {
     return { ok, status, json: async () => data } as Response
@@ -28,7 +35,10 @@ describe("useAffiliateRequestStatus", () => {
         const { result } = renderHook(() => useAffiliateRequestStatus())
         let promise!: Promise<void>
         await act(async () => {
-            promise = result.current.submitRequest({ platform: "aliexpress", url: "https://www.aliexpress.com/item/1.html" })
+            promise = result.current.submitRequest({
+                platform: "aliexpress",
+                url: "https://www.aliexpress.com/item/1.html",
+            })
             await Promise.resolve()
         })
         expect(result.current.state.status).toBe("pending")
@@ -37,20 +47,64 @@ describe("useAffiliateRequestStatus", () => {
             await promise
         })
         expect(result.current.state).toEqual(ready)
-        expect(fetchMock.mock.calls.every(([input]) => !String(input).includes("secret-token"))).toBe(true)
+        expect(
+            fetchMock.mock.calls.every(
+                ([input]) => !String(input).includes("secret-token")
+            )
+        ).toBe(true)
         expect(localStorage.getItem("secret-token")).toBeNull()
         expect(sessionStorage.getItem("secret-token")).toBeNull()
-        expect(JSON.stringify(result.current.state)).not.toContain("secret-token")
-        expect(fetchMock.mock.calls[1][0]).toBe("/api/affiliates/requests")
-        expect(JSON.parse(fetchMock.mock.calls[1][1].body).token).toBe("secret-token")
+        expect(JSON.stringify(result.current.state)).not.toContain(
+            "secret-token"
+        )
+        expect(fetchMock.mock.calls[1][0]).toBe("/api/affiliates/requests/")
+        expect(JSON.parse(fetchMock.mock.calls[1][1].body).token).toBe(
+            "secret-token"
+        )
     })
 
-    it.each(["unavailable", "expired", "disabled"] as const)("exposes terminal %s", async status => {
-        mockFetch(response({ status }))
+    it("respects a 30 second retry interval instead of polling early", async () => {
+        vi.useFakeTimers()
+        const fetchMock = mockFetch(
+            response({ ...pending, retryAfterSeconds: 30 }),
+            response(ready)
+        )
         const { result } = renderHook(() => useAffiliateRequestStatus())
-        await act(async () => result.current.submitRequest({ platform: "shopee", url: "https://shopee.com.br/product/1/2" }))
-        expect(result.current.state).toEqual({ status })
+        let promise!: Promise<void>
+        await act(async () => {
+            promise = result.current.submitRequest({
+                platform: "aliexpress",
+                url: "https://www.aliexpress.com/item/1.html",
+            })
+            await Promise.resolve()
+        })
+
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(29999)
+        })
+        expect(fetchMock).toHaveBeenCalledTimes(1)
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(1)
+            await promise
+        })
+        expect(fetchMock).toHaveBeenCalledTimes(2)
+        expect(result.current.state).toEqual(ready)
     })
+
+    it.each(["unavailable", "expired", "disabled"] as const)(
+        "exposes terminal %s",
+        async status => {
+            mockFetch(response({ status }))
+            const { result } = renderHook(() => useAffiliateRequestStatus())
+            await act(async () =>
+                result.current.submitRequest({
+                    platform: "shopee",
+                    url: "https://shopee.com.br/product/1/2",
+                })
+            )
+            expect(result.current.state).toEqual({ status })
+        }
+    )
 
     it("treats an absent optional endpoint as disabled", async () => {
         mockFetch(response({}, false, 404))
@@ -65,7 +119,9 @@ describe("useAffiliateRequestStatus", () => {
     })
 
     it("does not poll after a CSRF or permission rejection", async () => {
-        const fetchMock = mockFetch(response({ error: "Forbidden" }, false, 403))
+        const fetchMock = mockFetch(
+            response({ error: "Forbidden" }, false, 403)
+        )
         const { result } = renderHook(() => useAffiliateRequestStatus())
 
         await act(async () =>
@@ -87,7 +143,12 @@ describe("useAffiliateRequestStatus", () => {
     ])("rejects malformed or untrusted destination %s", async affiliateUrl => {
         mockFetch(response({ status: "ready", affiliateUrl }))
         const { result } = renderHook(() => useAffiliateRequestStatus())
-        await act(async () => result.current.submitRequest({ platform: "aliexpress", url: "https://www.aliexpress.com/item/1.html" }))
+        await act(async () =>
+            result.current.submitRequest({
+                platform: "aliexpress",
+                url: "https://www.aliexpress.com/item/1.html",
+            })
+        )
         expect(result.current.state.status).toBe("error")
     })
 
@@ -96,7 +157,10 @@ describe("useAffiliateRequestStatus", () => {
         const fetchMock = mockFetch(response(pending))
         const { result } = renderHook(() => useAffiliateRequestStatus())
         await act(async () => {
-            void result.current.submitRequest({ platform: "aliexpress", url: "https://www.aliexpress.com/item/1.html" })
+            void result.current.submitRequest({
+                platform: "aliexpress",
+                url: "https://www.aliexpress.com/item/1.html",
+            })
             await Promise.resolve()
         })
         const signal = fetchMock.mock.calls[0][1].signal as AbortSignal
@@ -109,36 +173,79 @@ describe("useAffiliateRequestStatus", () => {
 
     it("ignores stale results when a newer request supersedes the old one", async () => {
         let resolveFirst!: (value: Response) => void
-        const first = new Promise<Response>(resolve => { resolveFirst = resolve })
-        const fetchMock = vi.fn().mockReturnValueOnce(first).mockResolvedValueOnce(response({ status: "disabled" }))
+        const first = new Promise<Response>(resolve => {
+            resolveFirst = resolve
+        })
+        const fetchMock = vi
+            .fn()
+            .mockReturnValueOnce(first)
+            .mockResolvedValueOnce(response({ status: "disabled" }))
         vi.stubGlobal("fetch", fetchMock)
         const { result } = renderHook(() => useAffiliateRequestStatus())
         let oldPromise!: Promise<void>
         await act(async () => {
-            oldPromise = result.current.submitRequest({ platform: "aliexpress", url: "https://www.aliexpress.com/item/1.html" })
+            oldPromise = result.current.submitRequest({
+                platform: "aliexpress",
+                url: "https://www.aliexpress.com/item/1.html",
+            })
             await Promise.resolve()
-            await result.current.submitRequest({ platform: "shopee", url: "https://shopee.com.br/product/1/2" })
+            await result.current.submitRequest({
+                platform: "shopee",
+                url: "https://shopee.com.br/product/1/2",
+            })
         })
         resolveFirst(response(ready))
         await act(async () => oldPromise)
         expect(result.current.state.status).toBe("disabled")
     })
 
-    it("times out after the bounded number of pending polls", async () => {
+    it("times out after a bounded poll window and resumes with the same token", async () => {
         vi.useFakeTimers()
-        const fetchMock = vi.fn().mockResolvedValue(response(pending))
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValue(response({ ...pending, retryAfterSeconds: 30 }))
         vi.stubGlobal("fetch", fetchMock)
         const { result } = renderHook(() => useAffiliateRequestStatus())
         let promise!: Promise<void>
         await act(async () => {
-            promise = result.current.submitRequest({ platform: "aliexpress", url: "https://www.aliexpress.com/item/1.html" })
+            promise = result.current.submitRequest({
+                platform: "aliexpress",
+                url: "https://www.aliexpress.com/item/1.html",
+            })
             await Promise.resolve()
         })
         await act(async () => {
-            for (let index = 0; index < 12; index += 1) await vi.advanceTimersByTimeAsync(1000)
+            await vi.advanceTimersByTimeAsync(5 * 60 * 1000)
             await promise
         })
         expect(result.current.state.status).toBe("timeout")
+        expect(fetchMock).toHaveBeenCalledTimes(11)
+
+        fetchMock
+            .mockResolvedValueOnce(
+                response({ ...pending, retryAfterSeconds: 30 })
+            )
+            .mockResolvedValueOnce(response(ready))
+        let resumePromise!: Promise<boolean>
+        await act(async () => {
+            resumePromise = result.current.resumeRequest()
+            await Promise.resolve()
+        })
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(60_000)
+            await resumePromise
+        })
+
+        expect(result.current.state).toEqual(ready)
         expect(fetchMock).toHaveBeenCalledTimes(13)
+        expect(
+            fetchMock.mock.calls.filter(([, options]) => {
+                return JSON.parse(options.body).action === "submit"
+            })
+        ).toHaveLength(1)
+        expect(JSON.parse(fetchMock.mock.calls[11][1].body)).toEqual({
+            action: "status",
+            token: "secret-token",
+        })
     })
 })
