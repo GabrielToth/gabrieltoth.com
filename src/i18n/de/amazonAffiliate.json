@@ -31,6 +31,10 @@
         "helper": "Füge eine öffentliche Hotmart-Produkt-URL ein. Wenn ein Betreiber den von Hotmart bereits ausgegebenen Hotlink für dieses Produkt gespeichert hat, wird er unverändert angezeigt. Unbekannte Produkte werden nicht in Affiliate-Links umgewandelt.",
         "notConfigured": "Es sind noch keine Hotmart-Hotlinks konfiguriert.",
         "notFound": "Kein gespeicherter Hotmart-Hotlink passt zu diesem Produkt.",
+        "aliasNote": "Für Hotmart kannst du auch eine exakt zu diesem Produkt gehörende, verifizierte Produzenten-URL einfügen. Unbekannte externe URLs werden nicht in die Anfragewarteschlange aufgenommen.",
+        "inactiveOffer": "Dieses Hotmart-Angebot ist inaktiv.",
+        "ambiguousOffer": "Mehrere Hotmart-Angebote passen; es wurde kein Link ausgewählt.",
+        "enrollmentRequired": "Der Betreiber ist nicht für die Bewerbung dieses Hotmart-Produkts zugelassen.",
         "invalidUrl": "Gib eine öffentliche Hotmart-Produkt-URL ein",
         "rateLimited": "Zu viele Anfragen. Bitte versuche es später erneut.",
         "generating": "Wird gesucht..."

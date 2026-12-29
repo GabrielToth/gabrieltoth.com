@@ -31,6 +31,10 @@
         "helper": "Cole a URL pública de um produto da Hotmart. Se um operador salvou o Hotlink que a Hotmart já emitiu para esse produto, ele é exibido sem alterações. Produtos desconhecidos não são convertidos em links de afiliado.",
         "notConfigured": "Nenhum Hotlink da Hotmart foi configurado ainda.",
         "notFound": "Nenhum Hotlink salvo da Hotmart corresponde a este produto.",
+        "aliasNote": "Na Hotmart, você também pode colar um destino exato do produtor verificado para esse produto. URLs externas desconhecidas não são enviadas para a fila de solicitações.",
+        "inactiveOffer": "Esta oferta da Hotmart está inativa.",
+        "ambiguousOffer": "Mais de uma oferta da Hotmart corresponde a esta URL; nenhum link foi selecionado.",
+        "enrollmentRequired": "O proprietário não foi aprovado para promover este produto da Hotmart.",
         "invalidUrl": "Informe uma URL pública de produto da Hotmart",
         "rateLimited": "Muitas solicitações. Tente novamente mais tarde.",
         "generating": "Consultando..."

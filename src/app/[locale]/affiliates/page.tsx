@@ -58,6 +58,59 @@ function isOfficialHost(hostname: string, allowedHosts: string[]): boolean {
     )
 }
 
+function isPlausibleHotmartAliasUrl(value: string): boolean {
+    if (
+        value.length > 2048 ||
+        value.trim() !== value ||
+        /[\u0000-\u0020\u007f]/u.test(value)
+    ) {
+        return false
+    }
+
+    try {
+        const url = new URL(value)
+        const hostname = url.hostname.toLowerCase()
+        return (
+            url.protocol === "https:" &&
+            !url.username &&
+            !url.password &&
+            !url.port &&
+            !hostname.endsWith(".") &&
+            hostname.includes(".") &&
+            hostname !== "localhost" &&
+            !hostname.endsWith(".localhost") &&
+            !/^\d+(?:\.\d+){3}$/.test(hostname) &&
+            !hostname.includes(":") &&
+            url.pathname !== "/" &&
+            !/(?:^|\/)(?:account|accounts|cart|checkout|login|logout|my-account|my-orders|order|orders|profile|settings|user|users|wishlist)(?:\/|$)/i.test(
+                url.pathname
+            ) &&
+            ![...url.searchParams.keys()].some(key =>
+                [
+                    "access_token",
+                    "auth",
+                    "authorization",
+                    "code",
+                    "cookie",
+                    "cpf",
+                    "customer",
+                    "document",
+                    "email",
+                    "key",
+                    "password",
+                    "phone",
+                    "passphrase",
+                    "session",
+                    "signature",
+                    "token",
+                ].includes(key.toLowerCase())
+            )
+        )
+    } catch {
+        return false
+    }
+}
+
 function isExpectedAffiliateUrl(platform: string, value: string): boolean {
     try {
         const url = new URL(value)
@@ -254,7 +307,7 @@ export default function AmazonAffiliatePage() {
             host => inputHostname === host || inputHostname.endsWith(`.${host}`)
         )
 
-        const isHotmart = [
+        const isHotmartHost = [
             "hotmart.com",
             "www.hotmart.com",
             "pay.hotmart.com",
@@ -269,6 +322,18 @@ export default function AmazonAffiliatePage() {
             "m.aliexpress.com",
             "pt.aliexpress.com",
         ].includes(inputHostname)
+        const isAmazon =
+            inputHostname === "amazon.com" ||
+            inputHostname.endsWith(".amazon.com") ||
+            /^amazon\.[a-z.]+$/.test(inputHostname)
+
+        const isHotmart =
+            isHotmartHost ||
+            (!isMercadoLivre &&
+                !isShopee &&
+                !isAliExpress &&
+                !isAmazon &&
+                isPlausibleHotmartAliasUrl(trimmedUrl))
 
         if (isShopee) {
             setIsGenerating(true)
@@ -434,11 +499,16 @@ export default function AmazonAffiliatePage() {
                 }
                 if (
                     isHotmart &&
-                    data?.code === "not_found" &&
-                    response.status === 404 &&
+                    ((data?.code === "not_found" && response.status === 404) ||
+                        (data?.code === "not_configured" &&
+                            response.status === 503)) &&
                     isRequestableProductUrl("hotmart", trimmedUrl)
                 ) {
-                    setFallbackError(t("hotmart.notFound"))
+                    setFallbackError(
+                        data?.code === "not_configured"
+                            ? t("hotmart.notConfigured")
+                            : t("hotmart.notFound")
+                    )
                     setShowRequestState(true)
                     await submitRequest({
                         platform: "hotmart",
@@ -449,11 +519,18 @@ export default function AmazonAffiliatePage() {
                 if (isHotmart) {
                     const code = data?.code
                     setError(
-                        code === "not_configured" || code === "invalid_config"
-                            ? t("hotmart.notConfigured")
-                            : code === "not_found"
-                              ? t("hotmart.notFound")
-                              : t("hotmart.invalidUrl")
+                        code === "inactive_offer"
+                            ? t("hotmart.inactiveOffer")
+                            : code === "ambiguous_offer"
+                              ? t("hotmart.ambiguousOffer")
+                              : code === "enrollment_required"
+                                ? t("hotmart.enrollmentRequired")
+                                : code === "not_configured" ||
+                                    code === "invalid_config"
+                                  ? t("hotmart.notConfigured")
+                                  : code === "not_found"
+                                    ? t("hotmart.notFound")
+                                    : t("hotmart.invalidUrl")
                     )
                 } else {
                     setError(t("mercadoLivreUnavailable"))
@@ -470,11 +547,7 @@ export default function AmazonAffiliatePage() {
             return
         }
 
-        if (
-            inputHostname !== "amazon.com" &&
-            !inputHostname.endsWith(".amazon.com") &&
-            !/^amazon\.[a-z.]+$/.test(inputHostname)
-        ) {
+        if (!isAmazon) {
             setError(t("invalidUrl"))
             return
         }
@@ -572,7 +645,8 @@ export default function AmazonAffiliatePage() {
                         className="space-y-3"
                     >
                         <input
-                            type="url"
+                            type="text"
+                            inputMode="url"
                             value={inputUrl}
                             onChange={e => {
                                 setInputUrl(e.target.value)
@@ -581,9 +655,15 @@ export default function AmazonAffiliatePage() {
                             }}
                             placeholder={t("urlPlaceholder")}
                             aria-label={t("sharedUrlLabel")}
-                            aria-describedby="affiliate-request-status"
+                            aria-describedby="affiliate-hotmart-alias-note affiliate-request-status"
                             className="w-full border border-input dark:border-border rounded-md p-2 bg-card text-foreground dark:text-foreground"
                         />
+                        <p
+                            id="affiliate-hotmart-alias-note"
+                            className="text-xs text-muted-foreground"
+                        >
+                            {t("hotmart.aliasNote")}
+                        </p>
                         <button
                             type="submit"
                             disabled={isGenerating || isWaitingForRequest}

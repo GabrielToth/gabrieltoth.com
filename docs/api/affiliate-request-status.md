@@ -6,7 +6,7 @@ The request endpoint is optional and is not part of the public affiliate lookup 
 
 The browser uses the canonical same-origin URL `/api/affiliates/requests/` so production `trailingSlash` settings do not redirect a POST. The endpoint requires a same-origin `Origin` header for public submit and status actions; browser `fetch` supplies it automatically. The exact JSON contract below does not include a CSRF token, and the client must not add extra fields.
 
-The page may ask the catalog to recheck a valid Hotmart product only after the existing lookup returns `404` with `code: "not_found"`. Missing or invalid configuration, inactive offers, ambiguous offers, enrollment requirements, invalid input, and rate limits must not be queued.
+The direct Hotmart lookup can match an exact owner-verified producer alias from the server-only offer catalog without fetching that URL. The page may ask the request service to recheck a valid public Hotmart product only when lookup returns `404` with `code: "not_found"`, or `503` with `code: "not_configured"` because the legacy allowlist is unset. Unknown external aliases are never queued. `invalid_config`, inactive offers, ambiguous offers, enrollment requirements, invalid input, and rate limits must not be queued. Returned destinations are accepted only from the issued Hotmart hosts.
 
 ## Submit
 

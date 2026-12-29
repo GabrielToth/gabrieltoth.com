@@ -31,6 +31,10 @@
         "helper": "Paste a public Hotmart product URL. If an operator saved the Hotlink Hotmart already issued for that product, it is shown unchanged. Unknown products are not converted into affiliate links.",
         "notConfigured": "No Hotmart Hotlinks are configured yet.",
         "notFound": "No saved Hotmart Hotlink matches this product.",
+        "aliasNote": "For Hotmart, you can also paste an exact producer destination verified for that product. Unknown external URLs are not sent to the request queue.",
+        "inactiveOffer": "This Hotmart offer is inactive.",
+        "ambiguousOffer": "More than one Hotmart offer matches, so no link was selected.",
+        "enrollmentRequired": "The owner is not approved to promote this Hotmart product.",
         "invalidUrl": "Enter a public Hotmart product URL",
         "rateLimited": "Too many requests. Please try again later.",
         "generating": "Looking up..."

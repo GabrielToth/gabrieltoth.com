@@ -166,6 +166,111 @@ describe("affiliate request fallback", () => {
         )
     })
 
+    it("allows an eligible Hotmart product miss when the legacy allowlist is not configured", async () => {
+        const productUrl = "https://hotmart.com/pt-br/products/example-course"
+        await renderPageWithResponse(
+            jsonResponse({ success: false, code: "not_configured" }, 503),
+            productUrl
+        )
+
+        await waitFor(() =>
+            expect(hook.submitRequest).toHaveBeenCalledWith({
+                platform: "hotmart",
+                url: productUrl,
+            })
+        )
+    })
+
+    it("resolves a verified external Hotmart alias to the issued HotLink", async () => {
+        const sourceUrl = "https://producer.example/course/sales"
+        const hotLink = "https://go.hotmart.com/ISSUED-CATALOG"
+        await renderPageWithResponse(
+            jsonResponse({
+                success: true,
+                data: { affiliateUrl: hotLink },
+            }),
+            sourceUrl
+        )
+
+        await waitFor(() =>
+            expect(screen.getByText(hotLink)).toBeInTheDocument()
+        )
+        expect(hook.submitRequest).not.toHaveBeenCalled()
+    })
+
+    it("does not queue unknown aliases or blocked Hotmart decisions", async () => {
+        await renderPageWithResponse(
+            jsonResponse({ success: false, code: "not_found" }, 404),
+            "https://producer.example/course/not-approved"
+        )
+        await waitFor(() =>
+            expect(screen.getByRole("alert")).toHaveTextContent(
+                /No saved Hotmart Hotlink matches this product/i
+            )
+        )
+        expect(hook.submitRequest).not.toHaveBeenCalled()
+
+        await renderPageWithResponse(
+            jsonResponse({ success: false, code: "not_configured" }, 503),
+            "https://producer.example/course/not-approved"
+        )
+        await waitFor(() =>
+            expect(screen.getByRole("alert")).toHaveTextContent(
+                /No Hotmart Hotlinks are configured/i
+            )
+        )
+        expect(hook.submitRequest).not.toHaveBeenCalled()
+
+        await renderPageWithResponse(
+            jsonResponse({ success: false, code: "inactive_offer" }, 409),
+            "https://hotmart.com/pt-br/products/example-course?off=abc123"
+        )
+        await waitFor(() =>
+            expect(screen.getByRole("alert")).toHaveTextContent(
+                /This Hotmart offer is inactive/i
+            )
+        )
+        expect(hook.submitRequest).not.toHaveBeenCalled()
+
+        await renderPageWithResponse(
+            jsonResponse({ success: false, code: "ambiguous_offer" }, 409),
+            "https://hotmart.com/pt-br/products/example-course"
+        )
+        await waitFor(() =>
+            expect(screen.getByRole("alert")).toHaveTextContent(
+                /More than one Hotmart offer matches/i
+            )
+        )
+        expect(hook.submitRequest).not.toHaveBeenCalled()
+
+        await renderPageWithResponse(
+            jsonResponse({ success: false, code: "enrollment_required" }, 409),
+            "https://hotmart.com/pt-br/products/example-course"
+        )
+        await waitFor(() =>
+            expect(screen.getByRole("alert")).toHaveTextContent(
+                /The owner is not approved to promote/i
+            )
+        )
+        expect(hook.submitRequest).not.toHaveBeenCalled()
+    })
+
+    it("does not accept or queue an unrecognized Hotmart destination", async () => {
+        await renderPageWithResponse(
+            jsonResponse({
+                success: true,
+                data: { affiliateUrl: "https://evil.example/phish" },
+            }),
+            "https://producer.example/course/sales"
+        )
+
+        await waitFor(() =>
+            expect(screen.getByRole("alert")).toBeInTheDocument()
+        )
+        expect(screen.queryByText("https://evil.example/phish")).toBeNull()
+        expect(hook.submitRequest).not.toHaveBeenCalled()
+    })
+
     it.each([
         "https://pay.hotmart.com/en/example-course?off=offer-basic",
         "https://pay.hotmart.com/example-course?off=offer-basic",
@@ -227,17 +332,6 @@ describe("affiliate request fallback", () => {
     it("does not queue invalid Hotmart configuration or generic AliExpress upstream failures", async () => {
         await renderPageWithResponse(
             jsonResponse({ success: false, code: "invalid_config" }, 503),
-            "https://hotmart.com/pt-br/products/example-course"
-        )
-        await waitFor(() =>
-            expect(screen.getByRole("alert")).toHaveTextContent(
-                /No Hotmart Hotlinks are configured/i
-            )
-        )
-        expect(hook.submitRequest).not.toHaveBeenCalled()
-
-        await renderPageWithResponse(
-            jsonResponse({ success: false, code: "not_configured" }, 503),
             "https://hotmart.com/pt-br/products/example-course"
         )
         await waitFor(() =>
