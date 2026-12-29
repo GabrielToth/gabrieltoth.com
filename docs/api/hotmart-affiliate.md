@@ -48,16 +48,19 @@ The catalog is a JSON object with `version: 1`, explicit `externalHosts`, and re
           "status": "active",
           "links": [
             {
-              "url": "https://go.hotmart.com/ISSUED",
-              "aliases": [
-                {
-                  "value": "https://producer.example/course/sales",
-                  "ownerVerified": true
-                }
-              ],
+              "url": "https://go.hotmart.com/REPLACE_WITH_OWNER_ISSUED_HOTLINK_123456",
+              "aliases": [],
               "kind": "standard",
               "status": "active",
               "ownerVerified": true
+            },
+            {
+              "url": "https://producer.example/course/sales",
+              "aliases": [],
+              "kind": "sales_page",
+              "status": "active",
+              "ownerVerified": true,
+              "issuedHotlinkUrl": "https://go.hotmart.com/REPLACE_WITH_OWNER_ISSUED_HOTLINK_123456"
             }
           ]
         }
@@ -67,7 +70,9 @@ The catalog is a JSON object with `version: 1`, explicit `externalHosts`, and re
 }
 ```
 
-Supported link kinds are `standard`, `producer_alternative`, `dynamic_destination`, `sales_page`, `marketplace`, and `checkout`. Every link must use HTTPS and set `ownerVerified: true`; `dynamic_destination` also requires `dynamicDestinationAuthorized: true`. URLs are preserved exactly after URL parsing and serialization. No tracking value is generated or appended. A link can use `go.hotmart.com`, `hotmart.com`, or a hostname explicitly listed in `externalHosts`. External input aliases are also accepted only on explicitly listed hosts, and are matched exactly. The resolver never fetches aliases or destinations. Operators should list only producer hosts they have verified and are authorized to use.
+Supported link kinds are `standard`, `producer_alternative`, `dynamic_destination`, `sales_page`, `marketplace`, and `checkout`. Every link must use HTTPS and set `ownerVerified: true`; `dynamic_destination` also requires `dynamicDestinationAuthorized: true`, and `producer_alternative` requires `producerAlternativeAuthorized: true`. `sales_page`, `marketplace`, and `checkout` entries describe approved source URLs and are never returned as affiliate results. Map each source entry with `issuedHotlinkUrl` to the exact `url` of one active or inactive Hotlink record inside the same offer. The target record must have kind `standard`, `producer_alternative`, or `dynamic_destination`, be owner-verified, and use `https://go.hotmart.com/<single-hotlink-id>`; dynamic and alternative targets also require their corresponding authorization flag. Missing, duplicate, mismatched, inactive, or unverified targets fail closed. A direct external destination or alias can be retained for matching, but it is never returned as `affiliateUrl` by itself.
+
+The URL shown above is a replacement placeholder, not a live Hotlink. Replace both occurrences only with the exact Hotlink copied from the owner's Hotmart account. The resolver never invents a label, appends a tracking value, fetches aliases, or follows destinations. External source URLs are accepted only on explicitly listed `externalHosts` and are matched exactly. Operators should list only producer hosts they have verified and are authorized to use.
 
 Product affiliation states are `approved`, `pending`, and `not_affiliated`; offer and link states are `active` or `inactive`. The resolver returns `pending` for pending affiliation or an unregistered offer, `enrollment_required` for a product with no affiliation, and `no_match`, `inactive`, or `ambiguous` when appropriate. These are operator queue states; they do not trigger enrollment or terms acceptance. Multiple active links for one offer are ambiguous unless the request exactly matches a registered link URL or alias. Duplicate product, offer, or link aliases invalidate the full catalog.
 
@@ -114,7 +119,7 @@ No session and no CSRF token. The handler does not write state.
 | --- | --- | --- |
 | 400 | `invalid_url`, `unsupported_host`, `unrecognized_product`, `invalid_json`, `invalid_body`, `url_type`, `unexpected_field`, `invalid_content_type` | Body or URL cannot be used |
 | 403 | `forbidden` | Empty user agent, or declared body above 2 MB |
-| 404 | `not_found` | Product is valid but not in the allowlist |
+| 404 | `not_found` | Product, offer, or exact source-to-issued-Hotlink mapping is unavailable |
 | 409 | `inactive_offer`, `ambiguous_offer`, `enrollment_required` | Catalog selection is blocked and cannot safely resolve to one active authorized offer |
 | 429 | `rate_limited` | Shared IP rate limit exceeded |
 | 503 | `not_configured`, `invalid_config` | Allowlist is missing, empty, or invalid |

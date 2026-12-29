@@ -78,6 +78,8 @@ export interface HotmartCatalogLink {
     status: "active" | "inactive"
     ownerVerified: true
     dynamicDestinationAuthorized?: true
+    producerAlternativeAuthorized?: true
+    issuedHotlinkUrl?: string
 }
 
 export interface HotmartCatalogOffer {
@@ -140,6 +142,11 @@ const HOTMART_LINK_HOSTS = new Set([
     "hotmart.com",
     "www.hotmart.com",
     "pay.hotmart.com",
+])
+const ISSUED_HOTLINK_KINDS = new Set<HotmartOfferLinkKind>([
+    "standard",
+    "producer_alternative",
+    "dynamic_destination",
 ])
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -240,6 +247,38 @@ function requiredString(value: unknown, pattern?: RegExp): string {
         throw new HotmartLookupError("invalid_config")
     }
     return value
+}
+
+function normalizeIssuedHotlinkUrl(value: unknown): string {
+    const parsed = parseSafeHttpsUrl(value, "invalid_config")
+    const path = parsed.pathname
+    const pathMatch = /^\/([A-Za-z0-9][A-Za-z0-9_-]{5,127})\/?$/.exec(path)
+    if (
+        parsed.hostname.toLowerCase() !== "go.hotmart.com" ||
+        !pathMatch ||
+        !/\d/.test(pathMatch[1])
+    ) {
+        throw new HotmartLookupError("invalid_config")
+    }
+    return parsed.toString()
+}
+
+function isIssuedHotlink(link: HotmartCatalogLink): boolean {
+    return (
+        ISSUED_HOTLINK_KINDS.has(link.kind) &&
+        link.ownerVerified &&
+        (link.kind !== "producer_alternative" ||
+            link.producerAlternativeAuthorized === true) &&
+        (link.kind !== "dynamic_destination" ||
+            link.dynamicDestinationAuthorized === true) &&
+        (() => {
+            try {
+                return normalizeIssuedHotlinkUrl(link.url) === link.url
+            } catch {
+                return false
+            }
+        })()
+    )
 }
 
 function loadVerifiedAliases(
@@ -380,10 +419,24 @@ export function loadHotmartOfferCatalog(
                 ) {
                     throw new HotmartLookupError("invalid_config")
                 }
+                if (
+                    rawLink.kind === "producer_alternative" &&
+                    rawLink.producerAlternativeAuthorized !== true
+                ) {
+                    throw new HotmartLookupError("invalid_config")
+                }
                 const parsed = parseSafeHttpsUrl(rawLink.url, "invalid_config")
                 const host = parsed.hostname.toLowerCase()
                 if (!HOTMART_LINK_HOSTS.has(host) && !externalHosts.has(host)) {
                     throw new HotmartLookupError("invalid_config")
+                }
+                if (
+                    host === "go.hotmart.com" &&
+                    ISSUED_HOTLINK_KINDS.has(
+                        rawLink.kind as HotmartOfferLinkKind
+                    )
+                ) {
+                    normalizeIssuedHotlinkUrl(parsed.toString())
                 }
                 const linkAliases = loadVerifiedAliases(
                     rawLink.aliases,
@@ -404,10 +457,32 @@ export function loadHotmartOfferCatalog(
                     ...(rawLink.kind === "dynamic_destination"
                         ? { dynamicDestinationAuthorized: true as const }
                         : {}),
+                    ...(rawLink.kind === "producer_alternative"
+                        ? { producerAlternativeAuthorized: true as const }
+                        : {}),
+                    ...(rawLink.issuedHotlinkUrl !== undefined
+                        ? {
+                              issuedHotlinkUrl: normalizeIssuedHotlinkUrl(
+                                  rawLink.issuedHotlinkUrl
+                              ),
+                          }
+                        : {}),
                 }
             })
             if (links.length === 0)
                 throw new HotmartLookupError("invalid_config")
+            for (const link of links) {
+                if (link.issuedHotlinkUrl === undefined) continue
+                const mappedLinks = links.filter(
+                    candidate => candidate.url === link.issuedHotlinkUrl
+                )
+                if (
+                    mappedLinks.length !== 1 ||
+                    !isIssuedHotlink(mappedLinks[0])
+                ) {
+                    throw new HotmartLookupError("invalid_config")
+                }
+            }
             offers.push({
                 offerId,
                 aliases: normalizedOfferAliases,
@@ -525,9 +600,31 @@ export function resolveHotmartOffer(
     const linksForAlias = offer.links.filter(
         link => link.url === alias || link.aliases.includes(alias)
     )
-    const links = (linksForAlias.length ? linksForAlias : offer.links).filter(
-        link => link.status === "active" && link.ownerVerified
-    )
+    let links: HotmartCatalogLink[]
+    if (linksForAlias.length) {
+        if (linksForAlias.length !== 1) {
+            return { status: "ambiguous", productSlug: product.slug }
+        }
+        const matchedLink = linksForAlias[0]
+        if (matchedLink.status !== "active") {
+            return {
+                status: "inactive",
+                productId: product.productId,
+                productSlug: product.slug,
+                offerId: offer.offerId,
+            }
+        }
+        const targetUrl = isIssuedHotlink(matchedLink)
+            ? matchedLink.url
+            : matchedLink.issuedHotlinkUrl
+        if (!targetUrl) return { status: "no_match", productSlug: product.slug }
+        links = offer.links.filter(
+            link => link.url === targetUrl && isIssuedHotlink(link)
+        )
+    } else {
+        links = offer.links.filter(isIssuedHotlink)
+    }
+    links = links.filter(link => link.status === "active")
     if (links.length !== 1)
         return links.length
             ? { status: "ambiguous", productSlug: product.slug }

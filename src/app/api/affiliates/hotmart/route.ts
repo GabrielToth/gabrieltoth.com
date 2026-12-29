@@ -35,7 +35,7 @@
  * Errors:
  *   400 invalid JSON, unexpected fields, or a URL that is not a Hotmart product
  *   403 empty user agent or oversized declared body
- *   404 product or offer is not configured
+ *   404 product, offer, or exact source-to-issued-Hotlink mapping is not configured
  *   409 offer is inactive or ambiguous, or affiliation is not approved
  *   429 rate limit exceeded
  *   503 allowlist is missing or invalid
@@ -67,7 +67,8 @@ const ERROR_MESSAGES: Record<string, string> = {
     invalid_url: "Product URL is not a valid http(s) URL",
     unsupported_host: "Only public Hotmart product URLs are accepted",
     unrecognized_product: "Hotmart product URL could not be recognized",
-    not_found: "No Hotmart Hotlink is configured for this product",
+    not_found:
+        "No exact owner-issued Hotmart Hotlink is configured for this product or offer",
     inactive_offer: "The requested Hotmart offer is inactive",
     ambiguous_offer: "The requested Hotmart offer is ambiguous",
     enrollment_required: "Hotmart affiliation is not approved for this product",

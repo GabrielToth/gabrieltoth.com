@@ -48,16 +48,20 @@ const CATALOG = JSON.stringify({
                     status: "active",
                     links: [
                         {
-                            url: "https://go.hotmart.com/ISSUED-BASIC",
-                            aliases: [
-                                {
-                                    value: "https://producer.example/course/sales",
-                                    ownerVerified: true,
-                                },
-                            ],
+                            url: "https://go.hotmart.com/B12345678A",
+                            aliases: [],
                             kind: "standard",
                             status: "active",
                             ownerVerified: true,
+                        },
+                        {
+                            url: "https://producer.example/course/sales",
+                            aliases: [],
+                            kind: "sales_page",
+                            status: "active",
+                            ownerVerified: true,
+                            issuedHotlinkUrl:
+                                "https://go.hotmart.com/B12345678A",
                         },
                     ],
                 },
@@ -78,6 +82,15 @@ const CATALOG = JSON.stringify({
                             status: "active",
                             ownerVerified: true,
                             dynamicDestinationAuthorized: true,
+                            issuedHotlinkUrl:
+                                "https://go.hotmart.com/P23456789B",
+                        },
+                        {
+                            url: "https://go.hotmart.com/P23456789B",
+                            aliases: [],
+                            kind: "standard",
+                            status: "active",
+                            ownerVerified: true,
                         },
                     ],
                 },
@@ -100,6 +113,14 @@ const createTwoDestinationCatalog = (secondLinkStatus = "active") => {
             kind: "standard",
             status: "active",
             ownerVerified: true,
+            issuedHotlinkUrl: "https://go.hotmart.com/S23456789D",
+        },
+        {
+            url: "https://go.hotmart.com/S23456789D",
+            aliases: [],
+            kind: "standard",
+            status: "active",
+            ownerVerified: true,
         },
         {
             url: "https://producer.example/course/long-destination?campaign=approved",
@@ -108,6 +129,14 @@ const createTwoDestinationCatalog = (secondLinkStatus = "active") => {
             status: secondLinkStatus,
             ownerVerified: true,
             dynamicDestinationAuthorized: true,
+            issuedHotlinkUrl: "https://go.hotmart.com/D23456789C",
+        },
+        {
+            url: "https://go.hotmart.com/D23456789C",
+            aliases: [],
+            kind: "standard",
+            status: "active",
+            ownerVerified: true,
         },
     ]
     return JSON.stringify(catalog)
@@ -206,7 +235,7 @@ describe("Hotmart verified offer catalog", () => {
                 MAP
             )
         ).toEqual({
-            affiliateUrl: "https://go.hotmart.com/ISSUED-BASIC",
+            affiliateUrl: "https://go.hotmart.com/B12345678A",
             productSlug: "example-course",
             source: "operator_allowlist",
         })
@@ -318,7 +347,7 @@ describe("Hotmart verified offer catalog", () => {
                     normalized,
                     MAP
                 ).affiliateUrl
-            ).toBe("https://producer.example/course/premium?price=199")
+            ).toBe("https://go.hotmart.com/P23456789B")
         } finally {
             rmSync(directory, { recursive: true, force: true })
         }
@@ -332,11 +361,28 @@ describe("Hotmart verified offer catalog", () => {
             )
         ).toEqual({
             status: "matched",
-            affiliateUrl: "https://go.hotmart.com/ISSUED-BASIC",
+            affiliateUrl: "https://go.hotmart.com/B12345678A",
             productId: "product-1",
             productSlug: "example-course",
             offerId: "offer-basic",
             linkKind: "standard",
+        })
+    })
+
+    it("accepts an explicitly authorized owner-verified alternative Hotlink", () => {
+        const catalog = JSON.parse(CATALOG)
+        catalog.products[0].offers[0].links[0].kind = "producer_alternative"
+        catalog.products[0].offers[0].links[0].producerAlternativeAuthorized = true
+
+        expect(
+            resolveHotmartOffer(
+                "https://hotmart.com/products/example-course?off=abc123",
+                JSON.stringify(catalog)
+            )
+        ).toMatchObject({
+            status: "matched",
+            affiliateUrl: "https://go.hotmart.com/B12345678A",
+            linkKind: "producer_alternative",
         })
     })
 
@@ -357,7 +403,7 @@ describe("Hotmart verified offer catalog", () => {
             )
         ).toMatchObject({
             status: "matched",
-            affiliateUrl: "https://go.hotmart.com/ISSUED-BASIC",
+            affiliateUrl: "https://go.hotmart.com/B12345678A",
             offerId: "offer-basic",
         })
     })
@@ -370,9 +416,8 @@ describe("Hotmart verified offer catalog", () => {
             )
         ).toMatchObject({
             status: "matched",
-            affiliateUrl:
-                "https://producer.example/course/long-destination?campaign=approved",
-            linkKind: "dynamic_destination",
+            affiliateUrl: "https://go.hotmart.com/D23456789C",
+            linkKind: "standard",
         })
     })
 
@@ -384,7 +429,7 @@ describe("Hotmart verified offer catalog", () => {
             )
         ).toMatchObject({
             status: "matched",
-            affiliateUrl: "https://producer.example/course/standard",
+            affiliateUrl: "https://go.hotmart.com/S23456789D",
             linkKind: "standard",
         })
     })
@@ -398,6 +443,34 @@ describe("Hotmart verified offer catalog", () => {
         ).toMatchObject({ status: "inactive", offerId: "offer-basic" })
     })
 
+    it("blocks an inactive mapped Hotlink without selecting another offer link", () => {
+        const catalog = JSON.parse(CATALOG)
+        catalog.products[0].offers[0].links.find(
+            (link: { url: string; status: string }) =>
+                link.url === "https://go.hotmart.com/B12345678A"
+        ).status = "inactive"
+        expect(
+            resolveHotmartOffer(
+                "https://producer.example/course/sales",
+                JSON.stringify(catalog)
+            )
+        ).toMatchObject({ status: "inactive", offerId: "offer-basic" })
+    })
+
+    it("rejects duplicate issued Hotlink destinations for a source mapping", () => {
+        const catalog = JSON.parse(CATALOG)
+        catalog.products[0].offers[0].links.push({
+            url: "https://go.hotmart.com/B12345678A",
+            aliases: [],
+            kind: "standard",
+            status: "active",
+            ownerVerified: true,
+        })
+        expect(() => loadHotmartOfferCatalog(JSON.stringify(catalog))).toThrow(
+            expect.objectContaining({ code: "invalid_config" })
+        )
+    })
+
     it("blocks an offer with multiple active links when no exact link or alias is selected", () => {
         expect(
             resolveHotmartOffer(
@@ -407,7 +480,7 @@ describe("Hotmart verified offer catalog", () => {
         ).toEqual({ status: "ambiguous", productSlug: "example-course" })
     })
 
-    it("matches an explicitly authorized dynamic destination with its price query", () => {
+    it("maps an explicitly authorized dynamic destination to its issued Hotlink", () => {
         expect(
             lookupHotmartRuntimeAffiliateLink(
                 "https://producer.example/course/premium?price=199",
@@ -415,7 +488,7 @@ describe("Hotmart verified offer catalog", () => {
                 MAP
             )
         ).toEqual({
-            affiliateUrl: "https://producer.example/course/premium?price=199",
+            affiliateUrl: "https://go.hotmart.com/P23456789B",
             productSlug: "example-course",
             source: "operator_allowlist",
         })
@@ -428,7 +501,7 @@ describe("Hotmart verified offer catalog", () => {
                 CATALOG,
                 MAP
             ).affiliateUrl
-        ).toBe("https://producer.example/course/premium?price=199")
+        ).toBe("https://go.hotmart.com/P23456789B")
     })
 
     it("keeps multiple offers distinct and refuses a product-only ambiguous request", () => {
@@ -445,7 +518,7 @@ describe("Hotmart verified offer catalog", () => {
             )
         ).toMatchObject({
             offerId: "offer-premium",
-            linkKind: "dynamic_destination",
+            linkKind: "standard",
         })
     })
 
@@ -480,6 +553,8 @@ describe("Hotmart verified offer catalog", () => {
     it.each([
         ["unverified link", { ownerVerified: false }],
         ["unapproved dynamic destination", { kind: "dynamic_destination" }],
+        ["unapproved producer alternative", { kind: "producer_alternative" }],
+        ["invalid Hotlink path", { url: "https://go.hotmart.com/checkout" }],
         ["unallowlisted external link", { url: "https://evil.example/link" }],
         ["ambiguous aliases", { aliases: ["abc123"] }],
     ])("rejects catalog configuration with %s", (_label, patch) => {
