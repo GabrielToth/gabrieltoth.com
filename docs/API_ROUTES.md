@@ -131,6 +131,12 @@ This document describes all API routes available in the system, their authentica
 
 ## 🔗 Affiliate APIs
 
+### `GET` and `HEAD /api/oauth/callback/aliexpress/`
+- **Auth:** Public static registration endpoint
+- **Description:** Returns a neutral response for the registered AliExpress affiliate callback URL. AliExpress affiliate link generation uses a signed API rather than OAuth, so this route does not inspect, exchange, store, reflect, log, or forward callback parameters and does not link an account.
+- **Response:** `200` with `{ "status": "not_supported", "message": "This endpoint does not process OAuth callbacks." }` for GET. HEAD returns the same headers without a body.
+- **Privacy:** `Cache-Control: no-store`, `Referrer-Policy: no-referrer`; no redirects are issued.
+
 ### `POST /api/affiliates/aliexpress`
 - **Auth:** Public, same-origin only, with rate limiting
 - **Request Body:** `{ "url": "https://www.aliexpress.com/item/..." }`
