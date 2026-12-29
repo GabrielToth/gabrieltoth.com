@@ -176,6 +176,53 @@ describe("hotmart allowlist lookup", () => {
         )
     })
 
+    it("fails closed for conflicting Hotlinks that normalize to the same slug", () => {
+        const allowlist = JSON.stringify({
+            "https://hotmart.com/products/shared-course?off=first":
+                "https://go.hotmart.com/FIRST",
+            "https://pay.hotmart.com/shared-course?off=second":
+                "https://go.hotmart.com/SECOND",
+            "https://hotmart.com/products/unique-course":
+                "https://go.hotmart.com/UNIQUE",
+        })
+
+        expect(() =>
+            lookupHotmartAffiliateLink(
+                "https://hotmart.com/products/shared-course?off=first",
+                allowlist
+            )
+        ).toThrow(expect.objectContaining({ code: "ambiguous_offer" }))
+        expect(() =>
+            lookupHotmartAffiliateLink(
+                "https://pay.hotmart.com/shared-course?off=second",
+                allowlist
+            )
+        ).toThrow(expect.objectContaining({ code: "ambiguous_offer" }))
+        expect(
+            lookupHotmartAffiliateLink(
+                "https://hotmart.com/products/unique-course",
+                allowlist
+            ).affiliateUrl
+        ).toBe("https://go.hotmart.com/UNIQUE")
+    })
+
+    it("keeps normalized aliases when they resolve to the same Hotlink", () => {
+        const allowlist = JSON.stringify({
+            "https://www.hotmart.com/pt-br/products/shared-course?off=first":
+                "https://go.hotmart.com/SHARED",
+            "https://pay.hotmart.com/en/shared-course?off=second":
+                "https://go.hotmart.com/SHARED",
+            "slug:shared-course": "https://go.hotmart.com/SHARED",
+        })
+
+        expect(
+            lookupHotmartAffiliateLink(
+                "https://hotmart.com/products/shared-course",
+                allowlist
+            ).affiliateUrl
+        ).toBe("https://go.hotmart.com/SHARED")
+    })
+
     it("returns not_found for a product outside the map", () => {
         expect(() =>
             lookupHotmartAffiliateLink(

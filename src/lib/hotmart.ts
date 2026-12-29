@@ -63,6 +63,10 @@ export interface NormalizedHotmartProduct {
     productSlug: string
 }
 
+export interface HotmartAllowlist extends Map<string, string> {
+    ambiguousAliases: Set<string>
+}
+
 export type HotmartOfferLinkKind =
     | "standard"
     | "producer_alternative"
@@ -666,7 +670,7 @@ function assertIssuedHotlink(value: string): string {
 
 export function loadHotmartAllowlist(
     raw: string | undefined = process.env[HOTMART_LINKS_ENV]
-): Map<string, string> {
+): HotmartAllowlist {
     const trimmed = (raw ?? "").trim()
     if (!trimmed) {
         throw new HotmartLookupError("not_configured")
@@ -687,7 +691,20 @@ export function loadHotmartAllowlist(
         throw new HotmartLookupError("invalid_config")
     }
 
-    const allowlist = new Map<string, string>()
+    const allowlist: HotmartAllowlist = Object.assign(
+        new Map<string, string>(),
+        { ambiguousAliases: new Set<string>() }
+    )
+    const addAlias = (alias: string, hotlink: string) => {
+        if (allowlist.ambiguousAliases.has(alias)) return
+        const existing = allowlist.get(alias)
+        if (existing && existing !== hotlink) {
+            allowlist.delete(alias)
+            allowlist.ambiguousAliases.add(alias)
+            return
+        }
+        allowlist.set(alias, hotlink)
+    }
     for (const [key, value] of Object.entries(parsed)) {
         if (
             typeof value !== "string" ||
@@ -701,15 +718,15 @@ export function loadHotmartAllowlist(
             if (!SLUG_PATTERN.test(slug)) {
                 throw new HotmartLookupError("invalid_config")
             }
-            allowlist.set(`slug:${slug}`, hotlink)
+            addAlias(`slug:${slug}`, hotlink)
             continue
         }
         const product = normalizeHotmartProductUrl(key)
-        allowlist.set(product.canonicalUrl, hotlink)
-        allowlist.set(`slug:${product.productSlug}`, hotlink)
+        addAlias(product.canonicalUrl, hotlink)
+        addAlias(`slug:${product.productSlug}`, hotlink)
     }
 
-    if (allowlist.size === 0) {
+    if (allowlist.size === 0 && allowlist.ambiguousAliases.size === 0) {
         throw new HotmartLookupError("not_configured")
     }
     return allowlist
@@ -785,6 +802,12 @@ export function lookupHotmartAffiliateLink(
 ): HotmartLookupResult {
     const product = normalizeHotmartProductUrl(rawUrl)
     const allowlist = loadHotmartAllowlist(rawAllowlist)
+    if (
+        allowlist.ambiguousAliases.has(product.canonicalUrl) ||
+        allowlist.ambiguousAliases.has(`slug:${product.productSlug}`)
+    ) {
+        throw new HotmartLookupError("ambiguous_offer")
+    }
     const hotlink =
         allowlist.get(product.canonicalUrl) ||
         allowlist.get(`slug:${product.productSlug}`)
