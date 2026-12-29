@@ -293,6 +293,19 @@ const nextConfig = {
                     },
                 ],
             },
+            {
+                source: "/api/oauth/callback/aliexpress/",
+                headers: [
+                    {
+                        key: "Referrer-Policy",
+                        value: "no-referrer",
+                    },
+                    {
+                        key: "Content-Security-Policy",
+                        value: "default-src 'none'; frame-ancestors 'none'",
+                    },
+                ],
+            },
             // Non-versioned static assets (public/*): cache briefly, revalidate
             {
                 source: "/(.*)\\.(js|css|png|jpg|jpeg|gif|ico|svg|webp|avif)",
