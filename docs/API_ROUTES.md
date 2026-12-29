@@ -6,6 +6,21 @@ This document describes all API routes available in the system, their authentica
 
 ## Mercado Livre Affiliate Lookup
 
+## Affiliate Request Queue
+
+### `POST /api/affiliates/requests`
+- **Auth:** Public `submit` and `status` actions require same-origin JSON. Operator actions require a strong, platform-specific `Authorization: Bearer` token; cookies are not used.
+- **Description:** Submits supported HTTPS product URLs for owner review when existing affiliate resolvers have no exact owner-issued link. The handler never fetches a customer URL or invents a commission link.
+- **Platforms:** `mercado-livre`, `hotmart`, `aliexpress`, `shopee`.
+- **Public actions:** `{ action: "submit", platform, url }` returns `{ status: "pending", token, retryAfterSeconds }` or `{ status: "ready", affiliateUrl }`. `{ action: "status", token }` returns `pending`, `ready`, `unavailable`, `expired`, or `disabled`.
+- **Operator actions:** `claim` returns `{ status: "claimed", id, leaseToken, url, platform }` or `{ status: "empty" }`; `complete` saves the exact issued link; `release` requeues; `reject` marks unsupported; `register` preloads an exact mapping; `revoke` disables a stale mapping. All use this endpoint and the platform bearer token.
+- **Configuration:** Opt in with `AFFILIATE_REQUESTS_ENABLED=true`, configure the server-only Supabase service role, and set `AFFILIATE_OPERATOR_TOKEN_MERCADO_LIVRE`, `AFFILIATE_OPERATOR_TOKEN_HOTMART`, `AFFILIATE_OPERATOR_TOKEN_ALIEXPRESS`, and `AFFILIATE_OPERATOR_TOKEN_SHOPEE`. Tokens must contain at least 32 characters.
+- **Expiry and limits:** Requests expire after `AFFILIATE_REQUEST_TTL_HOURS` (default 168; allowed 1–720). Operator leases expire after `AFFILIATE_REQUEST_LEASE_SECONDS` (default 300; allowed 30–3600). The private database queue defaults to 500 open requests per platform and 5 open requests per client (`AFFILIATE_REQUEST_QUEUE_MAX` and `AFFILIATE_REQUEST_PENDING_PER_CLIENT`). Shared application rate limiting applies to submissions; status checks are protected by the unguessable capability.
+- **Responses:** All responses use `Cache-Control: no-store`. Invalid input returns `400`, cross-origin public requests return `403`, rate limits return `429`, and unavailable storage/configuration returns `503`. Disabled configuration returns `{ status: "disabled" }`.
+- **Privacy:** Request and lease capabilities are 256-bit random values; only SHA-256 hashes are stored. Public status never returns queue IDs, platform, source URL, or operator details. Private tables and RPCs are restricted to the service role.
+
+See [affiliate request queue API details](api/affiliate-requests.md).
+
 ### `POST /api/affiliates/mercado-livre`
 - **Auth:** Public, read-only lookup; rate limited
 - **Description:** Resolves a customer-pasted Mercado Livre product URL only when the owner has configured an exact product URL to official affiliate URL mapping.
