@@ -1,8 +1,10 @@
 import {
     HotmartLookupError,
     loadHotmartAllowlist,
+    loadHotmartOfferCatalog,
     lookupHotmartAffiliateLink,
     normalizeHotmartProductUrl,
+    resolveHotmartOffer,
 } from "@/lib/hotmart"
 import { describe, expect, it } from "vitest"
 
@@ -10,6 +12,68 @@ const MAP = JSON.stringify({
     "https://www.hotmart.com/pt-br/products/Example-Course/?off=old":
         "https://go.hotmart.com/ISSUED",
     "slug:other-course": "https://hotmart.com/products/other-course?src=issued",
+})
+
+const CATALOG = JSON.stringify({
+    version: 1,
+    externalHosts: ["producer.example"],
+    products: [
+        {
+            productId: "product-1",
+            slug: "example-course",
+            aliases: [
+                {
+                    value: "slug:example-course",
+                    ownerVerified: true,
+                },
+                {
+                    value: "https://hotmart.com/pt-br/products/example-course",
+                    ownerVerified: true,
+                },
+                {
+                    value: "https://producer.example/course/sales",
+                    ownerVerified: true,
+                },
+            ],
+            affiliationStatus: "approved",
+            offers: [
+                {
+                    offerId: "offer-basic",
+                    aliases: [{ value: "abc123", ownerVerified: true }],
+                    status: "active",
+                    links: [
+                        {
+                            url: "https://go.hotmart.com/ISSUED-BASIC",
+                            aliases: [
+                                {
+                                    value: "https://producer.example/course/sales",
+                                    ownerVerified: true,
+                                },
+                            ],
+                            kind: "standard",
+                            status: "active",
+                            ownerVerified: true,
+                        },
+                    ],
+                },
+                {
+                    offerId: "offer-premium",
+                    aliases: [{ value: "premium", ownerVerified: true }],
+                    status: "active",
+                    links: [
+                        {
+                            url: "https://go.hotmart.com/ISSUED-PREMIUM",
+                            aliases: [],
+                            kind: "dynamic_destination",
+                            status: "active",
+                            ownerVerified: true,
+                            dynamicDestinationAuthorized: true,
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
 })
 
 describe("hotmart allowlist lookup", () => {
@@ -93,5 +157,147 @@ describe("hotmart allowlist lookup", () => {
         expect(() => normalizeHotmartProductUrl(url)).toThrow(
             HotmartLookupError
         )
+    })
+})
+
+describe("Hotmart verified offer catalog", () => {
+    it("matches a specific product and offer without changing the issued Hotlink", () => {
+        expect(
+            resolveHotmartOffer(
+                "https://hotmart.com/products/example-course?off=abc123",
+                CATALOG
+            )
+        ).toEqual({
+            status: "matched",
+            affiliateUrl: "https://go.hotmart.com/ISSUED-BASIC",
+            productId: "product-1",
+            productSlug: "example-course",
+            offerId: "offer-basic",
+            linkKind: "standard",
+        })
+    })
+
+    it("does not discard non-offer query parameters while matching a product", () => {
+        expect(
+            resolveHotmartOffer(
+                "https://hotmart.com/products/example-course?off=abc123&src=other",
+                CATALOG
+            )
+        ).toEqual({ status: "no_match", productSlug: "example-course" })
+    })
+
+    it("matches an exact allowlisted producer sales page to its offer", () => {
+        expect(
+            resolveHotmartOffer(
+                "https://producer.example/course/sales",
+                CATALOG
+            )
+        ).toMatchObject({
+            status: "matched",
+            affiliateUrl: "https://go.hotmart.com/ISSUED-BASIC",
+            offerId: "offer-basic",
+        })
+    })
+
+    it("keeps multiple offers distinct and refuses a product-only ambiguous request", () => {
+        expect(
+            resolveHotmartOffer(
+                "https://hotmart.com/products/example-course",
+                CATALOG
+            )
+        ).toEqual({ status: "ambiguous", productSlug: "example-course" })
+        expect(
+            resolveHotmartOffer(
+                "https://hotmart.com/products/example-course?off=premium",
+                CATALOG
+            )
+        ).toMatchObject({
+            offerId: "offer-premium",
+            linkKind: "dynamic_destination",
+        })
+    })
+
+    it.each([
+        ["pending affiliation", "pending", "pending"],
+        ["missing offer", "approved", "pending"],
+        ["not affiliated", "not_affiliated", "enrollment_required"],
+    ])(
+        "retains %s as an operator state",
+        (_label, affiliationStatus, expected) => {
+            const input = JSON.parse(CATALOG)
+            input.products[0].affiliationStatus = affiliationStatus
+            const result = resolveHotmartOffer(
+                "https://hotmart.com/products/example-course?off=absent",
+                JSON.stringify(input)
+            )
+            expect(result.status).toBe(expected)
+        }
+    )
+
+    it("returns inactive for an inactive offer", () => {
+        const input = JSON.parse(CATALOG)
+        input.products[0].offers[0].status = "inactive"
+        expect(
+            resolveHotmartOffer(
+                "https://hotmart.com/products/example-course?off=abc123",
+                JSON.stringify(input)
+            )
+        ).toMatchObject({ status: "inactive", offerId: "offer-basic" })
+    })
+
+    it.each([
+        ["unverified link", { ownerVerified: false }],
+        ["unapproved dynamic destination", { kind: "dynamic_destination" }],
+        ["unallowlisted external link", { url: "https://evil.example/link" }],
+        ["ambiguous aliases", { aliases: ["abc123"] }],
+    ])("rejects catalog configuration with %s", (_label, patch) => {
+        const input = JSON.parse(CATALOG)
+        Object.assign(input.products[0].offers[0].links[0], patch)
+        expect(() => loadHotmartOfferCatalog(JSON.stringify(input))).toThrow(
+            expect.objectContaining({ code: "invalid_config" })
+        )
+    })
+
+    it("rejects unverified product aliases", () => {
+        const input = JSON.parse(CATALOG)
+        input.products[0].aliases[0].ownerVerified = false
+        expect(() => loadHotmartOfferCatalog(JSON.stringify(input))).toThrow(
+            expect.objectContaining({ code: "invalid_config" })
+        )
+    })
+
+    it("rejects unverified offer aliases", () => {
+        const input = JSON.parse(CATALOG)
+        input.products[0].offers[0].aliases[0].ownerVerified = false
+        expect(() => loadHotmartOfferCatalog(JSON.stringify(input))).toThrow(
+            expect.objectContaining({ code: "invalid_config" })
+        )
+    })
+
+    it("rejects HTTP product aliases", () => {
+        const input = JSON.parse(CATALOG)
+        input.products[0].aliases[0].value =
+            "http://hotmart.com/products/example-course"
+        expect(() => loadHotmartOfferCatalog(JSON.stringify(input))).toThrow(
+            expect.objectContaining({ code: "invalid_config" })
+        )
+    })
+
+    it.each([
+        "http://hotmart.com/products/example-course?off=abc123",
+        "https://user:pass@hotmart.com/products/example-course?off=abc123",
+    ])("rejects unsafe input URL %s", url => {
+        expect(() => resolveHotmartOffer(url, CATALOG)).toThrow(
+            HotmartLookupError
+        )
+    })
+
+    it("returns a queueable no-match for a safe external host that is not allowlisted", () => {
+        expect(
+            resolveHotmartOffer(
+                "https://producer.example.evil.example/course/sales",
+                CATALOG
+            )
+        ).toEqual({ status: "no_match", productSlug: "" })
     })
 })

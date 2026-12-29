@@ -20,6 +20,66 @@ Product URLs are stored as `https://hotmart.com/products/<slug>`. `www`, `pay.ho
 
 This repository ships no product entries. Until the variable contains at least one valid pair, the route fails closed with `503` and `code: "not_configured"`. An unparsable map or a value that is not an `https` URL on `go.hotmart.com` or `hotmart.com` returns `503` with `code: "invalid_config"`. A recognized Hotmart product that is not in the map returns `404`.
 
+## Offline product and offer catalog
+
+The existing public endpoint continues to use `HOTMART_AFFILIATE_LINKS` and keeps its current response. The opt-in `HOTMART_AFFILIATE_CATALOG` is a separate owner/operator path exposed through `loadHotmartOfferCatalog` and `resolveHotmartOffer` in `src/lib/hotmart.ts`; the public route does not read this catalog. This lets a planned operator workflow inspect enrollment and queue states without changing the current API contract.
+
+The catalog is a JSON object with `version: 1`, explicit `externalHosts`, and registered products. Every product binds explicitly owner-verified input aliases to a product id and slug, records affiliation state, and contains offers with their own offer identifiers and explicitly owner-verified aliases. Each offer has one or more exact owner-verified links and owner-verified link aliases. Offer aliases match Hotmart's `off` query value. Product aliases can be exact URLs or `slug:<product-slug>` keys. Offer parameters are retained during URL matching; non-`off` query parameters and fragments require an exact registered product alias. No offer is inferred when multiple offers exist.
+
+```json
+{
+  "version": 1,
+  "externalHosts": ["producer.example"],
+  "products": [
+    {
+      "productId": "product-1",
+      "slug": "example-course",
+      "aliases": [
+        {
+          "value": "https://hotmart.com/products/example-course",
+          "ownerVerified": true
+        }
+      ],
+      "affiliationStatus": "approved",
+      "offers": [
+        {
+          "offerId": "offer-basic",
+          "aliases": [{ "value": "abc123", "ownerVerified": true }],
+          "status": "active",
+          "links": [
+            {
+              "url": "https://go.hotmart.com/ISSUED",
+              "aliases": [
+                {
+                  "value": "https://producer.example/course/sales",
+                  "ownerVerified": true
+                }
+              ],
+              "kind": "standard",
+              "status": "active",
+              "ownerVerified": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+Supported link kinds are `standard`, `producer_alternative`, `dynamic_destination`, `sales_page`, `marketplace`, and `checkout`. Every link must use HTTPS and set `ownerVerified: true`; `dynamic_destination` also requires `dynamicDestinationAuthorized: true`. URLs are preserved exactly after URL parsing and serialization. No tracking value is generated or appended. A link can use `go.hotmart.com`, `hotmart.com`, or a hostname explicitly listed in `externalHosts`. External input aliases are also accepted only on explicitly listed hosts, and are matched exactly. The resolver never fetches aliases or destinations. Operators should list only producer hosts they have verified and are authorized to use.
+
+Product affiliation states are `approved`, `pending`, and `not_affiliated`; offer and link states are `active` or `inactive`. The resolver returns `pending` for pending affiliation or an unregistered offer, `enrollment_required` for a product with no affiliation, and `no_match`, `inactive`, or `ambiguous` when appropriate. These are operator queue states; they do not trigger enrollment or terms acceptance. Multiple active links for one offer are ambiguous unless the request exactly matches a registered link alias. Duplicate product, offer, or link aliases invalidate the full catalog.
+
+Validate or print a normalized import offline with Node 24.13.0 or newer. The tool reads only the named local JSON file and never calls Hotmart or follows its URLs:
+
+```sh
+node scripts/hotmart-catalog.mjs validate ./hotmart-catalog.json
+node scripts/hotmart-catalog.mjs normalize ./hotmart-catalog.json
+```
+
+`validate` prints counts only. `normalize` prints the validated catalog JSON for an operator to save or load into the planned operator system. There are no sample owner links in the repository; replace placeholders only with links issued to the owner.
+
 ## Request
 
 ```
