@@ -58,7 +58,7 @@ describe("GET /api/oauth/callback/aliexpress/", () => {
 
     it.each(["", "-1", "0", "1.5", "9007199254740992", "   "])(
         "ignores invalid callback values: %s",
-        async (value) => {
+        async value => {
             const response = GET(
                 new Request(
                     `https://www.gabrieltoth.com/api/oauth/callback/aliexpress/?code=${encodeURIComponent(value)}&state=${encodeURIComponent(value)}`
@@ -81,9 +81,12 @@ describe("GET /api/oauth/callback/aliexpress/", () => {
             "auth_session=nonexistent-user",
         ]) {
             const response = GET(
-                new Request("https://www.gabrieltoth.com/api/oauth/callback/aliexpress/", {
-                    headers: { Cookie: cookie },
-                })
+                new Request(
+                    "https://www.gabrieltoth.com/api/oauth/callback/aliexpress/",
+                    {
+                        headers: { Cookie: cookie },
+                    }
+                )
             )
 
             expect(response.status).toBe(200)
@@ -105,7 +108,7 @@ describe("GET /api/oauth/callback/aliexpress/", () => {
         "<script>alert(1)</script>",
         "$(whoami)",
         '{"$ne":null}',
-    ])("does not reflect injection payloads: %s", async (payload) => {
+    ])("does not reflect injection payloads: %s", async payload => {
         const request = new Request(
             `https://www.gabrieltoth.com/api/oauth/callback/aliexpress/?code=${encodeURIComponent(payload)}`
         )
@@ -119,7 +122,7 @@ describe("GET /api/oauth/callback/aliexpress/", () => {
 
     it.each(["😀", "\0", "\u0001", "e\u0301", "\u202e", "𝄞"])(
         "does not reflect encoded Unicode and control characters: %s",
-        async (payload) => {
+        async payload => {
             const request = new Request(
                 `https://www.gabrieltoth.com/api/oauth/callback/aliexpress/?state=${encodeURIComponent(payload)}`
             )
@@ -164,13 +167,16 @@ describe("GET /api/oauth/callback/aliexpress/", () => {
 
     it("keeps its response independent from host and forwarded headers", async () => {
         const response = GET(
-            new Request("https://www.gabrieltoth.com/api/oauth/callback/aliexpress/", {
-                headers: {
-                    Host: "evil.example",
-                    "X-Forwarded-Host": "evil.example",
-                    "X-Forwarded-For": "127.0.0.1",
-                },
-            })
+            new Request(
+                "https://www.gabrieltoth.com/api/oauth/callback/aliexpress/",
+                {
+                    headers: {
+                        Host: "evil.example",
+                        "X-Forwarded-Host": "evil.example",
+                        "X-Forwarded-For": "127.0.0.1",
+                    },
+                }
+            )
         )
 
         expect(response.status).toBe(200)
@@ -183,7 +189,7 @@ describe("GET /api/oauth/callback/aliexpress/", () => {
             Array.from({ length: 25 }, () => GET())
         )
 
-        expect(responses.every((response) => response.status === 200)).toBe(true)
+        expect(responses.every(response => response.status === 200)).toBe(true)
     })
 
     it("exports no mutating HTTP methods", async () => {
