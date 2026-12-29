@@ -7,14 +7,22 @@ The tool expects the separately owned same-origin endpoint `POST /api/affiliates
 ## Safety model
 
 - Source and affiliate URLs must use HTTPS on an explicit platform host allowlist. Cross-platform pairs, credentials, ports, fragments, control characters, and oversized URLs are rejected.
-- The CLI calls only the exact `https://www.gabrieltoth.com`, `https://gabrieltoth.com`, `http://localhost:3000`, or `http://127.0.0.1:3000` origin and fixed `/api/affiliates/requests` path. Redirects are rejected.
+- The CLI calls only the exact `https://www.gabrieltoth.com`, `https://gabrieltoth.com`, `http://localhost:3000`, or `http://127.0.0.1:3000` origin and fixed `/api/affiliates/requests/` path. Redirects are rejected so bearer tokens cannot be forwarded.
 - Per-platform bearer tokens come only from `AFFILIATE_OPERATOR_TOKEN_MERCADO_LIVRE`, `AFFILIATE_OPERATOR_TOKEN_HOTMART`, `AFFILIATE_OPERATOR_TOKEN_ALIEXPRESS`, and `AFFILIATE_OPERATOR_TOKEN_SHOPEE`. They are not saved in settings, written to logs, or accepted as command-line arguments.
-- Claim lease tokens are stored in an owner-only (`0600`) local file. Claims older than 30 minutes cannot complete; release or reject them instead.
+- Claim lease tokens are stored atomically in an owner-only (`0600`) local file. A local cross-process lock is acquired before the remote claim. Ambiguous requests keep a local retry guard for the server's maximum one-hour lease; there are no blind retries. If persistence fails after a claim, the worker attempts an exact release and retains the guard when release is ambiguous.
 - Register, revoke, and complete require an interactive confirmation phrase. These confirmations record operator intent, not platform eligibility or terms acceptance.
 - Catalog import is local and requires `verified: true` for each exact source and owner-issued link pair. Publishing a catalog is a separate interactive action.
-- The Chromium assistant stays disabled unless manually enabled. It has no content script or background page observer. It reads the current tab URL only after a click, fills only the currently focused text field after a confirmation, and never submits a form. The operator manually copies the official link result back into the popup.
+- The Chromium extension stays disabled unless manually enabled. It has no content script or background page observer. It reads the current tab URL only after a click, fills only the currently focused text field after a confirmation, and never submits a form. The operator manually copies the official link result back into the popup.
 - The browser bridge binds to `127.0.0.1:4317`, rejects all origins except the exact local extension ID, and keeps API bearer tokens in the Node process. The bridge accepts only explicit operator-approved pairs and does not fetch platform pages.
 - The tool blocks on unsupported or changed pages, invalid URLs, login/challenge pages where detected by the operator, unverified eligibility, or unreviewed terms. It does not accept agreements, make purchases, copy cookies/session state, call private endpoints, bypass controls, or perform unattended DOM actions.
+
+### Interrupted or ambiguous requests
+
+The default data directory is `~/.local/share/gabrieltoth-affiliate-operator/`. Claim records and retry guards are private files under `claims/`; never share their contents because claim records contain lease tokens. A network failure or HTTP 5xx can leave the server claim outcome unknown. The CLI does not retry it. Leave the `.lock` guard in place until the server's maximum one-hour lease has expired; the next claim will then recover the stale guard atomically. If a claim record exists, use `release <platform>` (or `form release <platform>`) to reconcile it; do not delete it while its lease may still be active. A temporary 503 reports that local state was preserved. Completion and release calls retain the claim record whenever the response is ambiguous, so inspect the official queue state before manually retrying those actions.
+
+If a process crashes during stale-lock recovery and leaves a `.lock.recovery` marker, first confirm that the PID recorded in that file is no longer running. Wait out the one-hour API lease, then remove only that `.recovery` marker before retrying. Never remove the main `.lock` file or a claim record while a process may still be using it.
+
+For a one-shot form action, authorization is consumed immediately before the click. If the browser or network becomes uncertain after that point, inspect the official account and queue manually. The consumed authorization is never replayed; create a new TTY authorization only after resolving the prior attempt.
 
 ## CLI setup
 
@@ -72,7 +80,16 @@ node tools/affiliate-operator/cli.mjs form login mercado-livre
 node tools/affiliate-operator/cli.mjs form once mercado-livre
 ```
 
-`form login` opens the separate local browser profile. Sign in yourself, complete any platform challenge yourself, and close the browser window. `form once` claims at most one request, opens only the exact configured origin/path, verifies the configured owner, product/offer identity, and eligibility value, asks for explicit operator approval, and fills only the configured source field. The operator reviews and submits the official form manually. The CLI then verifies that the owner and product/offer identity still match and that a fresh result appeared on an allowed platform destination. It completes only that same lease and source. It does not click submit, enroll, accept terms, enter credentials, access cookies, purchase, or call a private marketplace endpoint.
+`form login` opens the separate local browser profile. Sign in yourself, complete any platform challenge yourself, and close the browser window. The default `form once` flow claims at most one request, opens only the exact configured origin/path, verifies the configured owner, product/offer identity, and eligibility value, asks for explicit operator approval, and fills only the configured source field. The operator reviews and submits the official form manually. Before and after the wait, the worker rechecks that the exact source remains in the field and that the page has not navigated. It binds a fresh result to the same offer and completes only that same lease and source.
+
+An optional single-use mode is available only for an exact source URL that the operator explicitly authorizes in a TTY. To configure it, first identify the current safe **Generate link** button in the official form yourself and add `submit` to the local form config with its exact selector and exact visible label. Do not copy selectors from examples or guess them. The configured selector must match one HTML submit button with that exact label. Then authorize one exact product/offer URL:
+
+```sh
+node tools/affiliate-operator/cli.mjs form authorize hotmart https://hotmart.com/pt-br/products/course?off=offer-321
+node tools/affiliate-operator/cli.mjs form once hotmart
+```
+
+Authorization is bound to that exact URL and identity, configured owner, origin, and path; it expires after 10 minutes. At execution, the worker rechecks the owner, offer, eligibility, challenge state, exact source field, and exact page, consumes authorization before clicking the configured button once, and accepts only a fresh result. With this unexpired one-shot authorization, `form once` can run without a TTY. Any uncertainty stops the action; the consumed authorization is not retried. No other button is clicked. The mode does not sign in, accept consent or terms, enroll, buy, solve CAPTCHAs, use private APIs, or export session data. The default assisted mode remains available without a submit selector or authorization.
 
 If the configured owner identity or eligibility value is absent or different, the request is saved as a local hold without filling or submitting the form. Verify the account, resolve enrollment or producer approval manually in the official UI, then use `form review` to explicitly clear the local hold and `form once` to retry. Use `form release` to release the held queue lease. Review records operator intent only; it cannot accept an agreement or establish platform eligibility. A visible login/session challenge or page redirect fails closed and attempts to release the lease.
 
@@ -134,7 +151,7 @@ This unattended path is limited to these two contracted partner routes. Mercado 
 
 ## Queue protocol expected by the worker
 
-Requests are JSON `POST /api/affiliates/requests` with `Authorization: Bearer <platform token>` and a platform value of `mercado-livre`, `hotmart`, `aliexpress`, or `shopee`.
+Requests are JSON `POST /api/affiliates/requests/` with `Authorization: Bearer <platform token>` and a platform value of `mercado-livre`, `hotmart`, `aliexpress`, or `shopee`.
 
 - `{ "action": "claim", "platform": "hotmart" }` returns `{ "status": "claimed", "id": "...", "leaseToken": "...", "url": "...", "platform": "hotmart" }` or `{ "status": "empty" }`.
 - `{ "action": "complete", "platform": "hotmart", "id": "...", "leaseToken": "...", "affiliateUrl": "..." }`
@@ -154,4 +171,4 @@ Tests use fictitious URLs/tokens and mocked `fetch`; they do not contact marketp
 
 Controlled form tests use deterministic local fake pages and selector fixtures. When Chromium is available, one test launches it against a local fake page; no real accounts or marketplace interaction are used.
 
-Partner worker tests also verify the fixed documented endpoint paths, exact claimed source payload, no-store and redirect protections, explicit opt-in, and rejection of unavailable or cross-platform results.
+Partner worker tests also verify the fixed documented endpoint paths, exact claimed source payload, no-store and redirect protections, explicit opt-in, and rejection of unavailable or cross-platform results. After an ambiguous claim or temporary 503, inspect the owner-only local claim state and do not retry until the bounded API lease has expired; successful completion/release removes the local claim file.

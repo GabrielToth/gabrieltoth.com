@@ -187,6 +187,34 @@ test("requires an exact same-platform source and issued result pair", () => {
     )
 })
 
+test("Hotmart client validation matches the queue API host and product rules", () => {
+    assert.equal(
+        validateSourceUrl("hotmart", "https://hotmart.com.br/products/course"),
+        null
+    )
+    assert.equal(
+        validateAffiliateUrl("hotmart", "https://hotmart.com.br/ISSUED"),
+        null
+    )
+    assert.equal(
+        validatePair(
+            "hotmart",
+            "https://hotmart.com/pt-br/products/example-course?off=offer-1",
+            "https://go.hotmart.com/ISSUED?ap=offer-1"
+        )?.platform,
+        "hotmart"
+    )
+    for (const url of [
+        "https://hotmart.com/products/not_valid",
+        "https://app.hotmart.com/products/course",
+        "https://hotmart.com/products/course?token=secret",
+        "https://hotmart.com./products/course",
+        "https://hotmart.com/products/course\u200e",
+        "https://hotmart.com/products/course\ufeff",
+    ])
+        assert.equal(validateSourceUrl("hotmart", url), null, url)
+})
+
 test("requires platform token from environment and never sends it to another origin", async () => {
     let observed
     await postOperatorRequest({
@@ -199,7 +227,7 @@ test("requires platform token from environment and never sends it to another ori
             return jsonResponse({ status: "empty" })
         },
     })
-    assert.equal(observed.url, "http://localhost:3000/api/affiliates/requests")
+    assert.equal(observed.url, "http://localhost:3000/api/affiliates/requests/")
     assert.equal(observed.options.redirect, "error")
     assert.equal(
         observed.options.headers.Authorization,
@@ -348,6 +376,245 @@ test("claims are validated, saved with owner-only permissions, then completed wi
             affiliateUrl: affiliate,
         })
         await assert.rejects(readFile(storedPath), { code: "ENOENT" })
+    } finally {
+        await rm(directory, { recursive: true, force: true })
+    }
+})
+
+test("serializes simultaneous local claims before either remote request can race", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "affiliate-operator-race-"))
+    let started
+    const requestStarted = new Promise(resolve => {
+        started = resolve
+    })
+    let unblock
+    const remoteGate = new Promise(resolve => {
+        unblock = resolve
+    })
+    let calls = 0
+    try {
+        const first = claimRequest({
+            apiOrigin: "http://localhost:3000",
+            platform: "mercado-livre",
+            dataDir: directory,
+            env: tokenEnv,
+            fetchImpl: async () => {
+                calls += 1
+                started()
+                await remoteGate
+                return jsonResponse({ status: "empty" })
+            },
+        })
+        await requestStarted
+        await assert.rejects(
+            claimRequest({
+                apiOrigin: "http://localhost:3000",
+                platform: "mercado-livre",
+                dataDir: directory,
+                env: tokenEnv,
+                fetchImpl: async () => {
+                    calls += 1
+                    return jsonResponse({ status: "empty" })
+                },
+            }),
+            /prior claim attempt/u
+        )
+        assert.equal(calls, 1)
+        unblock()
+        assert.deepEqual(await first, { status: "empty" })
+        const retry = await claimRequest({
+            apiOrigin: "http://localhost:3000",
+            platform: "mercado-livre",
+            dataDir: directory,
+            env: tokenEnv,
+            fetchImpl: async () => jsonResponse({ status: "empty" }),
+        })
+        assert.deepEqual(retry, { status: "empty" })
+    } finally {
+        unblock?.()
+        await rm(directory, { recursive: true, force: true })
+    }
+})
+
+test("serializes stale-lock recovery without replacing a fresh concurrent lock", async () => {
+    const directory = await mkdtemp(
+        join(tmpdir(), "affiliate-operator-recovery-race-")
+    )
+    const claimsDirectory = join(directory, "claims")
+    await mkdir(claimsDirectory, { recursive: true, mode: 0o700 })
+    await writeFile(
+        join(claimsDirectory, "hotmart.json.lock"),
+        JSON.stringify({
+            startedAt: Date.now() - 60 * 60 * 1000 - 1,
+            processId: process.pid,
+            nonce: "expired-fixture-lock",
+            state: "uncertain",
+        }),
+        { mode: 0o600 }
+    )
+    let started
+    const requestStarted = new Promise(resolve => {
+        started = resolve
+    })
+    let unblock
+    const remoteGate = new Promise(resolve => {
+        unblock = resolve
+    })
+    let calls = 0
+    const now = () => Date.now() + 60 * 60 * 1000 + 2
+    try {
+        const first = claimRequest({
+            apiOrigin: "http://localhost:3000",
+            platform: "hotmart",
+            dataDir: directory,
+            env: tokenEnv,
+            now,
+            fetchImpl: async () => {
+                calls += 1
+                started()
+                await remoteGate
+                return jsonResponse({ status: "empty" })
+            },
+        })
+        await requestStarted
+        await assert.rejects(
+            claimRequest({
+                apiOrigin: "http://localhost:3000",
+                platform: "hotmart",
+                dataDir: directory,
+                env: tokenEnv,
+                now,
+                fetchImpl: async () => {
+                    calls += 1
+                    return jsonResponse({ status: "empty" })
+                },
+            }),
+            /prior claim attempt/u
+        )
+        assert.equal(calls, 1)
+        unblock()
+        assert.deepEqual(await first, { status: "empty" })
+    } finally {
+        unblock?.()
+        await rm(directory, { recursive: true, force: true })
+    }
+})
+
+test("holds the local retry guard after an ambiguous claim response", async () => {
+    const directory = await mkdtemp(
+        join(tmpdir(), "affiliate-operator-ambiguous-")
+    )
+    try {
+        await assert.rejects(
+            claimRequest({
+                apiOrigin: "http://localhost:3000",
+                platform: "hotmart",
+                dataDir: directory,
+                env: tokenEnv,
+                fetchImpl: async () => {
+                    throw new Error("connection reset")
+                },
+            }),
+            /request failed/u
+        )
+        let calls = 0
+        await assert.rejects(
+            claimRequest({
+                apiOrigin: "http://localhost:3000",
+                platform: "hotmart",
+                dataDir: directory,
+                env: tokenEnv,
+                fetchImpl: async () => {
+                    calls += 1
+                    return jsonResponse({ status: "empty" })
+                },
+            }),
+            /bounded to one hour/u
+        )
+        assert.equal(calls, 0)
+        const recovered = await claimRequest({
+            apiOrigin: "http://localhost:3000",
+            platform: "hotmart",
+            dataDir: directory,
+            env: tokenEnv,
+            now: () => Date.now() + 60 * 60 * 1000 + 1,
+            fetchImpl: async () => jsonResponse({ status: "empty" }),
+        })
+        assert.deepEqual(recovered, { status: "empty" })
+    } finally {
+        await rm(directory, { recursive: true, force: true })
+    }
+})
+
+test("attempts exact lease release when private persistence fails after remote claim", async () => {
+    const directory = await mkdtemp(
+        join(tmpdir(), "affiliate-operator-persist-")
+    )
+    const calls = []
+    try {
+        await assert.rejects(
+            claimRequest({
+                apiOrigin: "http://localhost:3000",
+                platform: "hotmart",
+                dataDir: directory,
+                env: tokenEnv,
+                fetchImpl: async (_url, options) => {
+                    const body = JSON.parse(options.body)
+                    calls.push(body)
+                    if (body.action === "claim") {
+                        await mkdir(join(directory, "claims", "hotmart.json"))
+                        return jsonResponse({
+                            status: "claimed",
+                            id: "remote-claim",
+                            leaseToken: "fictitious-lease-token-123456",
+                            url: "https://hotmart.com/products/example-course",
+                            platform: "hotmart",
+                        })
+                    }
+                    return jsonResponse({ status: "pending" })
+                },
+            }),
+            /released because local persistence failed/u
+        )
+        assert.deepEqual(
+            calls.map(call => call.action),
+            ["claim", "release"]
+        )
+        assert.equal(calls[1].id, "remote-claim")
+        assert.equal(calls[1].leaseToken, "fictitious-lease-token-123456")
+        await assert.rejects(
+            readFile(join(directory, "claims", "hotmart.json.lock")),
+            { code: "ENOENT" }
+        )
+    } finally {
+        await rm(directory, { recursive: true, force: true })
+    }
+})
+
+test("reports temporary 503 and leaves a conservative claim retry guard", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "affiliate-operator-503-"))
+    try {
+        await assert.rejects(
+            claimRequest({
+                apiOrigin: "http://localhost:3000",
+                platform: "hotmart",
+                dataDir: directory,
+                env: tokenEnv,
+                fetchImpl: async () =>
+                    jsonResponse({ status: "unavailable" }, 503),
+            }),
+            /temporarily unavailable \(HTTP 503\).*no automatic retry/u
+        )
+        await assert.rejects(
+            claimRequest({
+                apiOrigin: "http://localhost:3000",
+                platform: "hotmart",
+                dataDir: directory,
+                env: tokenEnv,
+                fetchImpl: async () => jsonResponse({ status: "empty" }),
+            }),
+            /bounded to one hour/u
+        )
     } finally {
         await rm(directory, { recursive: true, force: true })
     }

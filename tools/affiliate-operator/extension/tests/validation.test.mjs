@@ -88,6 +88,41 @@ test("rejects cross-platform and untrusted affiliate destinations", () => {
     )
 })
 
+test("matches the queue API's exact Hotmart source and destination rules", () => {
+    for (const source of [
+        "https://hotmart.com/pt-br/products/example-course",
+        "https://www.hotmart.com/products/example-course",
+        "https://pay.hotmart.com/pt-br/example-course",
+    ])
+        assert.equal(validateSourceUrl(source)?.platform, "hotmart", source)
+    for (const source of [
+        "https://hotmart.com.br/products/example-course",
+        "https://app.hotmart.com/products/example-course",
+        "https://hotmart.com/products/not_valid",
+        "https://hotmart.com/products/course?token=secret",
+        "https://hotmart.com./products/course",
+        "https://hotmart.com/products/course\u200e",
+        "https://hotmart.com/products/course\ufeff",
+    ])
+        assert.equal(validateSourceUrl(source), null, source)
+    assert.equal(
+        validatePair(
+            "hotmart",
+            "https://hotmart.com/products/example-course",
+            "https://go.hotmart.com/ISSUED"
+        )?.platform,
+        "hotmart"
+    )
+    assert.equal(
+        validatePair(
+            "hotmart",
+            "https://hotmart.com/products/example-course",
+            "https://hotmart.com.br/ISSUED"
+        ),
+        null
+    )
+})
+
 test("allows a user-triggered operator action only on supported official domains", () => {
     assert.equal(
         isOfficialOperatorPage(

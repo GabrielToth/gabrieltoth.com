@@ -10,6 +10,9 @@ import {
     loadFormConfig,
     runControlledFormOnce,
     saveFormConfig,
+    saveFormAuthorization,
+    loadFormAuthorization,
+    consumeFormAuthorization,
     validateFormConfig,
     validateFormPageUrl,
 } from "../form-adapter.mjs"
@@ -29,6 +32,10 @@ const config = {
         challenge: "#challenge",
     },
 }
+const autoConfig = {
+    ...config,
+    submit: { selector: "#submit", label: "Generate link" },
+}
 const sourceUrl = "https://hotmart.com/pt-br/products/course?off=offer-321"
 const browserExecutable = [
     process.env.CHROME_PATH,
@@ -47,6 +54,9 @@ const fakeBrowser = ({
     afterWait = "https://go.hotmart.com/ISSUED-NEW",
     anchorResult = false,
     redirectedUrl,
+    sourceAfterWait,
+    afterWaitUrl,
+    challengeAfterWait,
 } = {}) => {
     const values = {
         "#source": "",
@@ -55,6 +65,7 @@ const fakeBrowser = ({
         "#eligibility": eligibility,
         "#affiliate-link": result,
         "#challenge": null,
+        "#submit": "Generate link",
     }
     let currentUrl = url
     let closed = false
@@ -69,14 +80,21 @@ const fakeBrowser = ({
                 return values[selector]
             },
             getAttribute: async name =>
-                anchorResult &&
-                selector === "#affiliate-link" &&
-                name === "href"
-                    ? values[selector]
-                    : null,
+                name === "type" && selector === "#submit"
+                    ? "submit"
+                    : anchorResult &&
+                        selector === "#affiliate-link" &&
+                        name === "href"
+                      ? values[selector]
+                      : null,
             textContent: async () => values[selector],
+            evaluate: async () => selector === "#submit",
             fill: async value => {
                 values[selector] = value
+            },
+            click: async () => {
+                if (selector !== "#submit") throw new Error("unexpected click")
+                values["#affiliate-link"] = afterWait
             },
         }),
     }
@@ -94,6 +112,10 @@ const fakeBrowser = ({
         isClosed: () => closed,
         updateResult: () => {
             values["#affiliate-link"] = afterWait
+            if (sourceAfterWait !== undefined)
+                values["#source"] = sourceAfterWait
+            if (afterWaitUrl) currentUrl = afterWaitUrl
+            if (challengeAfterWait) values["#challenge"] = challengeAfterWait
         },
     }
 }
@@ -162,6 +184,41 @@ test("stores only validated form configuration with owner-only permissions", asy
     } finally {
         await rm(dataDir, { recursive: true, force: true })
     }
+})
+
+test("accepts only backend-supported Hotmart sources and destinations", async () => {
+    const { validatePair, validateSourceUrl, validateAffiliateUrl } =
+        await import("../platforms.mjs")
+    for (const source of [
+        "https://hotmart.com/pt-br/products/example-course",
+        "https://www.hotmart.com/products/example-course",
+        "https://pay.hotmart.com/pt-br/example-course",
+    ])
+        assert.ok(validateSourceUrl("hotmart", source), source)
+    for (const source of [
+        "https://hotmart.com.br/products/example-course",
+        "https://app.hotmart.com/products/example-course",
+        "https://hotmart.com/products/UPPER_CASE",
+        "https://hotmart.com/products/example?token=secret",
+    ])
+        assert.equal(validateSourceUrl("hotmart", source), null, source)
+    assert.equal(
+        validateAffiliateUrl("hotmart", "https://go.hotmart.com/ISSUED"),
+        "https://go.hotmart.com/ISSUED"
+    )
+    for (const destination of [
+        "https://hotmart.com.br/ISSUED",
+        "https://www.hotmart.com/ISSUED",
+    ])
+        assert.equal(validateAffiliateUrl("hotmart", destination), null)
+    assert.equal(
+        validatePair(
+            "hotmart",
+            "https://hotmart.com.br/products/example-course",
+            "https://go.hotmart.com/ISSUED"
+        ),
+        null
+    )
 })
 
 test("fills only exact source selector and accepts only a fresh same-platform result", async () => {
@@ -257,6 +314,110 @@ test(
     }
 )
 
+test(
+    "uses one authorized Generate link button in a synthetic Chromium fixture and blocks a mismatched label",
+    { skip: !browserExecutable },
+    async () => {
+        const browser = await chromium.launch({
+            headless: true,
+            executablePath: browserExecutable,
+            args: process.platform === "linux" ? ["--no-sandbox"] : [],
+        })
+        const page = await browser.newPage()
+        await page.setContent(`
+        <form id="generator">
+            <input id="source" />
+            <span id="offer-id">offer-321</span>
+            <span id="account-email">owner@example.test</span>
+            <span id="eligibility">approved</span>
+            <a id="affiliate-link"></a>
+            <span id="challenge"></span>
+            <button id="generate" type="submit">Generate link</button>
+            <button id="unrelated" type="button">Delete offer</button>
+        </form>
+        <script>
+            window.clicked = []
+            document.querySelector("#generator").addEventListener("submit", event => {
+                event.preventDefault()
+                window.clicked.push(event.submitter.id)
+                document.querySelector("#affiliate-link").textContent = "https://go.hotmart.com/LOCAL-CHROMIUM-ISSUED"
+            })
+        </script>
+    `)
+        const controlledBrowser = {
+            open: async () => ({
+                url: () => "https://app.hotmart.com/affiliate/generator",
+                locator: selector => page.locator(selector),
+            }),
+            close: async () => {},
+        }
+        const chromiumConfig = {
+            ...autoConfig,
+            submit: { selector: "#generate", label: "Generate link" },
+        }
+        const makeAuthorization = () => ({
+            authorizationId: "synthetic-auth",
+            platform: "hotmart",
+            sourceUrl,
+            identity: "offer-321",
+            origin: autoConfig.origin,
+            path: autoConfig.path,
+            ownerValue: autoConfig.ownerValue,
+            expiresAt: Date.now() + 60_000,
+        })
+        try {
+            let consumed = false
+            const result = await runControlledFormOnce({
+                platform: "hotmart",
+                sourceUrl,
+                config: chromiumConfig,
+                browser: controlledBrowser,
+                authorization: makeAuthorization(),
+                consumeAuthorization: async () => {
+                    consumed = true
+                    return true
+                },
+            })
+            assert.equal(
+                result.affiliateUrl,
+                "https://go.hotmart.com/LOCAL-CHROMIUM-ISSUED"
+            )
+            assert.equal(consumed, true)
+            assert.deepEqual(await page.evaluate(() => window.clicked), [
+                "generate",
+            ])
+
+            const mismatched = {
+                ...chromiumConfig,
+                submit: {
+                    selector: "#generate",
+                    label: "Generate affiliate link",
+                },
+            }
+            let consumedMismatch = false
+            await assert.rejects(
+                runControlledFormOnce({
+                    platform: "hotmart",
+                    sourceUrl,
+                    config: mismatched,
+                    browser: controlledBrowser,
+                    authorization: makeAuthorization(),
+                    consumeAuthorization: async () => {
+                        consumedMismatch = true
+                    },
+                }),
+                /exact button with the authorized label/u
+            )
+            assert.equal(consumedMismatch, false)
+            assert.deepEqual(await page.evaluate(() => window.clicked), [
+                "generate",
+            ])
+        } finally {
+            await browser.close()
+        }
+    }
+)
+
 test("rejects stale results, unsafe hosts, and mismatched product identity", async () => {
     const cases = [
         [
@@ -301,6 +462,239 @@ test("rejects stale results, unsafe hosts, and mismatched product identity", asy
                 return true
             }
         )
+    }
+})
+
+test("rejects a changed source, navigation, or challenge after operator wait", async () => {
+    const cases = [
+        [
+            "changed source",
+            fakeBrowser({
+                sourceAfterWait: "https://hotmart.com/products/other",
+            }),
+            /source changed/u,
+        ],
+        [
+            "navigation",
+            fakeBrowser({
+                afterWaitUrl: "https://app.hotmart.com/affiliate/other",
+            }),
+            /left the approved origin or path/u,
+        ],
+        [
+            "challenge",
+            fakeBrowser({ challengeAfterWait: "Verify your account" }),
+            /challenge/u,
+        ],
+    ]
+    for (const [name, fake, expected] of cases) {
+        await assert.rejects(
+            runControlledFormOnce({
+                platform: "hotmart",
+                sourceUrl,
+                config,
+                browser: fake.browser,
+                confirm: async () => true,
+                waitForOperator: async () => fake.updateResult(),
+            }),
+            error => {
+                assert.match(error.message, expected, name)
+                assert.equal(fake.isClosed(), true)
+                return true
+            }
+        )
+    }
+})
+
+test("runs one authorized exact-source submit and consumes authorization before clicking", async () => {
+    const fake = fakeBrowser()
+    const authorization = {
+        authorizationId: "fixture-auth",
+        platform: "hotmart",
+        sourceUrl,
+        identity: "offer-321",
+        origin: autoConfig.origin,
+        path: autoConfig.path,
+        ownerValue: autoConfig.ownerValue,
+        expiresAt: Date.now() + 60_000,
+    }
+    let consumed = false
+    let clicks = 0
+    const click = fake.browser.open
+    fake.browser.open = async url => {
+        const page = await click(url)
+        const locator = page.locator
+        page.locator = selector => {
+            const target = locator(selector)
+            if (selector === "#submit")
+                target.click = async () => {
+                    assert.equal(consumed, true)
+                    clicks += 1
+                    fake.updateResult()
+                }
+            return target
+        }
+        return page
+    }
+    const result = await runControlledFormOnce({
+        platform: "hotmart",
+        sourceUrl,
+        config: autoConfig,
+        browser: fake.browser,
+        authorization,
+        consumeAuthorization: async value => {
+            assert.equal(value.authorizationId, authorization.authorizationId)
+            consumed = true
+            return true
+        },
+    })
+    assert.equal(result.affiliateUrl, "https://go.hotmart.com/ISSUED-NEW")
+    assert.equal(clicks, 1)
+    assert.equal(consumed, true)
+})
+
+test("blocks automatic submit on a mismatched authorization or unsafe configured control", async () => {
+    const fake = fakeBrowser()
+    const authorization = {
+        authorizationId: "fixture-auth",
+        platform: "hotmart",
+        sourceUrl: "https://hotmart.com/pt-br/products/other?off=offer-321",
+        identity: "offer-321",
+        origin: autoConfig.origin,
+        path: autoConfig.path,
+        ownerValue: autoConfig.ownerValue,
+        expiresAt: Date.now() + 60_000,
+    }
+    await assert.rejects(
+        runControlledFormOnce({
+            platform: "hotmart",
+            sourceUrl,
+            config: autoConfig,
+            browser: fake.browser,
+            authorization,
+            consumeAuthorization: async () => assert.fail("must not consume"),
+        }),
+        /does not match this exact owner/u
+    )
+
+    const badControlConfig = {
+        ...autoConfig,
+        submit: { selector: "#submit", label: "Generate affiliate link" },
+    }
+    const goodAuthorization = { ...authorization, sourceUrl }
+    await assert.rejects(
+        runControlledFormOnce({
+            platform: "hotmart",
+            sourceUrl,
+            config: badControlConfig,
+            browser: fake.browser,
+            authorization: goodAuthorization,
+            consumeAuthorization: async () => assert.fail("must not consume"),
+        }),
+        /exact button with the authorized label/u
+    )
+})
+
+test("blocks the click unless authorization consumption is explicitly confirmed", async () => {
+    const fake = fakeBrowser()
+    let clicked = false
+    const open = fake.browser.open
+    fake.browser.open = async url => {
+        const page = await open(url)
+        const locator = page.locator
+        page.locator = selector => {
+            const target = locator(selector)
+            if (selector === "#submit")
+                target.click = async () => {
+                    clicked = true
+                }
+            return target
+        }
+        return page
+    }
+    const authorization = {
+        authorizationId: "fixture-auth",
+        platform: "hotmart",
+        sourceUrl,
+        identity: "offer-321",
+        origin: autoConfig.origin,
+        path: autoConfig.path,
+        ownerValue: autoConfig.ownerValue,
+        expiresAt: Date.now() + 60_000,
+    }
+    await assert.rejects(
+        runControlledFormOnce({
+            platform: "hotmart",
+            sourceUrl,
+            config: autoConfig,
+            browser: fake.browser,
+            authorization,
+            consumeAuthorization: async () => false,
+        }),
+        /not consumed; submit was blocked/u
+    )
+    assert.equal(clicked, false)
+})
+
+test("stores an expiring one-shot authorization privately and consumes it once", async () => {
+    const dataDir = await mkdtemp(join(tmpdir(), "affiliate-form-auth-"))
+    try {
+        const authNow = Date.now()
+        const authorization = await saveFormAuthorization(
+            dataDir,
+            "hotmart",
+            sourceUrl,
+            autoConfig,
+            () => authNow
+        )
+        const path = join(dataDir, "forms", "hotmart.authorization.json")
+        assert.equal((await stat(path)).mode & 0o777, 0o600)
+        assert.equal(
+            (await loadFormAuthorization(dataDir, "hotmart", () => authNow + 1))
+                .authorizationId,
+            authorization.authorizationId
+        )
+        assert.equal(
+            await consumeFormAuthorization(dataDir, "hotmart", authorization),
+            true
+        )
+        assert.equal(await loadFormAuthorization(dataDir, "hotmart"), null)
+        await assert.rejects(
+            consumeFormAuthorization(dataDir, "hotmart", authorization),
+            /already consumed/u
+        )
+    } finally {
+        await rm(dataDir, { recursive: true, force: true })
+    }
+})
+
+test("expires stale one-shot authorization so assisted mode can remain available", async () => {
+    const dataDir = await mkdtemp(
+        join(tmpdir(), "affiliate-form-auth-expired-")
+    )
+    try {
+        const authNow = Date.now()
+        await saveFormAuthorization(
+            dataDir,
+            "hotmart",
+            sourceUrl,
+            autoConfig,
+            () => authNow
+        )
+        assert.equal(
+            await loadFormAuthorization(
+                dataDir,
+                "hotmart",
+                () => authNow + 10 * 60 * 1000 + 1
+            ),
+            null
+        )
+        await assert.rejects(
+            stat(join(dataDir, "forms", "hotmart.authorization.json")),
+            { code: "ENOENT" }
+        )
+    } finally {
+        await rm(dataDir, { recursive: true, force: true })
     }
 })
 

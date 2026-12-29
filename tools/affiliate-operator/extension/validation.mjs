@@ -10,6 +10,31 @@ const BLOCKED_PATH_HINTS = [
     "/agreement",
     "/terms",
 ]
+const HOTMART_SOURCE_HOSTS = [
+    "hotmart.com",
+    "www.hotmart.com",
+    "pay.hotmart.com",
+]
+const HOTMART_SENSITIVE_QUERY_KEYS = new Set([
+    "access_token",
+    "auth",
+    "authorization",
+    "code",
+    "cookie",
+    "cpf",
+    "customer",
+    "document",
+    "email",
+    "key",
+    "password",
+    "passphrase",
+    "phone",
+    "session",
+    "signature",
+    "token",
+])
+const HOTMART_CONTROL_CHARACTERS =
+    /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/u
 
 function parseSecureUrl(raw) {
     if (
@@ -50,24 +75,45 @@ function isMercadoLivreHost(host) {
 function platformForSource(url) {
     const host = url.hostname.toLowerCase().replace(/\.$/u, "")
     if (isMercadoLivreHost(host)) return "mercado-livre"
-    if (
-        [
-            "hotmart.com",
-            "www.hotmart.com",
-            "app.hotmart.com",
-            "pay.hotmart.com",
-        ].includes(host)
-    )
-        return "hotmart"
+    if (HOTMART_SOURCE_HOSTS.includes(host)) return "hotmart"
     return null
+}
+
+function validateHotmartSource(url) {
+    if (
+        !HOTMART_SOURCE_HOSTS.includes(url.hostname.toLowerCase()) ||
+        HOTMART_CONTROL_CHARACTERS.test(url.href)
+    )
+        return false
+    for (const key of url.searchParams.keys()) {
+        if (HOTMART_SENSITIVE_QUERY_KEYS.has(key.toLowerCase())) return false
+    }
+    const segments = url.pathname
+        .split("/")
+        .filter(Boolean)
+        .map(segment => {
+            try {
+                return decodeURIComponent(segment).toLowerCase()
+            } catch {
+                return ""
+            }
+        })
+    const productsIndex = segments.indexOf("products")
+    let slug = ""
+    if (productsIndex !== -1) slug = segments[productsIndex + 1] || ""
+    else if (url.hostname.toLowerCase() === "pay.hotmart.com") {
+        const first = segments[0] || ""
+        slug = /^[a-z]{2}(?:-[a-z]{2})?$/u.test(first)
+            ? segments[1] || ""
+            : first
+    }
+    return /^[a-z0-9][a-z0-9-]{0,127}$/u.test(slug)
 }
 
 function isAllowedAffiliateHost(platform, host) {
     if (platform === "mercado-livre") return isMercadoLivreHost(host)
     if (platform === "hotmart")
-        return ["go.hotmart.com", "hotmart.com", "www.hotmart.com"].includes(
-            host
-        )
+        return ["go.hotmart.com", "hotmart.com"].includes(host)
     return false
 }
 
@@ -76,11 +122,26 @@ export function validateSourceUrl(raw) {
     if (!url) return null
     const platform = platformForSource(url)
     if (!platform || url.pathname === "/") return null
+    if (platform === "hotmart" && !validateHotmartSource(url)) return null
     return { platform, url: raw }
 }
 
 export function validateAffiliateUrl(raw, platform) {
     const url = parseSecureUrl(raw)
+    if (platform === "hotmart") {
+        if (
+            !url ||
+            !["go.hotmart.com", "hotmart.com"].includes(
+                url.hostname.toLowerCase()
+            ) ||
+            HOTMART_CONTROL_CHARACTERS.test(raw) ||
+            [...url.searchParams.keys()].some(key =>
+                HOTMART_SENSITIVE_QUERY_KEYS.has(key.toLowerCase())
+            )
+        )
+            return null
+        return raw
+    }
     if (
         !url ||
         !isAllowedAffiliateHost(
@@ -111,18 +172,10 @@ export function isOfficialOperatorPage(raw) {
         return false
     const source = validateSourceUrl(raw)
     if (source) return true
-    const url = parsed
-    const host = url.hostname.toLowerCase().replace(/\.$/u, "")
+    const host = parsed.hostname.toLowerCase().replace(/\.$/u, "")
     return (
-        host === "mercadolivre.com.br" ||
-        host.endsWith(".mercadolivre.com.br") ||
-        host === "mercadolivre.com" ||
-        host.endsWith(".mercadolivre.com") ||
-        [
-            "hotmart.com",
-            "www.hotmart.com",
-            "app.hotmart.com",
-            "pay.hotmart.com",
-        ].includes(host)
+        isMercadoLivreHost(host) ||
+        HOTMART_SOURCE_HOSTS.includes(host) ||
+        host === "app.hotmart.com"
     )
 }

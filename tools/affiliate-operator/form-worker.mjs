@@ -4,7 +4,12 @@ import {
     holdLocalClaim,
     readLocalClaim,
 } from "./client.mjs"
-import { loadFormConfig, runControlledFormOnce } from "./form-adapter.mjs"
+import {
+    consumeFormAuthorization,
+    loadFormAuthorization,
+    loadFormConfig,
+    runControlledFormOnce,
+} from "./form-adapter.mjs"
 
 export function notifyLocal(
     message,
@@ -26,6 +31,8 @@ export async function runFormWorkerOnce({
     hold = holdLocalClaim,
     onClaimed = () => {},
     loadConfig = loadFormConfig,
+    loadAuthorization = loadFormAuthorization,
+    consumeAuthorization = consumeFormAuthorization,
     runForm = runControlledFormOnce,
     browser,
     confirm,
@@ -57,6 +64,7 @@ export async function runFormWorkerOnce({
     let generated
     try {
         const config = await loadConfig(dataDir, platform)
+        const authorization = await loadAuthorization(dataDir, platform)
         const controlledBrowser =
             typeof browser === "function" ? await browser() : browser
         generated = await runForm({
@@ -66,6 +74,9 @@ export async function runFormWorkerOnce({
             browser: controlledBrowser,
             confirm,
             waitForOperator,
+            authorization,
+            consumeAuthorization: value =>
+                consumeAuthorization(dataDir, platform, value),
         })
         if (generated.held) {
             await hold({

@@ -20,8 +20,10 @@ import { runAutomaticWorkerOnce } from "./worker.mjs"
 import { PLATFORMS } from "./platforms.mjs"
 import {
     loadFormConfig,
+    loadFormAuthorization,
     openDedicatedChromiumProfile,
     openDedicatedLoginProfile,
+    saveFormAuthorization,
     saveFormConfig,
 } from "./form-adapter.mjs"
 import { notifyLocal, runFormWorkerOnce } from "./form-worker.mjs"
@@ -66,6 +68,7 @@ Usage:
   node ${basename(import.meta.filename)} worker once <aliexpress|shopee>
   node ${basename(import.meta.filename)} form configure <mercado-livre|hotmart> <local-config.json>
   node ${basename(import.meta.filename)} form login <mercado-livre|hotmart>
+  node ${basename(import.meta.filename)} form authorize <mercado-livre|hotmart> <exact-source-url>
   node ${basename(import.meta.filename)} form once <mercado-livre|hotmart>
   node ${basename(import.meta.filename)} form review|release <mercado-livre|hotmart>
 
@@ -166,6 +169,27 @@ async function main() {
             })
             return
         }
+        if (action === "authorize" && rest.length === 3) {
+            const sourceUrl = file
+            const config = await loadFormConfig(root, platform)
+            if (!config.submit)
+                throw new Error(
+                    "Configure one exact submit selector and label before authorizing"
+                )
+            await confirm(
+                `Authorize one form submission for ${platform} source ${sourceUrl} using owner ${config.ownerValue}, exact page ${config.origin}${config.path}, eligibility value ${config.eligibleValue}, and the single configured button label ${config.submit.label}. This authorization expires in 10 minutes and is consumed before the click.`
+            )
+            const authorization = await saveFormAuthorization(
+                root,
+                platform,
+                sourceUrl,
+                config
+            )
+            stdout.write(
+                `Saved one-shot authorization for ${authorization.identity}; run form once to use it exactly once.\n`
+            )
+            return
+        }
         if (action === "review" && rest.length === 2) {
             const claim = await readLocalClaim({ platform, dataDir: root })
             await confirm(
@@ -190,6 +214,7 @@ async function main() {
         }
         if (action === "once" && rest.length === 2) {
             const config = await loadFormConfig(root, platform)
+            const authorization = await loadFormAuthorization(root, platform)
             const settings = await loadSettings(root)
             const open = () =>
                 openDedicatedChromiumProfile({
@@ -202,38 +227,43 @@ async function main() {
                 platform,
                 dataDir: root,
                 browser: open,
+                loadAuthorization: async () => authorization,
                 onClaimed: claim => {
                     notifyLocal(
-                        `Pending request notification: ${claim.id} (${platform}) was claimed for local review.`,
+                        `Pending request notification: ${claim.id} (${platform}) was claimed${authorization ? " for one-shot authorized processing" : " for local review"}.`,
                         {
                             write: text => stdout.write(text),
                             beep: stdout.isTTY,
                         }
                     )
                 },
-                confirm: async ({ sourceUrl, identity }) => {
-                    await confirm(
-                        `Use the verified account and the configured ${platform} form for claimed source ${sourceUrl} (identity ${identity}). Only the exact source field will be filled; the platform form will not be submitted.`
-                    )
-                    return true
-                },
-                waitForOperator: async () => {
-                    if (!stdin.isTTY || !stdout.isTTY)
-                        throw new Error(
-                            "Form generation requires an interactive terminal"
-                        )
-                    const readline = createInterface({
-                        input: stdin,
-                        output: stdout,
-                    })
-                    try {
-                        await readline.question(
-                            "Review the exact source and offer in Chromium, submit the official form yourself if eligible, then press Enter here.\n"
-                        )
-                    } finally {
-                        readline.close()
-                    }
-                },
+                confirm: authorization
+                    ? undefined
+                    : async ({ sourceUrl, identity }) => {
+                          await confirm(
+                              `Use the verified account and the configured ${platform} form for claimed source ${sourceUrl} (identity ${identity}). Only the exact source field will be filled; the platform form will not be submitted.`
+                          )
+                          return true
+                      },
+                waitForOperator: authorization
+                    ? undefined
+                    : async () => {
+                          if (!stdin.isTTY || !stdout.isTTY)
+                              throw new Error(
+                                  "Form generation requires an interactive terminal"
+                              )
+                          const readline = createInterface({
+                              input: stdin,
+                              output: stdout,
+                          })
+                          try {
+                              await readline.question(
+                                  "Review the exact source and offer in Chromium, submit the official form yourself if eligible, then press Enter here.\n"
+                              )
+                          } finally {
+                              readline.close()
+                          }
+                      },
             })
             if (result.status === "empty") {
                 stdout.write(`No ${platform} requests are ready.\n`)
@@ -253,7 +283,7 @@ async function main() {
             return
         }
         throw new Error(
-            "Use form configure <platform> <file>, form login|once|review|release <platform>"
+            "Use form configure <platform> <file>, form login|once|review|release <platform>, or form authorize <platform> <exact-source-url>"
         )
     }
 

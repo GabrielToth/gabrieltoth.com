@@ -1,4 +1,26 @@
 const MAX_URL_LENGTH = 2048
+const HOTMART_HOSTS = ["hotmart.com", "www.hotmart.com", "pay.hotmart.com"]
+const HOTMART_SLUG = /^[a-z0-9][a-z0-9-]{0,127}$/u
+const HOTMART_CONTROL_CHARACTERS =
+    /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/u
+const SENSITIVE_QUERY_KEYS = new Set([
+    "access_token",
+    "auth",
+    "authorization",
+    "code",
+    "cookie",
+    "cpf",
+    "customer",
+    "document",
+    "email",
+    "key",
+    "password",
+    "passphrase",
+    "phone",
+    "session",
+    "signature",
+    "token",
+])
 
 export const PLATFORM_RULES = Object.freeze({
     "mercado-livre": {
@@ -32,13 +54,8 @@ export const PLATFORM_RULES = Object.freeze({
     },
     hotmart: {
         tokenEnv: "AFFILIATE_OPERATOR_TOKEN_HOTMART",
-        sourceHosts: [
-            "hotmart.com",
-            "www.hotmart.com",
-            "pay.hotmart.com",
-            "hotmart.com.br",
-        ],
-        affiliateHosts: ["go.hotmart.com", "hotmart.com", "hotmart.com.br"],
+        sourceHosts: [...HOTMART_HOSTS],
+        affiliateHosts: ["go.hotmart.com", "hotmart.com"],
     },
     aliexpress: {
         tokenEnv: "AFFILIATE_OPERATOR_TOKEN_ALIEXPRESS",
@@ -102,13 +119,73 @@ function validateUrl(raw, hosts, includeSubdomains = false) {
 export function validateSourceUrl(platform, raw) {
     const rules = PLATFORM_RULES[platform]
     if (!rules) return null
-    return validateUrl(raw, rules.sourceHosts, platform === "mercado-livre")
+    const valid = validateUrl(
+        raw,
+        rules.sourceHosts,
+        platform === "mercado-livre"
+    )
+    if (!valid || platform !== "hotmart") return valid
+
+    let parsed
+    try {
+        parsed = new URL(valid)
+    } catch {
+        return null
+    }
+    if (
+        !HOTMART_HOSTS.includes(parsed.hostname.toLowerCase()) ||
+        HOTMART_CONTROL_CHARACTERS.test(valid)
+    )
+        return null
+    for (const key of parsed.searchParams.keys()) {
+        if (SENSITIVE_QUERY_KEYS.has(key.toLowerCase())) return null
+    }
+    const segments = parsed.pathname
+        .split("/")
+        .filter(Boolean)
+        .map(segment => {
+            try {
+                return decodeURIComponent(segment).toLowerCase()
+            } catch {
+                return ""
+            }
+        })
+    const productsIndex = segments.indexOf("products")
+    let slug = ""
+    if (productsIndex !== -1) slug = segments[productsIndex + 1] || ""
+    else if (parsed.hostname.toLowerCase() === "pay.hotmart.com") {
+        const first = segments[0] || ""
+        slug = /^[a-z]{2}(?:-[a-z]{2})?$/u.test(first)
+            ? segments[1] || ""
+            : first
+    }
+    return HOTMART_SLUG.test(slug) ? valid : null
 }
 
 export function validateAffiliateUrl(platform, raw) {
     const rules = PLATFORM_RULES[platform]
     if (!rules) return null
-    return validateUrl(raw, rules.affiliateHosts, platform === "mercado-livre")
+    const valid = validateUrl(
+        raw,
+        rules.affiliateHosts,
+        platform === "mercado-livre"
+    )
+    if (!valid || platform !== "hotmart") return valid
+    let parsed
+    try {
+        parsed = new URL(valid)
+    } catch {
+        return null
+    }
+    if (
+        !rules.affiliateHosts.includes(parsed.hostname.toLowerCase()) ||
+        HOTMART_CONTROL_CHARACTERS.test(valid) ||
+        [...parsed.searchParams.keys()].some(key =>
+            SENSITIVE_QUERY_KEYS.has(key.toLowerCase())
+        )
+    )
+        return null
+    return valid
 }
 
 export function validatePair(platform, sourceUrl, affiliateUrl) {

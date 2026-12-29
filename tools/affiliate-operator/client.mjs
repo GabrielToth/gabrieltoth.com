@@ -1,4 +1,13 @@
-import { mkdir, readFile, writeFile, rename, chmod } from "node:fs/promises"
+import {
+    mkdir,
+    readFile,
+    writeFile,
+    rename,
+    chmod,
+    stat,
+    unlink,
+} from "node:fs/promises"
+import { randomUUID } from "node:crypto"
 import { homedir } from "node:os"
 import { dirname, join } from "node:path"
 import {
@@ -8,9 +17,10 @@ import {
     validateAffiliateUrl,
 } from "./platforms.mjs"
 
-const API_PATH = "/api/affiliates/requests"
+const API_PATH = "/api/affiliates/requests/"
 const MAX_RESPONSE_BYTES = 32 * 1024
 const CLAIM_MAX_AGE_MS = 30 * 60 * 1000
+const MAX_SERVER_LEASE_MS = 60 * 60 * 1000
 const AUTOMATIC_PARTNER_PLATFORMS = Object.freeze(["aliexpress", "shopee"])
 
 export const safeApiOrigins = Object.freeze([
@@ -165,6 +175,134 @@ async function readBoundedJson(response) {
     }
 }
 
+async function writePrivateJson(path, value) {
+    const temporary = `${path}.${process.pid}.${randomUUID()}.tmp`
+    try {
+        await writeFile(temporary, `${JSON.stringify(value)}\n`, {
+            mode: 0o600,
+            flag: "wx",
+        })
+        await chmod(temporary, 0o600)
+        await rename(temporary, path)
+    } catch (error) {
+        await unlink(temporary).catch(() => {})
+        throw error
+    }
+}
+
+async function createClaimLock(path, now) {
+    const lock = `${path}.lock`
+    const contents = () =>
+        `${JSON.stringify({
+            startedAt: now(),
+            processId: process.pid,
+            nonce: randomUUID(),
+            state: "active",
+        })}\n`
+    try {
+        await writeFile(lock, contents(), { mode: 0o600, flag: "wx" })
+        await chmod(lock, 0o600)
+        return lock
+    } catch (error) {
+        if (error.code !== "EEXIST") throw error
+    }
+
+    let previous
+    try {
+        previous = JSON.parse(await readFile(lock, "utf8"))
+    } catch {
+        try {
+            previous = { startedAt: (await stat(lock)).mtimeMs }
+        } catch (error) {
+            if (error.code === "ENOENT") return createClaimLock(path, now)
+            throw error
+        }
+    }
+    const startedAt = previous?.startedAt
+    let ownerAlive = false
+    if (Number.isInteger(previous?.processId) && previous.processId > 0) {
+        try {
+            process.kill(previous.processId, 0)
+            ownerAlive = true
+        } catch (error) {
+            ownerAlive = error.code === "EPERM"
+        }
+    }
+    if (
+        !Number.isFinite(startedAt) ||
+        now() - startedAt <= MAX_SERVER_LEASE_MS ||
+        (previous.state !== "uncertain" && ownerAlive)
+    ) {
+        throw new Error(
+            "A prior claim attempt is still active or uncertain. The API lease is bounded to one hour; inspect local claim state before retrying."
+        )
+    }
+
+    const recoveryLock = `${lock}.recovery`
+    try {
+        await writeFile(
+            recoveryLock,
+            `${JSON.stringify({ startedAt: now(), processId: process.pid })}\n`,
+            { mode: 0o600, flag: "wx" }
+        )
+    } catch (error) {
+        if (error.code === "EEXIST")
+            throw new Error(
+                "Claim recovery is already in progress or needs manual cleanup after a crash"
+            )
+        throw error
+    }
+    try {
+        let latest
+        try {
+            latest = JSON.parse(await readFile(lock, "utf8"))
+        } catch (error) {
+            if (error.code === "ENOENT") return createClaimLock(path, now)
+            throw error
+        }
+        if (
+            latest?.nonce !== previous?.nonce ||
+            !Number.isFinite(latest?.startedAt) ||
+            now() - latest.startedAt <= MAX_SERVER_LEASE_MS ||
+            (latest.state !== "uncertain" &&
+                Number.isInteger(latest.processId) &&
+                latest.processId > 0 &&
+                (() => {
+                    try {
+                        process.kill(latest.processId, 0)
+                        return true
+                    } catch (error) {
+                        return error.code === "EPERM"
+                    }
+                })())
+        )
+            throw new Error("Claim lock changed while recovery was starting")
+        await unlink(lock)
+        try {
+            await writeFile(lock, contents(), { mode: 0o600, flag: "wx" })
+            await chmod(lock, 0o600)
+        } catch (error) {
+            if (error.code === "EEXIST")
+                throw new Error(
+                    "Another process acquired the claim lock during recovery; no request was sent"
+                )
+            throw error
+        }
+        return lock
+    } finally {
+        await unlink(recoveryLock).catch(() => {})
+    }
+}
+
+async function markClaimLockUncertain(lock) {
+    try {
+        const current = JSON.parse(await readFile(lock, "utf8"))
+        await writePrivateJson(lock, { ...current, state: "uncertain" })
+    } catch {
+        // A surviving active lock is conservative if it could not be marked.
+    }
+}
+
 export async function postOperatorRequest({
     apiOrigin,
     platform,
@@ -191,18 +329,36 @@ export async function postOperatorRequest({
             body: JSON.stringify(body),
         })
     } catch {
-        throw new Error(
+        const error = new Error(
             "Operator API request failed; the token and response were not logged"
         )
+        error.ambiguous = true
+        throw error
     }
 
-    const result = await readBoundedJson(response)
-    if (!response.ok)
-        throw new Error(
-            `Operator API rejected the request with HTTP ${response.status}`
+    let result
+    try {
+        result = await readBoundedJson(response)
+    } catch (error) {
+        error.ambiguous = true
+        throw error
+    }
+    if (!response.ok) {
+        const temporary = response.status >= 500
+        const error = new Error(
+            temporary
+                ? `Operator API is temporarily unavailable (HTTP ${response.status}); local state was preserved and no automatic retry was made`
+                : `Operator API rejected the request with HTTP ${response.status}`
         )
+        error.ambiguous = temporary
+        throw error
+    }
     if (!result || typeof result !== "object" || Array.isArray(result)) {
-        throw new Error("Operator API returned an invalid response shape")
+        const error = new Error(
+            "Operator API returned an invalid response shape"
+        )
+        error.ambiguous = true
+        throw error
     }
     return result
 }
@@ -216,62 +372,98 @@ export async function claimRequest({
     now = Date.now,
 }) {
     const path = join(dataDir, "claims", `${platform}.json`)
+    await mkdir(dirname(path), { recursive: true, mode: 0o700 })
+    const lock = await createClaimLock(path, now)
+    let preserveLock = false
     try {
-        const previous = JSON.parse(await readFile(path, "utf8"))
-        if (
-            previous &&
-            Number.isFinite(previous.claimedAt) &&
-            now() - previous.claimedAt < CLAIM_MAX_AGE_MS
-        ) {
+        try {
+            const previous = JSON.parse(await readFile(path, "utf8"))
+            if (
+                previous &&
+                Number.isFinite(previous.claimedAt) &&
+                now() - previous.claimedAt < CLAIM_MAX_AGE_MS
+            ) {
+                throw new Error(
+                    "A local claim is still active; complete, release, or reject it first"
+                )
+            }
             throw new Error(
-                "A local claim is still active; complete, release, or reject it first"
+                "A local claim is stale; release or reject it before claiming another request"
+            )
+        } catch (error) {
+            if (error.code !== "ENOENT") throw error
+        }
+
+        let result
+        try {
+            result = await postOperatorRequest({
+                apiOrigin,
+                platform,
+                body: { action: "claim", platform },
+                env,
+                fetchImpl,
+            })
+        } catch (error) {
+            preserveLock = error.ambiguous === true
+            throw error
+        }
+        if (result.status === "empty") return { status: "empty" }
+        if (
+            result.status !== "claimed" ||
+            typeof result.id !== "string" ||
+            !result.id ||
+            result.id.length > 128 ||
+            typeof result.leaseToken !== "string" ||
+            result.leaseToken.length < 16 ||
+            result.leaseToken.length > 4096 ||
+            result.platform !== platform ||
+            !validateSourceUrl(platform, result.url)
+        ) {
+            preserveLock = true
+            throw new Error(
+                "Operator API returned an invalid claim; its lease may be active, so retry is blocked for up to one hour"
             )
         }
-        throw new Error(
-            "A local claim is stale; release or reject it before claiming another request"
-        )
-    } catch (error) {
-        if (error.code !== "ENOENT") throw error
-    }
 
-    const result = await postOperatorRequest({
-        apiOrigin,
-        platform,
-        body: { action: "claim", platform },
-        env,
-        fetchImpl,
-    })
-    if (result.status === "empty") return { status: "empty" }
-    if (
-        result.status !== "claimed" ||
-        typeof result.id !== "string" ||
-        !result.id ||
-        result.id.length > 128 ||
-        typeof result.leaseToken !== "string" ||
-        result.leaseToken.length < 16 ||
-        result.leaseToken.length > 4096 ||
-        result.platform !== platform ||
-        !validateSourceUrl(platform, result.url)
-    ) {
-        throw new Error(
-            "Operator API returned an invalid claim; no local claim was saved"
-        )
+        const claim = {
+            id: result.id,
+            leaseToken: result.leaseToken,
+            platform,
+            url: result.url,
+            claimedAt: now(),
+        }
+        try {
+            await writePrivateJson(path, claim)
+        } catch (persistenceError) {
+            try {
+                const released = await postOperatorRequest({
+                    apiOrigin,
+                    platform,
+                    body: {
+                        action: "release",
+                        platform,
+                        id: claim.id,
+                        leaseToken: claim.leaseToken,
+                    },
+                    env,
+                    fetchImpl,
+                })
+                if (released.status !== "pending") preserveLock = true
+            } catch {
+                preserveLock = true
+            }
+            throw new Error(
+                preserveLock
+                    ? "The remote claim was returned but local persistence failed; it was not safely released. The local retry guard remains until the one-hour API lease expires."
+                    : "The remote claim was released because local persistence failed; retry is safe.",
+                { cause: persistenceError }
+            )
+        }
+        return { status: "claimed", id: claim.id, platform, url: claim.url }
+    } finally {
+        if (preserveLock) await markClaimLockUncertain(lock)
+        else await unlink(lock).catch(() => {})
     }
-
-    const claim = {
-        id: result.id,
-        leaseToken: result.leaseToken,
-        platform,
-        url: result.url,
-        claimedAt: now(),
-    }
-    await mkdir(dirname(path), { recursive: true, mode: 0o700 })
-    await writeFile(path, `${JSON.stringify(claim)}\n`, {
-        mode: 0o600,
-        flag: "wx",
-    })
-    await chmod(path, 0o600)
-    return { status: "claimed", id: claim.id, platform, url: claim.url }
 }
 
 async function readClaim(
