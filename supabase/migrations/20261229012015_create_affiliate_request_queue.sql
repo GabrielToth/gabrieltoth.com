@@ -327,6 +327,7 @@ AS $$
 DECLARE
     v_req public.affiliate_requests%ROWTYPE;
     v_capability_expires_at TIMESTAMPTZ;
+    v_request_id UUID;
 BEGIN
     SELECT * INTO v_req
     FROM public.affiliate_requests
@@ -334,11 +335,17 @@ BEGIN
     FOR UPDATE;
 
     IF NOT FOUND THEN
-        SELECT r.*, c.expires_at INTO v_req, v_capability_expires_at
+        SELECT c.request_id, c.expires_at
+        INTO v_request_id, v_capability_expires_at
         FROM public.affiliate_request_capabilities c
-        JOIN public.affiliate_requests r ON r.id = c.request_id
-        WHERE c.capability_hash = p_capability_hash
-        FOR UPDATE OF r;
+        WHERE c.capability_hash = p_capability_hash;
+        IF NOT FOUND THEN
+            RETURN jsonb_build_object('status', 'unknown');
+        END IF;
+        SELECT * INTO v_req
+        FROM public.affiliate_requests
+        WHERE id = v_request_id
+        FOR UPDATE;
         IF NOT FOUND THEN
             RETURN jsonb_build_object('status', 'unknown');
         END IF;
