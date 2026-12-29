@@ -118,9 +118,9 @@ See [affiliate request queue API details](api/affiliate-requests.md).
 ### `POST /api/affiliates/hotmart`
 - **Auth:** Public. No session and no CSRF token. The handler does not write state.
 - **Request Body:** `{ url: string }` — a public Hotmart product URL, maximum 2048 characters.
-- **Description:** Looks the normalized product up in the server-only `HOTMART_AFFILIATE_LINKS` map and returns the stored Hotmart-issued Hotlink unchanged. It does not fetch the URL or create a link. Details: `docs/api/hotmart-affiliate.md`.
+- **Description:** Resolves exact active offers from server-only `HOTMART_AFFILIATE_CATALOG` when configured; otherwise retains the legacy `HOTMART_AFFILIATE_LINKS` lookup. It does not fetch a URL or create a link. Catalog misses never fall through to a product-only legacy mapping. Details: `docs/api/hotmart-affiliate.md`.
 - **Response:** `{ success: true, data: { affiliateUrl, productSlug, source: "operator_allowlist" } }`
-- **Errors:** `400` invalid body or URL, `403` firewall, `404` product not in the map, `429` rate limit, `503` map missing or invalid.
+- **Errors:** `400` invalid body or URL, `403` firewall, `404` valid catalog miss, `409` inactive/ambiguous/unapproved selection, `429` rate limit, `503` missing legacy configuration or invalid catalog.
 
 ### `POST /api/webhooks/discord`
 - **Auth:** Session required
