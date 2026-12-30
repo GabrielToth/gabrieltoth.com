@@ -157,14 +157,65 @@ test("accepts only HTTPS URLs on the selected marketplace", () => {
     assert.equal(
         validateAffiliateUrl(
             "aliexpress",
-            "https://s.click.aliexpress.com/deep/link"
+            "https://s.click.aliexpress.com/e/owner-issued"
         ),
-        "https://s.click.aliexpress.com/deep/link"
+        "https://s.click.aliexpress.com/e/owner-issued"
     )
     assert.equal(
         validateAffiliateUrl("shopee", "https://shopee.com.br.evil.test/a"),
         null
     )
+})
+
+test("accepts documented owner-issued destinations for each marketplace", () => {
+    const issued = [
+        ["mercado-livre", "https://mercadolivre.com/sec/owner-issued"],
+        [
+            "mercado-livre",
+            "https://produto.mercadolivre.com.br/MLB-1234567890-product-_JM?matt_tool=12345678",
+        ],
+        ["hotmart", "https://go.hotmart.com/OWNER123?ap=offer-1"],
+        ["aliexpress", "https://s.click.aliexpress.com/e/owner-issued"],
+        ["aliexpress", "https://a.aliexpress.com/owner-issued"],
+        ["shopee", "https://s.shopee.com.br/owner-issued"],
+        ["shopee", "https://shopee.com.br/universal-link?af=owner-issued"],
+    ]
+
+    for (const [platform, destination] of issued) {
+        assert.equal(
+            validateAffiliateUrl(platform, destination),
+            destination,
+            `${platform}: ${destination}`
+        )
+    }
+})
+
+test("rejects ordinary product and listing URLs as affiliate destinations", () => {
+    const ordinary = [
+        ["mercado-livre", source],
+        [
+            "mercado-livre",
+            "https://www.mercadolivre.com.br/categorias/celulares",
+        ],
+        [
+            "mercado-livre",
+            "https://www.mercadolivre.com.br/MLB-1234567890-product-_JM",
+        ],
+        ["hotmart", "https://hotmart.com/pt-br/products/example-course"],
+        ["hotmart", "https://go.hotmart.com/pt-br/products/example-course"],
+        ["aliexpress", "https://aliexpress.com/item/1005001234567890.html"],
+        ["aliexpress", "https://s.click.aliexpress.com/ordinary-listing"],
+        ["shopee", "https://shopee.com.br/product/123/456"],
+        ["shopee", "https://shopee.com.br/u/ordinary-listing"],
+    ]
+
+    for (const [platform, destination] of ordinary) {
+        assert.equal(
+            validateAffiliateUrl(platform, destination),
+            null,
+            `${platform}: ${destination}`
+        )
+    }
 })
 
 test("requires an exact same-platform source and issued result pair", () => {

@@ -35,7 +35,7 @@ An existing exact catalog mapping can resolve immediately:
 ```json
 {
   "status": "ready",
-  "affiliateUrl": "https://shopee.com.br/u/owner-issued"
+  "affiliateUrl": "https://s.shopee.com.br/owner-issued"
 }
 ```
 
@@ -54,6 +54,13 @@ IDs, other submissions, or operator information. Requests are JSON only,
 limited to 8 KiB, same-origin, rate limited, and returned with `no-store`.
 Product and destination URLs must use HTTPS, match the selected platform, and
 contain no credentials, fragment, sensitive query fields, or control chars.
+Successful destinations must also match an issued-link format: Mercado Livre
+`/sec/<code>` links or tracked product links with `matt_tool` or `matt_word`,
+Shopee `s.shopee.com.br/<code>` short links or `/universal-link?af=<id>`,
+Hotmart `go.hotmart.com/<code>` Hotlinks, and AliExpress `s.click.../e/<code>`
+or `a.aliexpress.com/<code>` links. Plain product URLs, echoed sources, and
+arbitrary paths are not reported as ready. Queue readback applies the same
+provider-specific destination checks before returning `ready`.
 Submissions use the shared application limit of 5 requests per 15 minutes.
 Status checks allow 40 requests per 15 minutes per capability and 240 requests
 per 15 minutes per trusted client. Both keys are hashed before storage. The
@@ -112,7 +119,7 @@ Example completion:
   "platform": "shopee",
   "id": "00000000-0000-4000-8000-000000000001",
   "leaseToken": "opaque-lease-capability",
-  "affiliateUrl": "https://shopee.com.br/u/issued-by-owner"
+  "affiliateUrl": "https://s.shopee.com.br/issued-by-owner"
 }
 ```
 

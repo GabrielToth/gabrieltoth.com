@@ -524,7 +524,11 @@ async function handleSubmit(
         p_max_queue_size: config.maxQueueSize,
     })
 
-    if (result?.status === "ready" && requiredString(result.affiliateUrl)) {
+    if (
+        result?.status === "ready" &&
+        requiredString(result.affiliateUrl) &&
+        validateAffiliateDestination(body.platform, result.affiliateUrl)
+    ) {
         return publicStatus("ready", { affiliateUrl: result.affiliateUrl })
     }
     if (result?.status === "pending" || result?.status === "claimed") {
@@ -571,7 +575,12 @@ async function handleStatus(
                 : 30
         return publicStatus("pending", { retryAfterSeconds })
     }
-    if (result?.status === "ready" && requiredString(result.affiliateUrl)) {
+    if (
+        result?.status === "ready" &&
+        isAffiliateRequestPlatform(result.platform) &&
+        requiredString(result.affiliateUrl) &&
+        validateAffiliateDestination(result.platform, result.affiliateUrl)
+    ) {
         return publicStatus("ready", { affiliateUrl: result.affiliateUrl })
     }
     if (result?.status === "expired") return publicStatus("expired")

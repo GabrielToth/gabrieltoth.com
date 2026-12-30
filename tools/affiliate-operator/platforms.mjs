@@ -21,6 +21,19 @@ const SENSITIVE_QUERY_KEYS = new Set([
     "signature",
     "token",
 ])
+const SENSITIVE_AFFILIATE_QUERY_KEYS = new Set([
+    "access_token",
+    "auth",
+    "authorization",
+    "code",
+    "cookie",
+    "email",
+    "key",
+    "password",
+    "session",
+    "signature",
+    "token",
+])
 
 export const PLATFORM_RULES = Object.freeze({
     "mercado-livre": {
@@ -39,6 +52,7 @@ export const PLATFORM_RULES = Object.freeze({
             "mercadolibre.com.bo",
         ],
         affiliateHosts: [
+            "mercadolivre.com",
             "mercadolivre.com.br",
             "mercadolibre.com",
             "mercadolibre.com.ar",
@@ -170,22 +184,75 @@ export function validateAffiliateUrl(platform, raw) {
         rules.affiliateHosts,
         platform === "mercado-livre"
     )
-    if (!valid || platform !== "hotmart") return valid
+    if (!valid) return null
     let parsed
     try {
         parsed = new URL(valid)
     } catch {
         return null
     }
+    if (platform === "hotmart" && HOTMART_CONTROL_CHARACTERS.test(valid))
+        return null
+    return isIssuedAffiliateUrl(platform, parsed) ? valid : null
+}
+
+function isMercadoLivreHost(host) {
+    return PLATFORM_RULES["mercado-livre"].affiliateHosts.some(
+        allowed => host === allowed || host.endsWith(`.${allowed}`)
+    )
+}
+
+function isIssuedAffiliateUrl(platform, parsed) {
+    const host = parsed.hostname.toLowerCase().replace(/\.$/u, "")
     if (
-        !rules.affiliateHosts.includes(parsed.hostname.toLowerCase()) ||
-        HOTMART_CONTROL_CHARACTERS.test(valid) ||
         [...parsed.searchParams.keys()].some(key =>
-            SENSITIVE_QUERY_KEYS.has(key.toLowerCase())
+            SENSITIVE_AFFILIATE_QUERY_KEYS.has(key.toLowerCase())
         )
     )
-        return null
-    return valid
+        return false
+
+    const path = parsed.pathname.replace(/\/+$/u, "")
+    switch (platform) {
+        case "mercado-livre": {
+            if (!isMercadoLivreHost(host)) return false
+            if (/^\/sec\/[A-Za-z0-9_-]{6,128}$/u.test(path)) return true
+            const trackedProductPath =
+                /(?:\/p\/ML[A-Z0-9]+|\/MLB-?\d{6,}-.+_JM)$/iu.test(path)
+            return (
+                trackedProductPath &&
+                ["matt_tool", "matt_word"].some(key =>
+                    Boolean(parsed.searchParams.get(key)?.trim())
+                )
+            )
+        }
+        case "hotmart":
+            return (
+                host === "go.hotmart.com" &&
+                /^\/[A-Za-z0-9_-]{5,128}$/u.test(path)
+            )
+        case "aliexpress":
+            return (
+                (host === "s.click.aliexpress.com" &&
+                    /^\/e\/[A-Za-z0-9_-]{5,128}$/u.test(path)) ||
+                (host === "a.aliexpress.com" &&
+                    /^\/[A-Za-z0-9_-]{5,128}$/u.test(path))
+            )
+        case "shopee": {
+            const affiliateId = parsed.searchParams.get("af")?.trim()
+            return (
+                (host === "s.shopee.com.br" &&
+                    /^\/[A-Za-z0-9_-]{5,128}$/u.test(path)) ||
+                ((host === "shopee.com.br" || host === "www.shopee.com.br") &&
+                    path === "/universal-link" &&
+                    Boolean(
+                        affiliateId &&
+                        /^[A-Za-z0-9_-]{3,128}$/u.test(affiliateId)
+                    ))
+            )
+        }
+        default:
+            return false
+    }
 }
 
 export function validatePair(platform, sourceUrl, affiliateUrl) {

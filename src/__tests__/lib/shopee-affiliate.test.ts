@@ -111,6 +111,20 @@ describe("Shopee official affiliate short-link client", () => {
         ).toEqual({ ok: false, reason: "rejected" })
     })
 
+    it("rejects a successful API response that echoes the original product URL", async () => {
+        expect(
+            await generateShopeeShortLink(
+                { originUrl },
+                {
+                    credentials,
+                    fetchImpl: mockFetch({
+                        data: { generateShortLink: { shortLink: originUrl } },
+                    }),
+                }
+            )
+        ).toEqual({ ok: false, reason: "rejected" })
+    })
+
     it("does not expose API credentials as public environment settings", () => {
         expect(getShopeeAffiliateCredentials).toBeTypeOf("function")
     })

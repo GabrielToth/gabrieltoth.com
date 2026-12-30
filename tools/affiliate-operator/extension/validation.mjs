@@ -117,6 +117,36 @@ function isAllowedAffiliateHost(platform, host) {
     return false
 }
 
+function isIssuedAffiliateUrl(platform, url) {
+    const host = url.hostname.toLowerCase().replace(/\.$/u, "")
+    const path = url.pathname.replace(/\/+$/u, "")
+    for (const key of url.searchParams.keys()) {
+        if (HOTMART_SENSITIVE_QUERY_KEYS.has(key.toLowerCase())) return false
+    }
+
+    if (platform === "mercado-livre") {
+        const trustedHost =
+            host === "mercadolivre.com.br" ||
+            host.endsWith(".mercadolivre.com.br") ||
+            host === "mercadolivre.com" ||
+            host.endsWith(".mercadolivre.com")
+        if (!trustedHost) return false
+        if (/^\/sec\/[A-Za-z0-9_-]{6,128}$/u.test(path)) return true
+        return (
+            /(?:\/p\/ML[A-Z0-9]+|\/MLB-?\d{6,}-.+_JM)$/iu.test(path) &&
+            ["matt_tool", "matt_word"].some(key =>
+                Boolean(url.searchParams.get(key)?.trim())
+            )
+        )
+    }
+    if (platform === "hotmart") {
+        return (
+            host === "go.hotmart.com" && /^\/[A-Za-z0-9_-]{5,128}$/u.test(path)
+        )
+    }
+    return false
+}
+
 export function validateSourceUrl(raw) {
     const url = parseSecureUrl(raw)
     if (!url) return null
@@ -128,20 +158,6 @@ export function validateSourceUrl(raw) {
 
 export function validateAffiliateUrl(raw, platform) {
     const url = parseSecureUrl(raw)
-    if (platform === "hotmart") {
-        if (
-            !url ||
-            !["go.hotmart.com", "hotmart.com"].includes(
-                url.hostname.toLowerCase()
-            ) ||
-            HOTMART_CONTROL_CHARACTERS.test(raw) ||
-            [...url.searchParams.keys()].some(key =>
-                HOTMART_SENSITIVE_QUERY_KEYS.has(key.toLowerCase())
-            )
-        )
-            return null
-        return raw
-    }
     if (
         !url ||
         !isAllowedAffiliateHost(
@@ -150,7 +166,8 @@ export function validateAffiliateUrl(raw, platform) {
         )
     )
         return null
-    return raw
+    if (HOTMART_CONTROL_CHARACTERS.test(raw)) return null
+    return isIssuedAffiliateUrl(platform, url) ? raw : null
 }
 
 export function validatePair(platform, sourceUrl, affiliateUrl) {
