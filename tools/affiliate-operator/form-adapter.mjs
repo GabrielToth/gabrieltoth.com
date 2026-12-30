@@ -411,8 +411,17 @@ export async function runControlledFormOnce({
     waitForOperator,
     authorization,
     consumeAuthorization,
+    signal,
 }) {
+    const checkCancelled = () => {
+        if (signal?.aborted) {
+            const error = new Error("Form wait was cancelled")
+            error.name = "AbortError"
+            throw error
+        }
+    }
     const safe = validateFormConfig(platform, config)
+    checkCancelled()
     if (!validateSourceUrl(platform, sourceUrl))
         throw new Error(
             "Claimed source URL is invalid for the selected platform"
@@ -423,6 +432,7 @@ export async function runControlledFormOnce({
 
     const page = await browser.open(`${safe.origin}${safe.path}`)
     try {
+        checkCancelled()
         if (!validateFormPageUrl(safe, page.url()))
             throw new Error(
                 "Generator redirected away from the exact approved page"
@@ -479,11 +489,12 @@ export async function runControlledFormOnce({
         )
         if (
             !authorization &&
-            !(await confirm({ platform, sourceUrl, identity }))
+            !(await confirm({ platform, sourceUrl, identity, signal }))
         )
             throw new Error(
                 "Operator did not approve the exact claimed product or offer"
             )
+        checkCancelled()
         await sourceField.fill(sourceUrl)
         const assertExactSource = async () => {
             if (!validateFormPageUrl(safe, page.url()))
@@ -537,6 +548,7 @@ export async function runControlledFormOnce({
                 throw new Error(
                     `Configured submit control is not one exact button with the authorized label (matches: ${submitCount}, type: ${submitType}, button: ${isSubmitButton}, label match: ${submitLabel === safe.submit.label})`
                 )
+            checkCancelled()
             if ((await consumeAuthorization(authorization)) !== true)
                 throw new Error(
                     "One-shot form authorization was not consumed; submit was blocked"
@@ -545,6 +557,7 @@ export async function runControlledFormOnce({
             let affiliateUrl
             const deadline = Date.now() + 15_000
             while (Date.now() < deadline) {
+                checkCancelled()
                 await assertExactSource()
                 affiliateUrl = await readLocator(
                     page.locator(safe.selectors.result),
@@ -554,6 +567,7 @@ export async function runControlledFormOnce({
                 await new Promise(resolve => setTimeout(resolve, 250))
             }
             await assertExactSource()
+            checkCancelled()
             const afterSubmit = await check()
             if (afterSubmit.held) return afterSubmit
             if (!affiliateUrl || affiliateUrl === previousResult)
@@ -570,7 +584,8 @@ export async function runControlledFormOnce({
             return { held: false, platform, sourceUrl, affiliateUrl, identity }
         }
 
-        await waitForOperator({ page, sourceUrl, identity })
+        await waitForOperator({ page, sourceUrl, identity, signal })
+        checkCancelled()
         await assertExactSource()
         const after = await check()
         if (after.held) return after

@@ -2,7 +2,7 @@
 
 This directory contains a Node 24 operator CLI, a loopback-only browser bridge, and an optional Chromium assistant. It handles owner-approved exact product/offer URL pairs for Mercado Livre, Hotmart, AliExpress, and Shopee. It does not generate or guess an affiliate URL.
 
-The tool expects the separately owned same-origin endpoint `POST /api/affiliates/requests`. That queue route is not present in this checkout yet. Queue commands and bridge registration will work after the backend owner ships the protocol described below; local validation and tests use fictitious fixtures only.
+The tool uses the same-origin `POST /api/affiliates/requests` queue route. The route supports customer submissions and operator claims, completion, release, rejection, registration, and revocation. Local validation and tests use fictitious fixtures only.
 
 ## Safety model
 
@@ -78,9 +78,13 @@ For Hotmart, use an official account origin and set `identityMode` to `query:off
 node tools/affiliate-operator/cli.mjs form configure mercado-livre ~/ml-form.json
 node tools/affiliate-operator/cli.mjs form login mercado-livre
 node tools/affiliate-operator/cli.mjs form once mercado-livre
+node tools/affiliate-operator/cli.mjs form wait mercado-livre
+node tools/affiliate-operator/cli.mjs form wait hotmart 900
 ```
 
 `form login` opens the separate local browser profile. Sign in yourself, complete any platform challenge yourself, and close the browser window. The default `form once` flow claims at most one request, opens only the exact configured origin/path, verifies the configured owner, product/offer identity, and eligibility value, asks for explicit operator approval, and fills only the configured source field. The operator reviews and submits the official form manually. Before and after the wait, the worker rechecks that the exact source remains in the field and that the page has not navigated. It binds a fresh result to the same offer and completes only that same lease and source.
+
+`form wait` is an explicit foreground convenience for the one-request `form once` flow. It checks immediately, then at most once every 30 seconds, respecting the operator API's 120-requests-per-15-minutes limit. The default maximum wait is five minutes; an optional integer from 1 to 3600 sets a different maximum. It notifies locally when a request is claimed, then uses the same owner, eligibility, source, confirmation, hold, result, and lease checks as `form once`. It exits after at most one request, on timeout, or on Ctrl-C. Empty checks do not consume a saved one-shot authorization. A saved local claim causes the wait command to stop so the operator can use `form once`, `form review`, or `form release` to reconcile it explicitly. Any claim, form, or completion error also stops the wait without another attempt; ambiguous outcomes must be checked in the official queue before taking another action. This is a foreground command only: it does not install, start a daemon, or schedule work.
 
 An optional single-use mode is available only for an exact source URL that the operator explicitly authorizes in a TTY. To configure it, first identify the current safe **Generate link** button in the official form yourself and add `submit` to the local form config with its exact selector and exact visible label. Do not copy selectors from examples or guess them. The configured selector must match one HTML submit button with that exact label. Then authorize one exact product/offer URL:
 
