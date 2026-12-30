@@ -1,6 +1,9 @@
 import { GET, HEAD } from "@/app/api/oauth/callback/aliexpress/route"
 import { describe, expect, it } from "vitest"
 
+const createCallbackRequest = () =>
+    new Request("https://www.gabrieltoth.com/api/oauth/callback/aliexpress/")
+
 /**
  * Attack matrix applicable rows:
  * 1 (auth bypass: this registration callback is public and ignores session cookies)
@@ -31,7 +34,7 @@ import { describe, expect, it } from "vitest"
  */
 describe("GET /api/oauth/callback/aliexpress/", () => {
     it("returns a locale-independent neutral response without a redirect", async () => {
-        const response = GET()
+        const response = GET(createCallbackRequest())
 
         expect(response.status).toBe(200)
         expect(response.headers.get("location")).toBeNull()
@@ -95,7 +98,7 @@ describe("GET /api/oauth/callback/aliexpress/", () => {
     })
 
     it("returns an empty HEAD response with the same privacy headers", async () => {
-        const response = HEAD()
+        const response = HEAD(createCallbackRequest())
 
         expect(response.status).toBe(200)
         expect(await response.text()).toBe("")
@@ -186,7 +189,7 @@ describe("GET /api/oauth/callback/aliexpress/", () => {
 
     it("stays constant under concurrent requests", async () => {
         const responses = await Promise.all(
-            Array.from({ length: 25 }, () => GET())
+            Array.from({ length: 25 }, () => GET(createCallbackRequest()))
         )
 
         expect(responses.every(response => response.status === 200)).toBe(true)
@@ -199,7 +202,7 @@ describe("GET /api/oauth/callback/aliexpress/", () => {
     })
 
     it("marks the fixed response as non-cacheable and non-referring", () => {
-        const response = GET()
+        const response = GET(createCallbackRequest())
 
         expect(response.headers.get("cache-control")).toContain("no-store")
         expect(response.headers.get("referrer-policy")).toBe("no-referrer")
