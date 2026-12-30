@@ -171,9 +171,7 @@ describe("hotmart allowlist lookup", () => {
             "https://hotmart.com/products/other-course",
             MAP
         )
-        expect(result.affiliateUrl).toBe(
-            "https://go.hotmart.com/O23456789B"
-        )
+        expect(result.affiliateUrl).toBe("https://go.hotmart.com/O23456789B")
     })
 
     it("fails closed for conflicting Hotlinks that normalize to the same slug", () => {
