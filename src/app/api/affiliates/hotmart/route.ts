@@ -2,9 +2,11 @@
  * POST /api/affiliates/hotmart
  *
  * Look up a Hotmart Hotlink that an operator already saved for a product.
- * The pasted URL is normalized locally and matched against
- * HOTMART_AFFILIATE_LINKS. This route never fetches the URL and never builds
- * a Hotlink from a tracking code.
+ * The pasted URL is normalized locally and matched against the opt-in
+ * HOTMART_AFFILIATE_CATALOG when configured, otherwise HOTMART_AFFILIATE_LINKS.
+ * This route never fetches the URL and never builds a Hotlink from a tracking
+ * code. Configured catalog misses never fall through to a product-only legacy
+ * mapping.
  *
  * Unknown products return 404. A missing or invalid map returns 503.
  * See docs/api/hotmart-affiliate.md.
@@ -33,7 +35,8 @@
  * Errors:
  *   400 invalid JSON, unexpected fields, or a URL that is not a Hotmart product
  *   403 empty user agent or oversized declared body
- *   404 product is not in the operator allowlist
+ *   404 product, offer, or exact source-to-issued-Hotlink mapping is not configured
+ *   409 offer is inactive or ambiguous, or affiliation is not approved
  *   429 rate limit exceeded
  *   503 allowlist is missing or invalid
  *
@@ -50,7 +53,7 @@ import { basicFirewall, getClientIp } from "@/lib/firewall"
 import {
     HotmartLookupError,
     HOTMART_PRODUCT_URL_MAX_LENGTH,
-    lookupHotmartAffiliateLink,
+    lookupHotmartRuntimeAffiliateLink,
 } from "@/lib/hotmart"
 import { getSecurityHeaders } from "@/lib/middleware/security-headers"
 import { buildClientKey, rateLimitByKey } from "@/lib/rate-limit"
@@ -64,7 +67,11 @@ const ERROR_MESSAGES: Record<string, string> = {
     invalid_url: "Product URL is not a valid http(s) URL",
     unsupported_host: "Only public Hotmart product URLs are accepted",
     unrecognized_product: "Hotmart product URL could not be recognized",
-    not_found: "No Hotmart Hotlink is configured for this product",
+    not_found:
+        "No exact owner-issued Hotmart Hotlink is configured for this product or offer",
+    inactive_offer: "The requested Hotmart offer is inactive",
+    ambiguous_offer: "The requested Hotmart offer is ambiguous",
+    enrollment_required: "Hotmart affiliation is not approved for this product",
     not_configured: "Hotmart Hotlink allowlist is not configured",
     invalid_config: "Hotmart Hotlink allowlist is invalid",
     unexpected_field: "Unexpected field",
@@ -78,6 +85,9 @@ const ERROR_MESSAGES: Record<string, string> = {
 
 const STATUS_BY_CODE: Record<string, number> = {
     not_found: 404,
+    inactive_offer: 409,
+    ambiguous_offer: 409,
+    enrollment_required: 409,
     not_configured: 503,
     invalid_config: 503,
 }
@@ -158,7 +168,7 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-        const match = lookupHotmartAffiliateLink(body.url)
+        const match = lookupHotmartRuntimeAffiliateLink(body.url)
         return NextResponse.json(
             { success: true, data: match },
             { status: 200, headers: getSecurityHeaders() }

@@ -14,8 +14,7 @@ vi.mock("@/lib/firewall", () => ({
 }))
 
 const fakeProduct = "https://www.mercadolivre.com.br/item-fake-123"
-const fakeAffiliate =
-    "https://www.mercadolivre.com.br/item-fake-123?affiliate=fake-owner-link"
+const fakeAffiliate = "https://mercadolivre.com/sec/fakeownerlink"
 
 function request(body: string, contentType = "application/json") {
     return new Request("http://localhost/api/affiliates/mercado-livre", {

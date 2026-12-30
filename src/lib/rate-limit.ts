@@ -8,35 +8,51 @@ export interface RateLimitResult {
     reset: number
 }
 
-let ratelimit: Ratelimit | null = null
+const ratelimits = new Map<string, Ratelimit>()
 
-/** @internal Test-only reset for module singleton */
-export function resetRateLimiterForTests(): void {
-    ratelimit = null
+export interface RateLimitOptions {
+    limit?: number
+    window?: `${number} m`
 }
 
-function getRatelimiter(): Ratelimit | null {
+/** @internal Test-only reset for cached limiter instances */
+export function resetRateLimiterForTests(): void {
+    ratelimits.clear()
+}
+
+function getRatelimiter(options: RateLimitOptions = {}): Ratelimit | null {
     try {
-        if (ratelimit) return ratelimit
+        const limit = options.limit ?? 5
+        const window = options.window ?? "15 m"
+        const key = `${limit}:${window}`
+        const existing = ratelimits.get(key)
+        if (existing) return existing
         const url = process.env.UPSTASH_REDIS_REST_URL
         const token = process.env.UPSTASH_REDIS_REST_TOKEN
         if (!url || !token) return null
 
         const redis = new Redis({ url, token })
-        ratelimit = new Ratelimit({
+        const ratelimit = new Ratelimit({
             redis,
-            limiter: Ratelimit.slidingWindow(5, "15 m"),
+            limiter: Ratelimit.slidingWindow(limit, window),
             analytics: true,
-            prefix: "rate-limit",
+            prefix:
+                limit === 5 && window === "15 m"
+                    ? "rate-limit"
+                    : `rate-limit:${key}`,
         })
+        ratelimits.set(key, ratelimit)
         return ratelimit
     } catch {
         return null
     }
 }
 
-export async function rateLimitByKey(key: string): Promise<RateLimitResult> {
-    const rl = getRatelimiter()
+export async function rateLimitByKey(
+    key: string,
+    options: RateLimitOptions = {}
+): Promise<RateLimitResult> {
+    const rl = getRatelimiter(options)
     if (!rl) {
         // No rate limiter configured; allow by default
         return {

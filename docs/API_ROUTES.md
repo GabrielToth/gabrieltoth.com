@@ -6,6 +6,21 @@ This document describes all API routes available in the system, their authentica
 
 ## Mercado Livre Affiliate Lookup
 
+## Affiliate Request Queue
+
+### `POST /api/affiliates/requests`
+- **Auth:** Public `submit` and `status` actions require same-origin JSON. Operator actions require a strong, platform-specific `Authorization: Bearer` token; cookies are not used.
+- **Description:** Submits supported HTTPS product URLs for owner review when existing affiliate resolvers have no exact owner-issued link. The handler never fetches a customer URL or invents a commission link.
+- **Platforms:** `mercado-livre`, `hotmart`, `aliexpress`, `shopee`.
+- **Public actions:** `{ action: "submit", platform, url }` returns `{ status: "pending", token, retryAfterSeconds }` or `{ status: "ready", affiliateUrl }`. `{ action: "status", token }` returns `pending`, `ready`, `unavailable`, `expired`, or `disabled`.
+- **Operator actions:** `claim` returns `{ status: "claimed", id, leaseToken, url, platform }` or `{ status: "empty" }`; `complete` saves the exact issued link; `release` requeues; `reject` marks unsupported; `register` preloads an exact mapping; `revoke` disables a stale mapping. All use this endpoint and the platform bearer token.
+- **Configuration:** Opt in with `AFFILIATE_REQUESTS_ENABLED=true` and configure the server-only Supabase service role. A platform accepts new queue submissions only when its matching `AFFILIATE_OPERATOR_TOKEN_<PLATFORM>` is set to a distinct random secret of at least 32 characters with no whitespace or control characters. Tokens for other platforms may remain unset; a missing or invalid selected-platform token returns generic `unavailable` without creating a queue request. Existing capability status checks remain available without operator tokens. See the per-platform setup details in [the affiliate request queue guide](api/affiliate-requests.md).
+- **Expiry and limits:** Requests expire after `AFFILIATE_REQUEST_TTL_HOURS` (default 168; allowed 1–720). Operator leases expire after `AFFILIATE_REQUEST_LEASE_SECONDS` (default 300; allowed 30–3600). The private database queue defaults to 500 open requests per platform and 5 open requests per client (`AFFILIATE_REQUEST_QUEUE_MAX` and `AFFILIATE_REQUEST_PENDING_PER_CLIENT`). Shared application rate limiting applies to submissions; status checks allow 40 capability-keyed and 240 trusted-client-keyed requests per 15 minutes; authenticated operator actions allow 120 token-keyed requests per platform per 15 minutes.
+- **Responses:** All responses use `Cache-Control: no-store`. Invalid input returns `400`, cross-origin public requests return `403`, rate limits return `429` with a bounded `retryAfterSeconds`, and unavailable storage/configuration returns `503`. Disabled configuration returns `{ status: "disabled" }`.
+- **Privacy:** Request and lease capabilities are 256-bit random values; only SHA-256 hashes are stored. Public status never returns queue IDs, platform, source URL, or operator details. Private tables and RPCs are restricted to the service role.
+
+See [affiliate request queue API details](api/affiliate-requests.md).
+
 ### `POST /api/affiliates/mercado-livre`
 - **Auth:** Public, read-only lookup; rate limited
 - **Description:** Resolves a customer-pasted Mercado Livre product URL only when the owner has configured an exact product URL to official affiliate URL mapping.
@@ -13,6 +28,9 @@ This document describes all API routes available in the system, their authentica
 - **Request Body:** `{ url: string }`
 - **Configured Response:** `{ available: true, affiliateUrl: string }` (exact stored official URL)
 - **No mapping:** `{ available: false, code: "unavailable" }`
+- Configured destinations must be an issued `/sec/<code>` link or a tracked
+  product URL carrying a non-empty `matt_tool` or `matt_word` affiliate field.
+  Plain product URLs and unrelated Mercado Livre paths are rejected.
 - Invalid input is rejected. This endpoint does not fetch customer-provided URLs.
 
 ## Shopee Affiliate Link
@@ -24,6 +42,9 @@ This document describes all API routes available in the system, their authentica
 - **Configuration:** `SHOPEE_AFFILIATE_APP_ID` and `SHOPEE_AFFILIATE_SECRET` are server-only API credentials. `SHOPEE_AFFILIATE_LINK_MAP` is a server-only JSON object of exact product URLs to owner-issued Shopee links; no `NEXT_PUBLIC_` variable is used.
 - **Request Body:** `{ originUrl: string, subIds?: string[] }` (JSON; maximum 8 KB)
 - **Success:** `{ success: true, available: boolean, shortLink: string, source?: "owner_map" }`
+- Successful destinations use a Shopee-issued `s.shopee.com.br/<code>` short
+  link or `shopee.com.br/universal-link?af=<id>` URL. The source product URL
+  and arbitrary Shopee paths are rejected as affiliate destinations.
 - **Unavailable:** `{ success: false, available: false, error: "UNAVAILABLE" }`
 - Invalid inputs are rejected; upstream failures return a generic error without exposing credentials.
 
@@ -103,9 +124,9 @@ This document describes all API routes available in the system, their authentica
 ### `POST /api/affiliates/hotmart`
 - **Auth:** Public. No session and no CSRF token. The handler does not write state.
 - **Request Body:** `{ url: string }` — a public Hotmart product URL, maximum 2048 characters.
-- **Description:** Looks the normalized product up in the server-only `HOTMART_AFFILIATE_LINKS` map and returns the stored Hotmart-issued Hotlink unchanged. It does not fetch the URL or create a link. Details: `docs/api/hotmart-affiliate.md`.
+- **Description:** Resolves exact active offers from server-only `HOTMART_AFFILIATE_CATALOG` when configured; otherwise retains the legacy `HOTMART_AFFILIATE_LINKS` lookup. It does not fetch a URL or create a link. Catalog misses never fall through to a product-only legacy mapping. Details: `docs/api/hotmart-affiliate.md`.
 - **Response:** `{ success: true, data: { affiliateUrl, productSlug, source: "operator_allowlist" } }`
-- **Errors:** `400` invalid body or URL, `403` firewall, `404` product not in the map, `429` rate limit, `503` map missing or invalid.
+- **Errors:** `400` invalid body or URL, `403` firewall, `404` valid catalog miss, `409` inactive/ambiguous/unapproved selection, `429` rate limit, `503` missing legacy configuration or invalid catalog.
 
 ### `POST /api/webhooks/discord`
 - **Auth:** Session required
@@ -130,6 +151,12 @@ This document describes all API routes available in the system, their authentica
 ---
 
 ## 🔗 Affiliate APIs
+
+### `GET` and `HEAD /api/oauth/callback/aliexpress/`
+- **Auth:** Public static registration endpoint
+- **Description:** Returns a neutral response for the registered AliExpress affiliate callback URL. AliExpress affiliate link generation uses a signed API rather than OAuth, so this route does not inspect, exchange, store, reflect, log, or forward callback parameters and does not link an account.
+- **Response:** `200` with `{ "status": "not_supported", "message": "This endpoint does not process OAuth callbacks." }` for GET. HEAD returns the same headers without a body.
+- **Privacy:** `Cache-Control: no-store`, `Referrer-Policy: no-referrer`; no redirects are issued.
 
 ### `POST /api/affiliates/aliexpress`
 - **Auth:** Public, same-origin only, with rate limiting

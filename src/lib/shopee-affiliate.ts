@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto"
-import { normalizeShopeeSourceUrl } from "@/lib/shopee"
+import {
+    normalizeShopeeAffiliateUrl,
+    normalizeShopeeSourceUrl,
+} from "@/lib/shopee"
 
 /**
  * Official Shopee Brazil Affiliate Open API.
@@ -188,7 +191,7 @@ export async function generateShopeeShortLink(
     if (typeof shortLink !== "string") {
         return { ok: false, reason: "rejected" }
     }
-    const destination = normalizeShopeeSourceUrl(shortLink)
+    const destination = normalizeShopeeAffiliateUrl(shortLink)
     if (!destination) return { ok: false, reason: "rejected" }
     return { ok: true, shortLink: destination }
 }

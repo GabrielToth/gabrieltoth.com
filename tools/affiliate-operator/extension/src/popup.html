@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Affiliate Operator Assistant</title>
+        <style>
+            body {
+                font:
+                    13px/1.45 system-ui,
+                    sans-serif;
+                width: 360px;
+                margin: 0;
+                padding: 14px;
+                color: #1e293b;
+            }
+            h1 {
+                font-size: 16px;
+                margin: 0 0 10px;
+            }
+            label {
+                display: block;
+                margin: 10px 0 4px;
+                font-weight: 600;
+            }
+            input[type="url"] {
+                width: 100%;
+                box-sizing: border-box;
+                padding: 7px;
+            }
+            .check {
+                font-weight: 400;
+            }
+            button {
+                margin: 8px 6px 0 0;
+                padding: 7px 10px;
+            }
+            #status {
+                margin-top: 10px;
+                min-height: 18px;
+                white-space: pre-wrap;
+            }
+            .note {
+                font-size: 12px;
+                color: #475569;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>Affiliate Operator Assistant</h1>
+        <label class="check"
+            ><input type="checkbox" id="enabled" /> Enable the assistant (off by
+            default)</label
+        >
+        <p class="note">
+            This extension never submits the platform form. Enter or copy a
+            product URL, fill only the currently focused form field, then
+            manually copy the platform-issued affiliate URL back here.
+        </p>
+
+        <label for="sourceUrl">Exact product or offer URL</label>
+        <input
+            type="url"
+            id="sourceUrl"
+            autocomplete="off"
+            spellcheck="false"
+        />
+        <button id="useCurrent">Use current official page URL</button>
+        <button id="fillField">Fill the focused field</button>
+
+        <label for="affiliateUrl">Owner-issued affiliate URL</label>
+        <input
+            type="url"
+            id="affiliateUrl"
+            autocomplete="off"
+            spellcheck="false"
+        />
+        <label class="check"
+            ><input type="checkbox" id="eligible" /> I checked product and
+            account eligibility</label
+        >
+        <label class="check"
+            ><input type="checkbox" id="terms" /> I reviewed the current
+            platform terms; this action will not accept them</label
+        >
+        <button id="register">
+            Register this exact pair for operator review
+        </button>
+        <div id="status" role="status" aria-live="polite">
+            Disabled. Nothing runs automatically.
+        </div>
+        <script type="module" src="popup.js"></script>
+    </body>
+</html>

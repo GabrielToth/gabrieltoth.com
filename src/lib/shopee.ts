@@ -1,4 +1,17 @@
 const SHOPEE_HOST_SUFFIXES = ["shopee.com.br"]
+const SENSITIVE_AFFILIATE_QUERY_KEYS = new Set([
+    "access_token",
+    "auth",
+    "authorization",
+    "code",
+    "cookie",
+    "email",
+    "key",
+    "password",
+    "session",
+    "signature",
+    "token",
+])
 
 function isShopeeHost(hostname: string): boolean {
     const host = hostname.toLowerCase().replace(/\.$/, "")
@@ -23,6 +36,28 @@ function parseShopeeUrl(value: string): URL | null {
     } catch {
         return null
     }
+}
+
+export function normalizeShopeeAffiliateUrl(value: string): string | null {
+    const url = parseShopeeUrl(value)
+    if (!url || url.hash) return null
+
+    const host = url.hostname.toLowerCase().replace(/\.$/, "")
+    for (const key of url.searchParams.keys()) {
+        if (SENSITIVE_AFFILIATE_QUERY_KEYS.has(key.toLowerCase())) return null
+    }
+    const pathname = url.pathname.replace(/\/+$/, "")
+    const isShortLink =
+        host === "s.shopee.com.br" && /^\/[A-Za-z0-9_-]{5,128}$/.test(pathname)
+    const affiliateId = url.searchParams.get("af")?.trim()
+    const isUniversalAffiliateLink =
+        (host === "shopee.com.br" || host === "www.shopee.com.br") &&
+        pathname === "/universal-link" &&
+        Boolean(affiliateId && /^[A-Za-z0-9_-]{3,128}$/.test(affiliateId))
+
+    if (!isShortLink && !isUniversalAffiliateLink) return null
+    url.hostname = host
+    return url.toString()
 }
 
 export function normalizeShopeeSourceUrl(value: string): string | null {
@@ -57,6 +92,5 @@ export function findShopeeAffiliateLink(
     )
     if (!entry || typeof entry[1] !== "string") return null
 
-    const destination = parseShopeeUrl(entry[1])
-    return destination ? destination.toString() : null
+    return normalizeShopeeAffiliateUrl(entry[1])
 }

@@ -3,7 +3,7 @@ import { findShopeeAffiliateLink } from "@/lib/shopee"
 
 describe("Shopee preissued affiliate link map", () => {
     const source = "https://shopee.com.br/product/123/456"
-    const destination = "https://shopee.com.br/universal-link?affiliate=issued"
+    const destination = "https://shopee.com.br/universal-link?af=issued"
 
     it("returns the exact owner-provided destination for a normalized exact source match", () => {
         const map = JSON.stringify({
@@ -52,5 +52,30 @@ describe("Shopee preissued affiliate link map", () => {
                 JSON.stringify({ [source]: "https://shopee.com.br:444/x" })
             )
         ).toBeNull()
+    })
+
+    it("rejects a plain product URL or unverified path as an affiliate destination", () => {
+        for (const affiliateUrl of [
+            source,
+            "https://shopee.com.br/unverified/path",
+            "https://shopee.com.br/universal-link?af=issued&token=secret",
+        ]) {
+            expect(
+                findShopeeAffiliateLink(
+                    source,
+                    JSON.stringify({ [source]: affiliateUrl })
+                )
+            ).toBeNull()
+        }
+    })
+
+    it("accepts a Shopee-issued short-link host", () => {
+        const destination = "https://s.shopee.com.br/owner-issued"
+        expect(
+            findShopeeAffiliateLink(
+                source,
+                JSON.stringify({ [source]: destination })
+            )
+        ).toBe(destination)
     })
 })
