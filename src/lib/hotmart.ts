@@ -649,23 +649,7 @@ export function resolveHotmartOffer(
 }
 
 function assertIssuedHotlink(value: string): string {
-    let parsed: URL
-    try {
-        parsed = new URL(value)
-    } catch {
-        throw new HotmartLookupError("invalid_config")
-    }
-    if (parsed.protocol !== "https:") {
-        throw new HotmartLookupError("invalid_config")
-    }
-    if (parsed.username || parsed.password) {
-        throw new HotmartLookupError("invalid_config")
-    }
-    const host = parsed.hostname.toLowerCase()
-    if (host !== "go.hotmart.com" && host !== "hotmart.com") {
-        throw new HotmartLookupError("invalid_config")
-    }
-    return parsed.toString()
+    return normalizeIssuedHotlinkUrl(value)
 }
 
 export function loadHotmartAllowlist(

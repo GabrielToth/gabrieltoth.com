@@ -15,8 +15,8 @@ import { describe, expect, it } from "vitest"
 
 const MAP = JSON.stringify({
     "https://www.hotmart.com/pt-br/products/Example-Course/?off=old":
-        "https://go.hotmart.com/ISSUED",
-    "slug:other-course": "https://hotmart.com/products/other-course?src=issued",
+        "https://go.hotmart.com/B12345678A",
+    "slug:other-course": "https://go.hotmart.com/O23456789B",
 })
 
 const CATALOG = JSON.stringify({
@@ -160,7 +160,7 @@ describe("hotmart allowlist lookup", () => {
             MAP
         )
         expect(result).toEqual({
-            affiliateUrl: "https://go.hotmart.com/ISSUED",
+            affiliateUrl: "https://go.hotmart.com/B12345678A",
             productSlug: "example-course",
             source: "operator_allowlist",
         })
@@ -171,19 +171,17 @@ describe("hotmart allowlist lookup", () => {
             "https://hotmart.com/products/other-course",
             MAP
         )
-        expect(result.affiliateUrl).toBe(
-            "https://hotmart.com/products/other-course?src=issued"
-        )
+        expect(result.affiliateUrl).toBe("https://go.hotmart.com/O23456789B")
     })
 
     it("fails closed for conflicting Hotlinks that normalize to the same slug", () => {
         const allowlist = JSON.stringify({
             "https://hotmart.com/products/shared-course?off=first":
-                "https://go.hotmart.com/FIRST",
+                "https://go.hotmart.com/F12345678A",
             "https://pay.hotmart.com/shared-course?off=second":
-                "https://go.hotmart.com/SECOND",
+                "https://go.hotmart.com/S12345678B",
             "https://hotmart.com/products/unique-course":
-                "https://go.hotmart.com/UNIQUE",
+                "https://go.hotmart.com/U12345678C",
         })
 
         expect(() =>
@@ -203,16 +201,16 @@ describe("hotmart allowlist lookup", () => {
                 "https://hotmart.com/products/unique-course",
                 allowlist
             ).affiliateUrl
-        ).toBe("https://go.hotmart.com/UNIQUE")
+        ).toBe("https://go.hotmart.com/U12345678C")
     })
 
     it("keeps normalized aliases when they resolve to the same Hotlink", () => {
         const allowlist = JSON.stringify({
             "https://www.hotmart.com/pt-br/products/shared-course?off=first":
-                "https://go.hotmart.com/SHARED",
+                "https://go.hotmart.com/S12345678B",
             "https://pay.hotmart.com/en/shared-course?off=second":
-                "https://go.hotmart.com/SHARED",
-            "slug:shared-course": "https://go.hotmart.com/SHARED",
+                "https://go.hotmart.com/S12345678B",
+            "slug:shared-course": "https://go.hotmart.com/S12345678B",
         })
 
         expect(
@@ -220,7 +218,7 @@ describe("hotmart allowlist lookup", () => {
                 "https://hotmart.com/products/shared-course",
                 allowlist
             ).affiliateUrl
-        ).toBe("https://go.hotmart.com/SHARED")
+        ).toBe("https://go.hotmart.com/S12345678B")
     })
 
     it("returns not_found for a product outside the map", () => {
@@ -256,6 +254,16 @@ describe("hotmart allowlist lookup", () => {
         expect(() =>
             loadHotmartAllowlist('{"__proto__":"https://go.hotmart.com/X"}')
         ).toThrow(HotmartLookupError)
+    })
+
+    it.each([
+        "https://hotmart.com/products/other-course?src=issued",
+        "https://hotmart.com/marketplace/other-course",
+        "https://pay.hotmart.com/checkout/other-course",
+    ])("rejects a raw Hotmart page as a legacy destination: %s", url => {
+        expect(() =>
+            loadHotmartAllowlist(JSON.stringify({ "slug:other-course": url }))
+        ).toThrow(expect.objectContaining({ code: "invalid_config" }))
     })
 
     it.each([
@@ -372,7 +380,7 @@ describe("Hotmart verified offer catalog", () => {
                 MAP
             )
         ).toEqual({
-            affiliateUrl: "https://go.hotmart.com/ISSUED",
+            affiliateUrl: "https://go.hotmart.com/B12345678A",
             productSlug: "example-course",
             source: "operator_allowlist",
         })
