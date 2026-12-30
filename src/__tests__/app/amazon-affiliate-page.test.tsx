@@ -41,7 +41,7 @@ describe("amazon-affiliate page", () => {
         fireEvent.change(input, { target: { value: "not-a-url" } })
         const btn = screen.getByRole("button", { name: /Generate/i })
         fireEvent.click(btn)
-        expect(screen.getByText(/Invalid URL/i)).toBeInTheDocument()
+        expect(await screen.findByText(/Invalid URL/i)).toBeInTheDocument()
         process.env.NEXT_PUBLIC_AMAZON_ASSOCIATES_TAG = original
     })
 })
