@@ -47,7 +47,7 @@ The official API request is sent to `https://open-api.affiliate.shopee.com.br/gr
 
 `originUrl` must be an HTTPS URL on `shopee.com.br` or a subdomain, no longer than 2048 characters. Optional `subIds` accepts at most five values of up to 50 alphanumeric, underscore, or hyphen characters. Only JSON bodies up to 8 KB are accepted; extra fields are rejected.
 
-**Responses:** `200` returns `{ "success": true, "available": true, "shortLink": "https://shopee.com.br/..." }`. When server credentials are absent, an exact owner-issued map match returns `200` with `source: "owner_map"`; otherwise `200` returns `available: false` and `error: "UNAVAILABLE"`. Invalid requests return `400`, shared rate limiting returns `429`, and upstream failures return `502`.
+**Responses:** `200` returns `{ "success": true, "available": true, "shortLink": "https://s.shopee.com.br/<code>" }` or a Shopee `/universal-link?af=<id>` URL. The endpoint rejects plain product URL echoes and arbitrary Shopee paths. When server credentials are absent, an exact owner-issued map match returns `200` with `source: "owner_map"`; otherwise `200` returns `available: false` and `error: "UNAVAILABLE"`. Invalid requests return `400`, shared rate limiting returns `429`, and upstream failures return `502`.
 
 Configure `SHOPEE_AFFILIATE_LINK_MAP`, `SHOPEE_AFFILIATE_APP_ID`, and `SHOPEE_AFFILIATE_SECRET` as server-only environment variables. Never use a `NEXT_PUBLIC_` prefix for the secret. Shopee publishes a 2000-request/hour quota and rate-limit code 10030; its public docs do not describe credential eligibility/prerequisites. This route does not call Shopee when credentials are absent.
 

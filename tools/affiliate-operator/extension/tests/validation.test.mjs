@@ -88,6 +88,48 @@ test("rejects cross-platform and untrusted affiliate destinations", () => {
     )
 })
 
+test("accepts supported owner-issued extension destinations", () => {
+    for (const [platform, destination] of [
+        ["mercado-livre", "https://mercadolivre.com.br/sec/owner-issued"],
+        [
+            "mercado-livre",
+            "https://produto.mercadolivre.com.br/MLB-1234567890-product-_JM?matt_tool=12345678",
+        ],
+        ["hotmart", "https://go.hotmart.com/OWNER123?ap=offer-1"],
+    ]) {
+        assert.equal(
+            validateAffiliateUrl(destination, platform),
+            destination,
+            `${platform}: ${destination}`
+        )
+    }
+})
+
+test("rejects ordinary product and listing URLs as extension results", () => {
+    for (const [platform, destination] of [
+        [
+            "mercado-livre",
+            "https://www.mercadolivre.com.br/MLB-1234567890-product",
+        ],
+        [
+            "mercado-livre",
+            "https://www.mercadolivre.com.br/categorias/celulares",
+        ],
+        [
+            "mercado-livre",
+            "https://www.mercadolivre.com.br/MLB-1234567890-product-_JM",
+        ],
+        ["hotmart", "https://hotmart.com/pt-br/products/example-course"],
+        ["hotmart", "https://go.hotmart.com/pt-br/products/example-course"],
+    ]) {
+        assert.equal(
+            validateAffiliateUrl(destination, platform),
+            null,
+            `${platform}: ${destination}`
+        )
+    }
+})
+
 test("matches the queue API's exact Hotmart source and destination rules", () => {
     for (const source of [
         "https://hotmart.com/pt-br/products/example-course",

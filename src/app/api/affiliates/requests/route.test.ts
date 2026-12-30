@@ -36,7 +36,7 @@ const validAffiliateUrls = {
     "mercado-livre": "https://www.mercadolivre.com.br/sec/owner-issued",
     hotmart: "https://go.hotmart.com/OWNER123",
     aliexpress: "https://s.click.aliexpress.com/e/owner-issued",
-    shopee: "https://shopee.com.br/u/owner-issued",
+    shopee: "https://s.shopee.com.br/owner-issued",
 } as const
 
 interface RequestOptions {
@@ -198,6 +198,26 @@ describe("POST /api/affiliates/requests", () => {
     )
 
     it.each([
+        ["mercado-livre", "https://mercadolivre.com/sec/issuedcode"],
+        [
+            "mercado-livre",
+            "https://produto.mercadolivre.com.br/MLB-1234567890-product-_JM?matt_tool=12345678",
+        ],
+        ["shopee", "https://s.shopee.com.br/issuedcode"],
+        ["shopee", "https://shopee.com.br/universal-link?af=issued123"],
+        ["hotmart", "https://go.hotmart.com/OWNER123"],
+        ["aliexpress", "https://s.click.aliexpress.com/e/owner-issued"],
+        ["aliexpress", "https://a.aliexpress.com/owner-issued"],
+    ] as const)(
+        "accepts a supported issued %s destination",
+        (platform, affiliateUrl) => {
+            expect(validateAffiliateDestination(platform, affiliateUrl)).toBe(
+                true
+            )
+        }
+    )
+
+    it.each([
         ["missing", ""],
         ["weak", "short-operator-token"],
     ])("does not enqueue a %s-token platform request", async (_name, token) => {
@@ -247,7 +267,11 @@ describe("POST /api/affiliates/requests", () => {
 
     it("allows existing capabilities to collect results when operator credentials are removed", async () => {
         vi.stubEnv("AFFILIATE_OPERATOR_TOKEN_SHOPEE", "")
-        rpcResult({ status: "ready", affiliateUrl: validAffiliateUrls.shopee })
+        rpcResult({
+            status: "ready",
+            platform: "shopee",
+            affiliateUrl: validAffiliateUrls.shopee,
+        })
         const response = await POST(
             publicRequest({ action: "status", token: "d".repeat(43) })
         )
@@ -311,7 +335,10 @@ describe("POST /api/affiliates/requests", () => {
     it.each([
         [
             "ready",
-            { affiliateUrl: validAffiliateUrls.hotmart },
+            {
+                platform: "hotmart",
+                affiliateUrl: validAffiliateUrls.hotmart,
+            },
             { status: "ready", affiliateUrl: validAffiliateUrls.hotmart },
         ],
         ["expired", {}, { status: "expired" }],
@@ -1013,6 +1040,88 @@ describe("POST /api/affiliates/requests", () => {
             expect(response.status).toBe(400)
         }
     })
+
+    it.each([
+        ["mercado-livre", validProducts["mercado-livre"]],
+        ["shopee", validProducts.shopee],
+        ["hotmart", "https://hotmart.com/pt-br/products/example-course"],
+        ["aliexpress", "https://aliexpress.com/item/1005001234567890.html"],
+    ] as const)(
+        "rejects an echoed %s product URL as an affiliate destination",
+        (platform, affiliateUrl) => {
+            expect(validateAffiliateDestination(platform, affiliateUrl)).toBe(
+                false
+            )
+        }
+    )
+
+    it.each([
+        ["mercado-livre", "https://www.mercadolivre.com.br/unverified/path"],
+        ["shopee", "https://shopee.com.br/unverified/path"],
+        ["hotmart", "https://go.hotmart.com/unverified/path"],
+        ["aliexpress", "https://s.click.aliexpress.com/unverified/path"],
+    ] as const)(
+        "rejects an unverified arbitrary %s destination path",
+        (platform, affiliateUrl) => {
+            expect(validateAffiliateDestination(platform, affiliateUrl)).toBe(
+                false
+            )
+        }
+    )
+
+    it("does not return an invalid stored destination as ready from status readback", async () => {
+        rpcResult({
+            status: "ready",
+            platform: "shopee",
+            affiliateUrl: validProducts.shopee,
+        })
+        const response = await POST(
+            publicRequest({ action: "status", token: "g".repeat(43) })
+        )
+
+        expect(await response.json()).toEqual({ status: "unavailable" })
+    })
+
+    it("does not return an invalid catalog destination as ready on submission", async () => {
+        rpcResult({
+            status: "ready",
+            affiliateUrl: validProducts["mercado-livre"],
+        })
+        const response = await POST(
+            publicRequest({
+                action: "submit",
+                platform: "mercado-livre",
+                url: validProducts["mercado-livre"],
+            })
+        )
+
+        expect(await response.json()).toEqual({ status: "unavailable" })
+    })
+
+    it.each([
+        ["complete", "mercado-livre", validProducts["mercado-livre"]],
+        ["complete", "shopee", validProducts.shopee],
+        ["register", "mercado-livre", validProducts["mercado-livre"]],
+        ["register", "shopee", validProducts.shopee],
+    ] as const)(
+        "does not mark an echoed %s %s URL ready",
+        async (action, platform, affiliateUrl) => {
+            const fields =
+                action === "complete"
+                    ? {
+                          id: "00000000-0000-4000-8000-000000000001",
+                          leaseToken: "e".repeat(43),
+                          affiliateUrl,
+                      }
+                    : { url: validProducts[platform], affiliateUrl }
+            const response = await POST(
+                operatorRequest({ action, platform, ...fields }, platform)
+            )
+
+            expect(response.status).toBe(400)
+            expect(rpcMock).not.toHaveBeenCalled()
+        }
+    )
 
     it("rejects a public action carrying an Authorization header", async () => {
         const response = await POST(

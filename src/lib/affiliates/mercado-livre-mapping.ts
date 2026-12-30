@@ -16,6 +16,7 @@ export const MAX_MERCADO_LIVRE_MAP_ENTRIES = 500
 export const MAX_MERCADO_LIVRE_URL_LENGTH = 2048
 
 const MERCADO_LIVRE_HOSTS = new Set([
+    "mercadolivre.com",
     "mercadolivre.com.br",
     "mercadolibre.com",
     "mercadolibre.com.ar",
@@ -27,6 +28,19 @@ const MERCADO_LIVRE_HOSTS = new Set([
     "mercadolibre.com.ec",
     "mercadolibre.com.ve",
     "mercadolibre.com.bo",
+])
+const SENSITIVE_AFFILIATE_QUERY_KEYS = new Set([
+    "access_token",
+    "auth",
+    "authorization",
+    "code",
+    "cookie",
+    "email",
+    "key",
+    "password",
+    "session",
+    "signature",
+    "token",
 ])
 
 export type MercadoLivreResolveCode =
@@ -113,7 +127,22 @@ export function canonicalMercadoLivreAffiliateUrl(raw: string): string | null {
 
     if (url.protocol !== "https:") return null
     if (url.username || url.password) return null
+    if (url.port && url.port !== "443") return null
+    if (url.hash) return null
     if (!isMercadoLivreHost(url.hostname)) return null
+    for (const key of url.searchParams.keys()) {
+        if (SENSITIVE_AFFILIATE_QUERY_KEYS.has(key.toLowerCase())) return null
+    }
+
+    const pathname = url.pathname.replace(/\/+$/, "")
+    const isIssuedShortLink = /^\/sec\/[A-Za-z0-9_-]{6,128}$/i.test(pathname)
+    const isTrackedProductLink =
+        (/\/p\/ML[A-Z0-9]+(?:\/|$)/i.test(pathname) ||
+            /\/ML[A-Z]-?\d{6,}-.+_JM\/?$/i.test(pathname)) &&
+        ["matt_tool", "matt_word"].some(key =>
+            url.searchParams.get(key)?.trim()
+        )
+    if (!isIssuedShortLink && !isTrackedProductLink) return null
 
     // Validate with URL parsing, but preserve the exact owner-provided string.
     return trimmed

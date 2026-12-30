@@ -4,7 +4,7 @@ const rateLimitByKey = vi.fn(async (..._args: unknown[]) => ({ success: true }))
 const basicFirewall = vi.fn((..._args: unknown[]) => ({ ok: true }))
 const generateShopeeShortLink = vi.fn(async (..._args: unknown[]) => ({
     ok: true as boolean,
-    shortLink: "https://shopee.com.br/u/abc",
+    shortLink: "https://s.shopee.com.br/abc12",
 }))
 
 vi.mock("@/lib/firewall", () => ({
@@ -54,7 +54,7 @@ describe("POST /api/affiliates/shopee/short-link", () => {
         basicFirewall.mockReset().mockReturnValue({ ok: true })
         generateShopeeShortLink.mockReset().mockResolvedValue({
             ok: true,
-            shortLink: "https://shopee.com.br/u/abc",
+            shortLink: "https://s.shopee.com.br/abc12",
         })
     })
 
@@ -65,7 +65,7 @@ describe("POST /api/affiliates/shopee/short-link", () => {
         expect(response.status).toBe(200)
         expect(await response.json()).toMatchObject({
             success: true,
-            shortLink: "https://shopee.com.br/u/abc",
+            shortLink: "https://s.shopee.com.br/abc12",
         })
     })
 
@@ -231,7 +231,7 @@ describe("POST /api/affiliates/shopee/short-link", () => {
         const previousMap = process.env.SHOPEE_AFFILIATE_LINK_MAP
         process.env.SHOPEE_AFFILIATE_LINK_MAP = JSON.stringify({
             "https://shopee.com.br/p/123":
-                "https://shopee.com.br/u/owner-issued",
+                "https://s.shopee.com.br/owner-issued",
         })
         generateShopeeShortLink.mockResolvedValueOnce({
             ok: false,
@@ -242,7 +242,7 @@ describe("POST /api/affiliates/shopee/short-link", () => {
         expect(await response.json()).toMatchObject({
             success: true,
             available: false,
-            shortLink: "https://shopee.com.br/u/owner-issued",
+            shortLink: "https://s.shopee.com.br/owner-issued",
             source: "owner_map",
         })
         if (previousMap === undefined) {

@@ -28,6 +28,9 @@ See [affiliate request queue API details](api/affiliate-requests.md).
 - **Request Body:** `{ url: string }`
 - **Configured Response:** `{ available: true, affiliateUrl: string }` (exact stored official URL)
 - **No mapping:** `{ available: false, code: "unavailable" }`
+- Configured destinations must be an issued `/sec/<code>` link or a tracked
+  product URL carrying a non-empty `matt_tool` or `matt_word` affiliate field.
+  Plain product URLs and unrelated Mercado Livre paths are rejected.
 - Invalid input is rejected. This endpoint does not fetch customer-provided URLs.
 
 ## Shopee Affiliate Link
@@ -39,6 +42,9 @@ See [affiliate request queue API details](api/affiliate-requests.md).
 - **Configuration:** `SHOPEE_AFFILIATE_APP_ID` and `SHOPEE_AFFILIATE_SECRET` are server-only API credentials. `SHOPEE_AFFILIATE_LINK_MAP` is a server-only JSON object of exact product URLs to owner-issued Shopee links; no `NEXT_PUBLIC_` variable is used.
 - **Request Body:** `{ originUrl: string, subIds?: string[] }` (JSON; maximum 8 KB)
 - **Success:** `{ success: true, available: boolean, shortLink: string, source?: "owner_map" }`
+- Successful destinations use a Shopee-issued `s.shopee.com.br/<code>` short
+  link or `shopee.com.br/universal-link?af=<id>` URL. The source product URL
+  and arbitrary Shopee paths are rejected as affiliate destinations.
 - **Unavailable:** `{ success: false, available: false, error: "UNAVAILABLE" }`
 - Invalid inputs are rejected; upstream failures return a generic error without exposing credentials.
 

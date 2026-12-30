@@ -1,7 +1,13 @@
-import { canonicalMercadoLivreProductUrl } from "@/lib/affiliates/mercado-livre-mapping"
+import {
+    canonicalMercadoLivreAffiliateUrl,
+    canonicalMercadoLivreProductUrl,
+} from "@/lib/affiliates/mercado-livre-mapping"
 import { validateAliExpressProductUrl } from "@/lib/aliexpress-affiliate"
 import { normalizeHotmartProductUrl } from "@/lib/hotmart"
-import { normalizeShopeeSourceUrl } from "@/lib/shopee"
+import {
+    normalizeShopeeAffiliateUrl,
+    normalizeShopeeSourceUrl,
+} from "@/lib/shopee"
 
 export const AFFILIATE_REQUEST_PLATFORMS = [
     "mercado-livre",
@@ -125,14 +131,20 @@ export function validateAffiliateDestination(
     const host = parsed.hostname.toLowerCase().replace(/\.$/, "")
     switch (platform) {
         case "mercado-livre":
-            return canonicalMercadoLivreProductUrl(value) !== null
+            return canonicalMercadoLivreAffiliateUrl(value) !== null
         case "hotmart":
-            return host === "go.hotmart.com" || host === "hotmart.com"
+            return (
+                host === "go.hotmart.com" &&
+                /^\/[A-Za-z0-9_-]{5,128}\/?$/.test(parsed.pathname)
+            )
         case "aliexpress":
             return (
-                host === "s.click.aliexpress.com" || host === "a.aliexpress.com"
+                (host === "s.click.aliexpress.com" &&
+                    /^\/e\/[A-Za-z0-9_-]{5,128}\/?$/.test(parsed.pathname)) ||
+                (host === "a.aliexpress.com" &&
+                    /^\/[A-Za-z0-9_-]{5,128}\/?$/.test(parsed.pathname))
             )
         case "shopee":
-            return host === "shopee.com.br" || host.endsWith(".shopee.com.br")
+            return normalizeShopeeAffiliateUrl(value) !== null
     }
 }

@@ -6,8 +6,7 @@ import {
 } from "@/lib/affiliates/mercado-livre-mapping"
 
 const fakeProduct = "https://www.mercadolivre.com.br/item-fake-123"
-const fakeAffiliate =
-    "https://www.mercadolivre.com.br/item-fake-123?affiliate=fake-owner-link"
+const fakeAffiliate = "https://mercadolivre.com/sec/fakeownerlink"
 
 // All test URLs and affiliate parameters in this file are fake and nonfunctional.
 describe("Mercado Livre owner mapping", () => {
@@ -100,5 +99,35 @@ describe("Mercado Livre owner mapping", () => {
                 map
             ).code
         ).toBe("unavailable")
+    })
+
+    it("does not treat a plain product URL as an affiliate destination", () => {
+        expect(
+            parseMercadoLivreAffiliateMap(
+                JSON.stringify({ [fakeProduct]: fakeProduct })
+            ).entries.size
+        ).toBe(0)
+    })
+
+    it("rejects sensitive parameters on affiliate destinations", () => {
+        expect(
+            parseMercadoLivreAffiliateMap(
+                JSON.stringify({
+                    [fakeProduct]:
+                        "https://mercadolivre.com/sec/fakeownerlink?token=secret",
+                })
+            ).entries.size
+        ).toBe(0)
+    })
+
+    it("accepts a full tracked product URL as an issued affiliate destination", () => {
+        const affiliateUrl =
+            "https://produto.mercadolivre.com.br/MLB-1234567890-produto-fake-_JM?matt_tool=12345678&matt_word=owner"
+        const parsed = parseMercadoLivreAffiliateMap(
+            JSON.stringify({ [fakeProduct]: affiliateUrl })
+        )
+
+        expect(parsed.entries.get(fakeProduct)).toBe(affiliateUrl)
+        expect(parsed.dropped).toBe(0)
     })
 })
