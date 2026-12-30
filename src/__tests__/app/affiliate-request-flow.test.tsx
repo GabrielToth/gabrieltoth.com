@@ -64,6 +64,129 @@ describe("affiliate request fallback", () => {
         )
     })
 
+    it("routes a .com Mercado Livre product to the Mercado Livre lookup", async () => {
+        const productUrl = "https://www.mercadolivre.com/MLB-1234567890-example"
+        const affiliateUrl = "https://mercadolivre.com/sec/ABC12345"
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValue(jsonResponse({ available: true, affiliateUrl }))
+        vi.stubGlobal("fetch", fetchMock)
+        const { default: Page } = await import("@/app/[locale]/affiliates/page")
+        render(React.createElement(Page))
+        fireEvent.change(screen.getByRole("textbox"), {
+            target: { value: productUrl },
+        })
+        fireEvent.click(screen.getByRole("button", { name: /generate/i }))
+
+        await waitFor(() =>
+            expect(screen.getByText(affiliateUrl)).toBeInTheDocument()
+        )
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/api/affiliates/mercado-livre",
+            expect.objectContaining({
+                body: JSON.stringify({ url: productUrl }),
+            })
+        )
+        expect(hook.submitRequest).not.toHaveBeenCalled()
+    })
+
+    it.each([
+        {
+            platform: "mercado-livre",
+            url: "https://www.mercadolivre.com.br/MLB-1234567890-example",
+            response: {
+                available: true,
+                affiliateUrl:
+                    "https://www.mercadolivre.com.br/MLB-1234567890-example",
+            },
+        },
+        {
+            platform: "mercado-livre",
+            url: "https://www.mercadolivre.com.br/MLB-1234567890-example",
+            response: {
+                available: true,
+                affiliateUrl: "https://go.hotmart.com/WRONGPLATFORM",
+            },
+        },
+        {
+            platform: "mercado-livre",
+            url: "https://www.mercadolivre.com.br/MLB-1234567890-example?matt_tool=owner",
+            response: {
+                available: true,
+                affiliateUrl:
+                    "https://www.mercadolivre.com.br/MLB-1234567890-example?matt_tool=owner",
+            },
+        },
+        {
+            platform: "mercado-livre",
+            url: "https://www.mercadolivre.com.br/MLB-1234567890-example",
+            response: {
+                available: true,
+                affiliateUrl: "https://bit.ly/ABC12345",
+            },
+        },
+        {
+            platform: "shopee",
+            url: "https://shopee.com.br/product/123/456",
+            response: {
+                success: true,
+                shortLink: "https://shopee.com.br/product/123/456",
+            },
+        },
+        {
+            platform: "aliexpress",
+            url: "https://www.aliexpress.com/item/1005001234567890.html",
+            response: {
+                success: true,
+                affiliateUrl: "https://s.click.aliexpress.com/item/12345",
+            },
+        },
+        {
+            platform: "hotmart",
+            url: "https://hotmart.com/pt-br/products/example-course",
+            response: {
+                success: true,
+                data: { affiliateUrl: "https://go.hotmart.com/" },
+            },
+        },
+    ])(
+        "does not display an echoed, malformed, or wrong-platform $platform result",
+        async ({ url, response }) => {
+            await renderPageWithResponse(jsonResponse(response), url)
+
+            await waitFor(() =>
+                expect(screen.getByRole("alert")).toBeInTheDocument()
+            )
+            expect(hook.submitRequest).not.toHaveBeenCalled()
+        }
+    )
+
+    it("accepts the official Shopee shortLink response shape", async () => {
+        const shortLink = "https://s.shopee.com.br/Abc12345"
+        await renderPageWithResponse(
+            jsonResponse({ success: true, shortLink }),
+            "https://shopee.com.br/product/123/456"
+        )
+
+        await waitFor(() =>
+            expect(screen.getByText(shortLink)).toBeInTheDocument()
+        )
+        expect(hook.submitRequest).not.toHaveBeenCalled()
+    })
+
+    it("accepts the official AliExpress affiliateUrl response shape", async () => {
+        const affiliateUrl = "https://s.click.aliexpress.com/e/_ABC12345"
+        await renderPageWithResponse(
+            jsonResponse({ success: true, affiliateUrl }),
+            "https://www.aliexpress.com/item/1005001234567890.html"
+        )
+
+        await waitFor(() =>
+            expect(screen.getByText(affiliateUrl)).toBeInTheDocument()
+        )
+        expect(hook.submitRequest).not.toHaveBeenCalled()
+    })
+
     it("does not queue account URLs or rate-limited requests", async () => {
         await renderPageWithResponse(
             jsonResponse({ available: false, code: "unavailable" }),

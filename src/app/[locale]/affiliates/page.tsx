@@ -7,6 +7,7 @@ import {
 } from "@/hooks/use-affiliate-request-status"
 import { useLocale } from "@/hooks/use-locale"
 import { generateAmazonAffiliateLink } from "@/lib/amazon"
+import { isValidAffiliateDestination } from "@/lib/affiliates/client-destination-validation"
 import { CheckCircle2, Clock, ExternalLink, Link2 } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
@@ -35,7 +36,7 @@ interface AffiliateLookupResponse {
     data?: { affiliateUrl?: string }
 }
 
-const MERCADO_LIVRE_HOSTS = [
+const MERCADO_LIVRE_SOURCE_HOSTS = [
     "mercadolivre.com.br",
     "mercadolibre.com",
     "mercadolibre.com.ar",
@@ -47,6 +48,11 @@ const MERCADO_LIVRE_HOSTS = [
     "mercadolibre.com.ec",
     "mercadolibre.com.ve",
     "mercadolibre.com.bo",
+]
+
+const MERCADO_LIVRE_LOOKUP_HOSTS = [
+    ...MERCADO_LIVRE_SOURCE_HOSTS,
+    "mercadolivre.com",
 ]
 
 function isOfficialHost(hostname: string, allowedHosts: string[]): boolean {
@@ -111,37 +117,6 @@ function isPlausibleHotmartAliasUrl(value: string): boolean {
     }
 }
 
-function isExpectedAffiliateUrl(platform: string, value: string): boolean {
-    try {
-        const url = new URL(value)
-        if (
-            url.protocol !== "https:" ||
-            url.username ||
-            url.password ||
-            url.port
-        ) {
-            return false
-        }
-
-        switch (platform) {
-            case "mercado-livre":
-                return isOfficialHost(url.hostname, MERCADO_LIVRE_HOSTS)
-            case "hotmart":
-                return url.hostname.toLowerCase() === "go.hotmart.com"
-            case "shopee":
-                return isOfficialHost(url.hostname, ["shopee.com.br"])
-            case "aliexpress":
-                return ["s.click.aliexpress.com", "a.aliexpress.com"].includes(
-                    url.hostname.toLowerCase()
-                )
-            default:
-                return false
-        }
-    } catch {
-        return false
-    }
-}
-
 function isRequestableProductUrl(
     platform: AffiliateRequestPlatform,
     value: string
@@ -193,7 +168,7 @@ function isRequestableProductUrl(
         switch (platform) {
             case "mercado-livre":
                 return (
-                    isOfficialHost(url.hostname, MERCADO_LIVRE_HOSTS) &&
+                    isOfficialHost(url.hostname, MERCADO_LIVRE_SOURCE_HOSTS) &&
                     /(?:^|\/)ML[A-Z]-?\d{6,}(?:[-/.]|$)/i.test(url.pathname)
                 )
             case "hotmart":
@@ -290,21 +265,9 @@ export default function AmazonAffiliatePage() {
             return
         }
 
-        const mercadoLivreHosts = [
-            "mercadolivre.com.br",
-            "mercadolibre.com",
-            "mercadolibre.com.ar",
-            "mercadolibre.com.mx",
-            "mercadolibre.cl",
-            "mercadolibre.com.co",
-            "mercadolibre.com.uy",
-            "mercadolibre.com.pe",
-            "mercadolibre.com.ec",
-            "mercadolibre.com.ve",
-            "mercadolibre.com.bo",
-        ]
-        const isMercadoLivre = mercadoLivreHosts.some(
-            host => inputHostname === host || inputHostname.endsWith(`.${host}`)
+        const isMercadoLivre = isOfficialHost(
+            inputHostname,
+            MERCADO_LIVRE_LOOKUP_HOSTS
         )
 
         const isHotmartHost = [
@@ -363,7 +326,11 @@ export default function AmazonAffiliatePage() {
                     response.ok &&
                     data?.success &&
                     typeof data.shortLink === "string" &&
-                    isExpectedAffiliateUrl("shopee", data.shortLink)
+                    isValidAffiliateDestination(
+                        "shopee",
+                        data.shortLink,
+                        trimmedUrl
+                    )
                 ) {
                     setAffiliateUrl(data.shortLink)
                     return
@@ -417,7 +384,11 @@ export default function AmazonAffiliatePage() {
                     response.ok &&
                     data?.success &&
                     typeof data.affiliateUrl === "string" &&
-                    isExpectedAffiliateUrl("aliexpress", data.affiliateUrl)
+                    isValidAffiliateDestination(
+                        "aliexpress",
+                        data.affiliateUrl,
+                        trimmedUrl
+                    )
                 ) {
                     setAffiliateUrl(data.affiliateUrl)
                     return
@@ -474,9 +445,10 @@ export default function AmazonAffiliatePage() {
                 if (
                     response.ok &&
                     typeof link === "string" &&
-                    isExpectedAffiliateUrl(
+                    isValidAffiliateDestination(
                         isHotmart ? "hotmart" : "mercado-livre",
-                        link
+                        link,
+                        trimmedUrl
                     )
                 ) {
                     setAffiliateUrl(link)

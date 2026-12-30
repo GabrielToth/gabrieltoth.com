@@ -7,8 +7,7 @@ vi.mock("@/hooks/use-locale", () => ({
 }))
 
 const fakeProduct = "https://www.mercadolivre.com.br/item-fake-123"
-const fakeAffiliate =
-    "https://www.mercadolivre.com.br/item-fake-123?affiliate=fake-owner-link"
+const fakeAffiliate = "https://mercadolivre.com/sec/OWNER123"
 
 // These tests use fake URLs only. No owner account or affiliate credentials.
 describe("affiliate page shared customer URL field", () => {
@@ -108,7 +107,7 @@ describe("affiliate page shared customer URL field", () => {
 
     it("uses the shared URL field for Shopee and displays its official short link", async () => {
         const sourceUrl = "https://shopee.com.br/product/123/456"
-        const shortLink = "https://shopee.com.br/u/owner-issued"
+        const shortLink = "https://s.shopee.com.br/owner-issued"
         const fetchMock = vi.fn().mockResolvedValue({
             ok: true,
             json: async () => ({ success: true, shortLink }),

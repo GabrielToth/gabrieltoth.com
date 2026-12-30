@@ -9,7 +9,7 @@ const pending = {
 }
 const ready = {
     status: "ready",
-    affiliateUrl: "https://s.click.aliexpress.com/e/_abc",
+    affiliateUrl: "https://s.click.aliexpress.com/e/_abc12",
 }
 
 function response(data: unknown, ok = true, status = ok ? 200 : 500): Response {
@@ -136,21 +136,114 @@ describe("useAffiliateRequestStatus", () => {
     })
 
     it.each([
-        "not a url",
-        "http://s.click.aliexpress.com/e/_abc",
-        "https://evil.example/e/_abc",
-        "https://s.click.aliexpress.com.evil.example/e/_abc",
-    ])("rejects malformed or untrusted destination %s", async affiliateUrl => {
-        mockFetch(response({ status: "ready", affiliateUrl }))
-        const { result } = renderHook(() => useAffiliateRequestStatus())
-        await act(async () =>
-            result.current.submitRequest({
-                platform: "aliexpress",
-                url: "https://www.aliexpress.com/item/1.html",
+        {
+            platform: "aliexpress" as const,
+            url: "https://www.aliexpress.com/item/1005001234567890.html",
+            affiliateUrl: "not a url",
+        },
+        {
+            platform: "aliexpress" as const,
+            url: "https://www.aliexpress.com/item/1005001234567890.html",
+            affiliateUrl: "http://s.click.aliexpress.com/e/_abc12",
+        },
+        {
+            platform: "aliexpress" as const,
+            url: "https://www.aliexpress.com/item/1005001234567890.html",
+            affiliateUrl: "https://evil.example/e/_abc12",
+        },
+        {
+            platform: "aliexpress" as const,
+            url: "https://www.aliexpress.com/item/1005001234567890.html",
+            affiliateUrl:
+                "https://s.click.aliexpress.com.evil.example/e/_abc12",
+        },
+        {
+            platform: "mercado-livre" as const,
+            url: "https://www.mercadolivre.com.br/MLB-1234567890-example",
+            affiliateUrl:
+                "https://www.mercadolivre.com.br/MLB-1234567890-example",
+        },
+        {
+            platform: "mercado-livre" as const,
+            url: "https://www.mercadolivre.com.br/MLB-1234567890-example",
+            affiliateUrl: "https://go.hotmart.com/ABC12345",
+        },
+        {
+            platform: "mercado-livre" as const,
+            url: "https://www.mercadolivre.com.br/MLB-1234567890-example?matt_tool=owner",
+            affiliateUrl:
+                "https://www.mercadolivre.com.br/MLB-1234567890-example?matt_tool=owner",
+        },
+        {
+            platform: "mercado-livre" as const,
+            url: "https://www.mercadolivre.com.br/MLB-1234567890-example",
+            affiliateUrl: "https://bit.ly/ABC12345",
+        },
+        {
+            platform: "shopee" as const,
+            url: "https://shopee.com.br/product/123/456",
+            affiliateUrl: "https://shopee.com.br/product/123/456",
+        },
+        {
+            platform: "hotmart" as const,
+            url: "https://hotmart.com/pt-br/products/example-course",
+            affiliateUrl: "https://go.hotmart.com/",
+        },
+    ])(
+        "rejects malformed, echoed, or wrong-platform destination $affiliateUrl",
+        async ({ platform, url, affiliateUrl }) => {
+            mockFetch(response({ status: "ready", affiliateUrl }))
+            const { result } = renderHook(() => useAffiliateRequestStatus())
+            await act(async () =>
+                result.current.submitRequest({
+                    platform,
+                    url,
+                })
+            )
+            expect(result.current.state.status).toBe("error")
+        }
+    )
+
+    it.each([
+        {
+            platform: "mercado-livre" as const,
+            url: "https://www.mercadolivre.com.br/MLB-1234567890-example",
+            affiliateUrl: "https://mercadolivre.com/sec/ABC12345",
+        },
+        {
+            platform: "mercado-livre" as const,
+            url: "https://www.mercadolivre.com.br/MLB-1234567890-example",
+            affiliateUrl: "https://store.mercadolivre.com.br/sec/ABC12345",
+        },
+        {
+            platform: "hotmart" as const,
+            url: "https://hotmart.com/pt-br/products/example-course",
+            affiliateUrl: "https://go.hotmart.com/ABC12345",
+        },
+        {
+            platform: "shopee" as const,
+            url: "https://shopee.com.br/product/123/456",
+            affiliateUrl: "https://s.shopee.com.br/ABC12345",
+        },
+        {
+            platform: "aliexpress" as const,
+            url: "https://www.aliexpress.com/item/1005001234567890.html",
+            affiliateUrl: "https://a.aliexpress.com/ABC12345",
+        },
+    ])(
+        "accepts an issued $platform destination from the queue",
+        async ({ platform, url, affiliateUrl }) => {
+            mockFetch(response({ status: "ready", affiliateUrl }))
+            const { result } = renderHook(() => useAffiliateRequestStatus())
+            await act(async () =>
+                result.current.submitRequest({ platform, url })
+            )
+            expect(result.current.state).toEqual({
+                status: "ready",
+                affiliateUrl,
             })
-        )
-        expect(result.current.state.status).toBe("error")
-    })
+        }
+    )
 
     it("cancels active polling and makes terminal cancellation a safe no-op", async () => {
         vi.useFakeTimers()

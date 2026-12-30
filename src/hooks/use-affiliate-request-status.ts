@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { isValidAffiliateDestination } from "@/lib/affiliates/client-destination-validation"
 
 export type AffiliateRequestPlatform =
     | "mercado-livre"
@@ -30,58 +31,6 @@ const ENDPOINT = "/api/affiliates/requests/"
 const MAX_ATTEMPTS = 12
 const MAX_POLL_WINDOW_MS = 5 * 60 * 1000
 const DEFAULT_RETRY_MS = 5000
-
-const MERCADO_LIVRE_HOSTS = [
-    "mercadolivre.com.br",
-    "mercadolibre.com",
-    "mercadolibre.com.ar",
-    "mercadolibre.com.mx",
-    "mercadolibre.cl",
-    "mercadolibre.com.co",
-    "mercadolibre.com.uy",
-    "mercadolibre.com.pe",
-    "mercadolibre.com.ec",
-    "mercadolibre.com.ve",
-    "mercadolibre.com.bo",
-]
-
-function officialHost(hostname: string, hosts: string[]): boolean {
-    const normalized = hostname.toLowerCase().replace(/\.$/, "")
-    return hosts.some(
-        host => normalized === host || normalized.endsWith(`.${host}`)
-    )
-}
-
-function isValidAffiliateUrl(
-    platform: AffiliateRequestPlatform,
-    value: unknown
-): value is string {
-    if (typeof value !== "string" || value.length > 2048) return false
-    try {
-        const url = new URL(value)
-        if (
-            url.protocol !== "https:" ||
-            url.username ||
-            url.password ||
-            url.port
-        )
-            return false
-        switch (platform) {
-            case "mercado-livre":
-                return officialHost(url.hostname, MERCADO_LIVRE_HOSTS)
-            case "hotmart":
-                return url.hostname.toLowerCase() === "go.hotmart.com"
-            case "shopee":
-                return officialHost(url.hostname, ["shopee.com.br"])
-            case "aliexpress":
-                return ["s.click.aliexpress.com", "a.aliexpress.com"].includes(
-                    url.hostname.toLowerCase()
-                )
-        }
-    } catch {
-        return false
-    }
-}
 
 function retryDelay(value: unknown): number {
     if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
@@ -143,6 +92,7 @@ export function useAffiliateRequestStatus() {
     const mounted = useRef(true)
     const resumableRequest = useRef<{
         platform: AffiliateRequestPlatform
+        url: string
         token: string
         nextPollAt: number
     } | null>(null)
@@ -211,9 +161,10 @@ export function useAffiliateRequestStatus() {
                 }
                 if (result.status === "ready") {
                     if (
-                        !isValidAffiliateUrl(
+                        !isValidAffiliateDestination(
                             request.platform,
-                            result.affiliateUrl
+                            result.affiliateUrl,
+                            request.url
                         )
                     ) {
                         resumableRequest.current = null
@@ -295,6 +246,7 @@ export function useAffiliateRequestStatus() {
                     }
                     const request = {
                         platform,
+                        url,
                         token: submitted.token,
                         nextPollAt:
                             Date.now() +
@@ -305,7 +257,13 @@ export function useAffiliateRequestStatus() {
                     return
                 }
                 if (submitted.status === "ready") {
-                    if (!isValidAffiliateUrl(platform, submitted.affiliateUrl))
+                    if (
+                        !isValidAffiliateDestination(
+                            platform,
+                            submitted.affiliateUrl,
+                            url
+                        )
+                    )
                         throw new Error("Invalid affiliate destination")
                     setState({
                         status: "ready",
