@@ -26,28 +26,61 @@ import {
     saveFormAuthorization,
     saveFormConfig,
 } from "./form-adapter.mjs"
-import { notifyLocal, runFormWorkerOnce } from "./form-worker.mjs"
+import {
+    assertNoSavedFormClaim,
+    notifyLocal,
+    runFormWorkerOnce,
+    waitForFormRequest,
+} from "./form-worker.mjs"
 import { readFile } from "node:fs/promises"
 
 const CONFIRMATION = "I VERIFIED AND APPROVE"
 const args = process.argv.slice(2)
 const root = dataDirectory()
 
-const confirm = async message => {
+const ask = async (message, signal) => {
+    if (signal?.aborted) {
+        const error = new Error("Form wait was cancelled")
+        error.name = "AbortError"
+        throw error
+    }
+    const readline = createInterface({ input: stdin, output: stdout })
+    try {
+        return await new Promise((resolve, reject) => {
+            const onAbort = () => {
+                const error = new Error("Form wait was cancelled")
+                error.name = "AbortError"
+                readline.close()
+                reject(error)
+            }
+            signal?.addEventListener("abort", onAbort, { once: true })
+            readline
+                .question(message)
+                .then(answer => {
+                    signal?.removeEventListener("abort", onAbort)
+                    resolve(answer)
+                })
+                .catch(error => {
+                    signal?.removeEventListener("abort", onAbort)
+                    reject(error)
+                })
+        })
+    } finally {
+        readline.close()
+    }
+}
+
+const confirm = async (message, { signal } = {}) => {
     if (!stdin.isTTY || !stdout.isTTY)
         throw new Error(
             "This action requires an interactive terminal for owner approval"
         )
-    const readline = createInterface({ input: stdin, output: stdout })
-    try {
-        const answer = await readline.question(
-            `${message}\nType ${CONFIRMATION} to continue: `
-        )
-        if (answer !== CONFIRMATION)
-            throw new Error("Operator approval was not confirmed")
-    } finally {
-        readline.close()
-    }
+    const answer = await ask(
+        `${message}\nType ${CONFIRMATION} to continue: `,
+        signal
+    )
+    if (answer !== CONFIRMATION)
+        throw new Error("Operator approval was not confirmed")
 }
 
 const usage = () => {
@@ -70,6 +103,7 @@ Usage:
   node ${basename(import.meta.filename)} form login <mercado-livre|hotmart>
   node ${basename(import.meta.filename)} form authorize <mercado-livre|hotmart> <exact-source-url>
   node ${basename(import.meta.filename)} form once <mercado-livre|hotmart>
+  node ${basename(import.meta.filename)} form wait <mercado-livre|hotmart> [max-wait-seconds]
   node ${basename(import.meta.filename)} form review|release <mercado-livre|hotmart>
 
 Platforms: ${PLATFORMS.join(", ")}
@@ -282,8 +316,112 @@ async function main() {
             )
             return
         }
+        if (action === "wait" && (rest.length === 2 || rest.length === 3)) {
+            const maxWaitSeconds = rest.length === 3 ? Number(rest[2]) : 300
+            if (
+                !Number.isInteger(maxWaitSeconds) ||
+                maxWaitSeconds < 1 ||
+                maxWaitSeconds > 3600
+            ) {
+                throw new Error(
+                    "Maximum form wait must be an integer from 1 to 3600 seconds"
+                )
+            }
+            const config = await loadFormConfig(root, platform)
+            const authorization = await loadFormAuthorization(root, platform)
+            await assertNoSavedFormClaim({
+                platform,
+                dataDir: root,
+                readClaim: readLocalClaim,
+            })
+            const settings = await loadSettings(root)
+            const controller = new AbortController()
+            const onInterrupt = () => controller.abort()
+            process.once("SIGINT", onInterrupt)
+            process.once("SIGTERM", onInterrupt)
+            try {
+                const result = await waitForFormRequest({
+                    maxWaitMs: maxWaitSeconds * 1000,
+                    signal: controller.signal,
+                    processOnce: ({ signal }) =>
+                        runFormWorkerOnce({
+                            settings,
+                            platform,
+                            dataDir: root,
+                            signal,
+                            browser: () =>
+                                openDedicatedChromiumProfile({
+                                    dataDir: root,
+                                    platform,
+                                    url: `${config.origin}${config.path}`,
+                                }),
+                            loadAuthorization: async () => authorization,
+                            onClaimed: claim => {
+                                notifyLocal(
+                                    `Pending request notification: ${claim.id} (${platform}) was claimed${authorization ? " for one-shot authorized processing" : " for local review"}.`,
+                                    {
+                                        write: text => stdout.write(text),
+                                        beep: stdout.isTTY,
+                                    }
+                                )
+                            },
+                            confirm: authorization
+                                ? undefined
+                                : async ({ sourceUrl, identity, signal }) => {
+                                      await confirm(
+                                          `Use the verified account and the configured ${platform} form for claimed source ${sourceUrl} (identity ${identity}). Only the exact source field will be filled; the platform form will not be submitted.`,
+                                          { signal }
+                                      )
+                                      return true
+                                  },
+                            waitForOperator: authorization
+                                ? undefined
+                                : async ({ signal }) => {
+                                      if (!stdin.isTTY || !stdout.isTTY)
+                                          throw new Error(
+                                              "Form generation requires an interactive terminal"
+                                          )
+                                      await ask(
+                                          "Review the exact source and offer in Chromium, submit the official form yourself if eligible, then press Enter here.\n",
+                                          signal
+                                      )
+                                  },
+                        }),
+                })
+                if (result.status === "timeout") {
+                    stdout.write(
+                        `No ${platform} request arrived before the wait ended.\n`
+                    )
+                    return
+                }
+                if (result.status === "cancelled") {
+                    stdout.write(`Form wait cancelled.\n`)
+                    return
+                }
+                if (result.status === "empty")
+                    throw new Error("Form wait ended unexpectedly")
+                if (result.status === "held") {
+                    notifyLocal(
+                        `Local notification: request ${result.id} is on hold. ${result.reason}\nUse form review after manual approval, or form release.`,
+                        {
+                            write: text => stdout.write(text),
+                            beep: stdout.isTTY,
+                        }
+                    )
+                    return
+                }
+                notifyLocal(
+                    `Local notification: completed fresh ${platform} request ${result.id}.`,
+                    { write: text => stdout.write(text), beep: stdout.isTTY }
+                )
+                return
+            } finally {
+                process.removeListener("SIGINT", onInterrupt)
+                process.removeListener("SIGTERM", onInterrupt)
+            }
+        }
         throw new Error(
-            "Use form configure <platform> <file>, form login|once|review|release <platform>, or form authorize <platform> <exact-source-url>"
+            "Use form configure <platform> <file>, form login|once|wait|review|release <platform>, or form authorize <platform> <exact-source-url>"
         )
     }
 
