@@ -52,7 +52,6 @@
 import { basicFirewall, getClientIp } from "@/lib/firewall"
 import {
     HotmartLookupError,
-    HOTMART_PRODUCT_URL_MAX_LENGTH,
     lookupHotmartRuntimeAffiliateLink,
 } from "@/lib/hotmart"
 import { getSecurityHeaders } from "@/lib/middleware/security-headers"
@@ -186,8 +185,4 @@ export async function POST(request: NextRequest) {
         }
         return jsonError(400, "invalid_url", "url")
     }
-}
-
-export const hotmartRouteLimits = {
-    maxUrlLength: HOTMART_PRODUCT_URL_MAX_LENGTH,
 }

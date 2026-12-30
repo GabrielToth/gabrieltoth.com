@@ -22,14 +22,14 @@ const RESPONSE_HEADERS = {
 }
 
 /** Return a constant response for AliExpress's registered affiliate callback URL. */
-export const GET = (_request?: Request): Response =>
+export const GET = (_request: Request): Response =>
     new Response(RESPONSE_BODY, {
         status: 200,
         headers: RESPONSE_HEADERS,
     })
 
 /** Return the callback response headers without a body for HEAD requests. */
-export const HEAD = (_request?: Request): Response =>
+export const HEAD = (_request: Request): Response =>
     new Response(null, {
         status: 200,
         headers: RESPONSE_HEADERS,
