@@ -32,7 +32,7 @@ vi.mock("@/lib/rate-limit", () => ({
 
 const PRODUCT = "https://hotmart.com/pt-br/products/example-course?off=abc123"
 const ALLOWLIST = JSON.stringify({
-    "slug:example-course": "https://go.hotmart.com/ISSUED",
+    "slug:example-course": "https://go.hotmart.com/B12345678A",
 })
 const CATALOG = JSON.stringify({
     version: 1,
@@ -111,7 +111,7 @@ describe("POST /api/affiliates/hotmart", () => {
         const body = await response.json()
 
         expect(response.status).toBe(200)
-        expect(body.data.affiliateUrl).toBe("https://go.hotmart.com/ISSUED")
+        expect(body.data.affiliateUrl).toBe("https://go.hotmart.com/B12345678A")
         expect(body.data.source).toBe("operator_allowlist")
         expect(body.data.affiliateUrl).not.toContain("owner")
         expect(fetchSpy).not.toHaveBeenCalled()
@@ -329,6 +329,26 @@ describe("POST /api/affiliates/hotmart", () => {
         expect((await response.json()).code).toBe("invalid_config")
     })
 
+    it.each([
+        "https://hotmart.com/products/other-course?src=issued",
+        "https://hotmart.com/marketplace/other-course",
+        "https://pay.hotmart.com/checkout/other-course",
+    ])("does not return a raw legacy destination as success: %s", async url => {
+        process.env.HOTMART_AFFILIATE_LINKS = JSON.stringify({
+            "slug:example-course": url,
+        })
+        const fetchSpy = vi.spyOn(globalThis, "fetch")
+
+        const response = await call({ url: PRODUCT })
+        const body = await response.json()
+
+        expect(response.status).toBe(503)
+        expect(body).toMatchObject({ success: false, code: "invalid_config" })
+        expect(body.data?.affiliateUrl).toBeUndefined()
+        expect(fetchSpy).not.toHaveBeenCalled()
+        fetchSpy.mockRestore()
+    })
+
     it("returns 404 when the product is not in the allowlist", async () => {
         const response = await call({
             url: "https://hotmart.com/products/unknown-course",
@@ -342,7 +362,7 @@ describe("POST /api/affiliates/hotmart", () => {
         const response = await call({ url: PRODUCT }, { method: "PUT" })
         expect(response.status).toBe(200)
         expect((await response.json()).data.affiliateUrl).toBe(
-            "https://go.hotmart.com/ISSUED"
+            "https://go.hotmart.com/B12345678A"
         )
     })
 
@@ -410,7 +430,7 @@ describe("POST /api/affiliates/hotmart", () => {
         expect(fetchSpy).not.toHaveBeenCalled()
         if (response.status === 200) {
             expect((await response.json()).data.affiliateUrl).toBe(
-                "https://go.hotmart.com/ISSUED"
+                "https://go.hotmart.com/B12345678A"
             )
         } else {
             expect(response.status).toBe(400)
@@ -479,7 +499,7 @@ describe("POST /api/affiliates/hotmart", () => {
             { headers: { "x-forwarded-host": "evil.example" } }
         )
         expect((await response.json()).data.affiliateUrl).toBe(
-            "https://go.hotmart.com/ISSUED"
+            "https://go.hotmart.com/B12345678A"
         )
     })
 

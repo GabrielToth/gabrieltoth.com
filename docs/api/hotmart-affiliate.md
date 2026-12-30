@@ -13,12 +13,12 @@ The pasted URL is never fetched. Nothing is appended to it. The route does not c
 Set the server-only variable `HOTMART_AFFILIATE_LINKS` to a JSON object. Values must be Hotlinks copied from Hotmart after affiliation is approved. Keys are either a product URL or `slug:<product-slug>`.
 
 ```
-HOTMART_AFFILIATE_LINKS={"https://hotmart.com/pt-br/products/example-course":"https://go.hotmart.com/ISSUED"}
+HOTMART_AFFILIATE_LINKS={"https://hotmart.com/pt-br/products/example-course":"https://go.hotmart.com/B12345678A"}
 ```
 
 Product URLs are stored as `https://hotmart.com/products/<slug>`. `www`, `pay.hotmart.com`, locale prefixes, and query strings are ignored during matching. A `slug:` key matches that product slug directly.
 
-This repository ships no product entries. Until the variable contains at least one valid pair, the route fails closed with `503` and `code: "not_configured"`. An unparsable map or a value that is not an `https` URL on `go.hotmart.com` or `hotmart.com` returns `503` with `code: "invalid_config"`. A recognized Hotmart product that is not in the map returns `404`.
+This repository ships no product entries. Until the variable contains at least one valid pair, the route fails closed with `503` and `code: "not_configured"`. Every map value must be an owner-issued HotLink on `https://go.hotmart.com/<hotlink-id>`; ordinary product, sales, marketplace, and checkout pages are invalid destinations, even when they contain a `src` parameter. An unparsable map or invalid destination returns `503` with `code: "invalid_config"`. A recognized Hotmart product that is not in the map returns `404`.
 
 ## Offline product and offer catalog
 
@@ -104,7 +104,7 @@ No session and no CSRF token. The handler does not write state.
 {
   "success": true,
   "data": {
-    "affiliateUrl": "https://go.hotmart.com/ISSUED",
+    "affiliateUrl": "https://go.hotmart.com/B12345678A",
     "productSlug": "example-course",
     "source": "operator_allowlist"
   }
