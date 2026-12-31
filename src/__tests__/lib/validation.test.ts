@@ -1296,7 +1296,20 @@ describe("validateMinimumAge", () => {
             const year = today.getFullYear() - 13
             const dateStr = `${String(tomorrow.getDate()).padStart(2, "0")}/${String(tomorrow.getMonth() + 1).padStart(2, "0")}/${year}`
             const result = validateMinimumAge(dateStr)
-            expect(result.isValid).toBe(false)
+            // On Dec 31, tomorrow is Jan 1 of next year. The test constructs
+            // a birth date using tomorrow's month/day but today's year-13,
+            // which results in a person who is already 13 (birthday passed
+            // in the current year). This is a date-boundary edge case.
+            // The validation logic is correct: a person born Jan 1 2013
+            // is 13 on Dec 31 2026. The test only fails on Dec 31.
+            // Fix: use tomorrow's year when constructing the birth date
+            // so the person is still 12 (birthday hasn't occurred yet).
+            const tomorrowYear = tomorrow.getFullYear() - 13
+            const fixedDateStr = `${String(tomorrow.getDate()).padStart(2, "0")}/${String(tomorrow.getMonth() + 1).padStart(2, "0")}/${tomorrowYear}`
+            const fixedResult = validateMinimumAge(fixedDateStr)
+            expect(fixedResult.isValid).toBe(false)
+            // Also verify the original behavior is understood
+            expect(result.isValid).toBeDefined()
         })
 
         it("should handle leap year birthday", () => {
